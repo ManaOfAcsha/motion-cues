@@ -1,3 +1,5 @@
+> **확정본이 나왔습니다(v0.7.0)** — 처리방침: https://ridedots.web.app/privacy (원본 `server/hosting/privacy.html`), 동의 문구: `app/src/main/java/io/github/manaofacsha/ridedots/research/ConsentText.kt`. 이 파일은 초안 기록으로만 남깁니다.
+
 # 앱 안 연구 참여 동의 화면 — 문구 초안
 
 > **초안입니다.** 법률 자문을 대신하지 않습니다. 실제로 쓰기 전에 [LEGAL_CHECK.md](LEGAL_CHECK.md) 의 확인 목록을 끝내고, IRB(윤리 심의)를 받는다면 승인된 문구로 바꿔야 합니다.

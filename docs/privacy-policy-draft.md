@@ -1,3 +1,5 @@
+> **확정본이 나왔습니다(v0.7.0)** — 처리방침: https://ridedots.web.app/privacy (원본 `server/hosting/privacy.html`), 동의 문구: `app/src/main/java/io/github/manaofacsha/ridedots/research/ConsentText.kt`. 이 파일은 초안 기록으로만 남깁니다.
+
 # RideDots 개인정보 처리방침 (초안)
 
 > **초안입니다 — 아직 시행 전.** 법률 자문을 대신하지 않습니다. 연구 데이터 수집 기능이 실제로 나가기 전에 [LEGAL_CHECK.md](LEGAL_CHECK.md) 확인 목록을 끝내고, 이 문서를 **누구나 열 수 있는 웹 주소**(예: GitHub Pages)에 올린 뒤 그 주소를 Google Play Console 과 앱 안에 넣어야 합니다.

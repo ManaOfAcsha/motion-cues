@@ -109,6 +109,7 @@
             <Button android:id="@+id/btnLinkResearch" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="설계 근거 (RESEARCH)" />
             <Button android:id="@+id/btnLinkProtocol" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="자가 실험 방법 (STUDY_PROTOCOL)" />
             <Button android:id="@+id/btnLinkReleases" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="모든 버전 · 바뀐 점" />
+            <Button android:id="@+id/btnLinkPrivacy" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="개인정보처리방침" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"

@@ -15,6 +15,23 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 - 안드로이드 8.0(API 26) 이상.
 - **v0.2.1 부터 앱 안 자동 업데이트**가 있습니다. **v0.1.0 · v0.2.0 을 쓰는 분은 이번 한 번만** 위 링크에서 손으로 받아 덮어 설치해 주세요(그 버전들엔 업데이트 기능이 없습니다).
 
+## v0.7.0 — 멀미 연구 참여 (선택 · 기본 꺼짐)
+
+효과 탭의 **'연구 참여'** 에서 동의한 분만, 탑승이 끝날 때 **요약 숫자와 설문 답**을 연구 서버(Google Firebase, **서울**)로 보냅니다. 참여하지 않으면 지금까지처럼 아무것도 보내지 않고, 참여해도 점 표시는 똑같습니다.
+
+- **보내는 것**: 무작위 참여 번호, 주(연도-주차)·요일·시간대(5구간)·탑승 시간(5분 단위), 점 설정, 흔들림 요약(0.1~0.5 Hz 좌우·앞뒤 MSDV, 아주 느린 흔들림, 폰 기울기), 탈것·화면으로 한 일·앉은 방향. **따로 동의하면** 멀미 점수(MISC)·'속 불편해요' 시점·편두통 여부, 나이대·성별·MSSQ.
+- **안 보내는 것**: 이름·연락처·이메일·위치·정확한 날짜와 시각·기기 번호·광고 ID·폰 모델·원래 센서 기록·자유 글.
+- **동의**: 무엇을 보내는지 먼저 보여 준 뒤 → 만 19세 이상 → 한국 거주 → 항목별 체크(필수 2 · 선택 2, 미리 체크 없음). '보낸 데이터 보기'로 보낸 내용을 그대로 볼 수 있습니다.
+- **그만두기**: 한 번 누르면 즉시 보내기를 멈추고, 서버의 내 기록·익명 계정·안 보낸 대기열을 지웁니다(인터넷이 없으면 연결될 때).
+- 처리방침: **https://ridedots.web.app/privacy** · 서버 구조: [docs/RESEARCH_SERVER.md](docs/RESEARCH_SERVER.md) · 플레이 신고: [docs/PLAY_DATA_SAFETY.md](docs/PLAY_DATA_SAFETY.md)
+- 아직 윤리 심의(IRB)를 받지 않아, 모은 자료는 앱 개선용 통계·연구 준비에만 씁니다.
+
+| 연구 참여 카드 | 첫 안내 | 항목별 동의 | 보낸 데이터 보기 |
+|---|---|---|---|
+| <img src="docs/screenshots/study_none.png" width="200" alt="연구 참여 카드"> | <img src="docs/screenshots/consent_intro.png" width="200" alt="동의 첫 화면"> | <img src="docs/screenshots/consent_items.png" width="200" alt="항목별 동의"> | <img src="docs/screenshots/sent_data.png" width="200" alt="보낸 데이터 보기"> |
+
+- 그 밖의 캡처: [참여 중](docs/screenshots/study_active.png) · [나이 확인](docs/screenshots/consent_age.png) · [국외 보관 동의](docs/screenshots/consent_overseas.png) · [건강 정보 별도 동의](docs/screenshots/consent_health.png) · [맡기는 곳·그만두기](docs/screenshots/consent_where.png) · [그만두기 확인](docs/screenshots/dialog_withdraw.png) · [참여자 설문](docs/screenshots/survey_participant.png)
+
 ## v0.6.0 — 지금 어디인지 스스로 알아채기 (탈것 자동 인식)
 
 폰은 차에서만 쓰지 않으니, **폰 센서만으로**(위치·인터넷 없이) 걷기·멈춤·차·기차·배를 구분합니다. 자세히: **[docs/CONTEXT.md](docs/CONTEXT.md)**
@@ -143,8 +160,12 @@ v0.3.0 부터 한 화면에 몰려 있던 기능을 **첫 실행 안내 + 하단
 3. **기록 내보내기 (CSV)** 로 공유 시트에서 원하는 곳에 보냅니다.
 4. 자세한 방법: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md)
 
-**개인정보**: 위치·이름·연락처·기기 ID 를 수집하지 않습니다. 원시 센서값도 저장하지 않고 탑승별 요약(평균·최대 흔들림)만 휴대폰 안에 남깁니다.
-**인터넷**: v0.2.1 부터 인터넷 권한이 있지만 **자동 업데이트 확인에만** 씁니다. 접속하는 곳은 이 저장소의 GitHub 릴리스 주소(`releases/latest/download/latest.json` 과 그 안의 APK, GitHub 다운로드 서버로의 연결 전환 포함)뿐이며, 코드에서 주소를 고정·검사하고 http(암호화 안 된 통신)는 막았습니다. 기록·센서 값·기기 정보는 보내지 않습니다(GitHub 은 다른 웹사이트처럼 접속 IP 를 볼 수 있습니다). 설정에서 자동 업데이트를 끄면 직접 '지금 새 버전 확인'을 누를 때 말고는 통신하지 않습니다.
+**개인정보**: 위치·이름·연락처·기기 ID 를 수집하지 않습니다. 원시 센서값도 저장하지 않고 탑승별 요약(평균·최대 흔들림)만 휴대폰 안에 남깁니다. 이 기기 안 기록(CSV)은 직접 '기록 내보내기'를 누를 때만 밖으로 나갑니다.
+**인터넷**(v0.7.0 기준): 인터넷 권한은 **두 곳**에만 씁니다.
+1. **자동 업데이트 확인**: 이 저장소의 GitHub 릴리스 주소(`releases/latest/download/latest.json` 과 그 안의 APK, GitHub 다운로드 서버로의 연결 전환 포함)뿐. 설정에서 끄면 직접 '지금 새 버전 확인'을 누를 때 말고는 접속하지 않습니다(GitHub 은 다른 웹사이트처럼 접속 IP 를 볼 수 있습니다).
+2. **연구 서버(선택, 기본 꺼짐)**: '연구 참여'에 동의한 경우에만 Google Firebase 3곳(`identitytoolkit`·`securetoken`·`firestore.googleapis.com`)에 동의한 탑승 요약을 보내고, 그만둘 때 지웁니다. 참여하지 않으면 기록·센서 값은 어디로도 보내지 않습니다.
+
+두 경우 모두 코드에서 접속 주소를 고정·검사하고 http(암호화 안 된 통신)는 막았습니다. 분석 SDK·광고 SDK 는 없습니다.
 처음엔 인터넷 권한 없이 시스템 다운로드 관리자(DownloadManager)로 받는 방법을 검토했지만, 그 기능도 앱에 INTERNET 권한을 요구해서([공식 문서](https://developer.android.com/reference/android/app/DownloadManager), AOSP `DownloadProvider.insert`의 권한 검사) 쓸 수 없었습니다.
 
 ## 직접 빌드

@@ -191,6 +191,25 @@
         <item name="android:layout_marginTop">@dimen/bd_space_s</item>
     </style>
 
+    <!-- 체크 상자(연구 동의 항목): 칩 모양 그대로, 여러 개 독립 선택. 미리 체크해 두지 않는다 -->
+    <style name="Bd.Check" parent="@android:style/Widget.Material.CompoundButton.CheckBox">
+        <item name="android:button">@null</item>
+        <item name="android:background">@drawable/bd_chip</item>
+        <item name="android:drawableStart">@drawable/bd_chip_check</item>
+        <item name="android:drawableTint">@color/bd_chip_text</item>
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:textColor">@color/bd_chip_text</item>
+        <item name="android:textSize">@dimen/bd_text_body</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">@dimen/bd_touch</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">17dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">13dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
     <!-- 하단 탭 -->
     <style name="Bd.Tab" parent="Bd.Text">
         <item name="android:layout_width">0dp</item>

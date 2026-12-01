@@ -14,7 +14,10 @@ import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.effect.EffectReport
 import io.github.manaofacsha.ridedots.settings.Presets
 import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.research.ConsentText
 import io.github.manaofacsha.ridedots.research.CsvProvider
+import io.github.manaofacsha.ridedots.research.Research
+import io.github.manaofacsha.ridedots.research.ResearchStore
 import io.github.manaofacsha.ridedots.research.SessionLog
 import io.github.manaofacsha.ridedots.service.CueDiagnostics
 import io.github.manaofacsha.ridedots.service.CueService
@@ -51,6 +54,7 @@ class MainActivity : Activity() {
             onAction = ::onAction,
             onAutoUpdate = { Updater.setAuto(this, it); render() },
             onWifiOnly = { Updater.setWifiOnly(this, it) },
+            onStudyWifi = { Research.setWifiOnly(this, it) },
         )
         // 탭은 회전·프로세스 재생성 때만 복원. 런처·알림으로 새로 열면 늘 홈(빠른 끄기).
         savedInstanceState?.getInt(K_TAB)?.let { ui.selectTab(it, announce = false) }
@@ -75,6 +79,8 @@ class MainActivity : Activity() {
         if (!CueService.running) CueService.recoverOpenSession(this)
         CueService.listeners += refresh
         Updater.listeners += refresh
+        Research.listeners += refresh
+        Research.syncSoon(this)
         Updater.schedule(this)
         Updater.cleanupOld(this)
         Updater.checkAsync(this, Updater.Trigger.APP_OPEN)
@@ -87,6 +93,7 @@ class MainActivity : Activity() {
         handler.removeCallbacks(tick)
         CueService.listeners -= refresh
         Updater.listeners -= refresh
+        Research.listeners -= refresh
         super.onPause()
     }
 
@@ -142,6 +149,23 @@ class MainActivity : Activity() {
             canInstall = UpdateInstaller.canInstall(this),
             installing = UpdateInstaller.installing,
             samsung = SystemActions.isSamsung(),
+            study = studyInfo(),
+        )
+    }
+
+    private fun studyInfo(): StudyInfo {
+        val s = Research.state(this)
+        return StudyInfo(
+            phase = s.phase.name,
+            pid = s.uid?.take(8),
+            sentRides = s.sent.count { it.kind == "ride" },
+            queued = s.pending.size,
+            rejected = s.rejected,
+            lastError = s.lastError,
+            withdrawResult = s.withdrawResult,
+            wifiOnly = s.wifiOnly,
+            canProfile = s.consent?.let { it.profile || it.health } ?: false,
+            health = s.consent?.health ?: false,
         )
     }
 
@@ -180,6 +204,16 @@ class MainActivity : Activity() {
             UiAction.LINK_RESEARCH -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/RESEARCH.md")
             UiAction.LINK_PROTOCOL -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/STUDY_PROTOCOL.md")
             UiAction.LINK_RELEASES -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/releases")
+            UiAction.STUDY_JOIN -> startActivity(Intent(this, ConsentActivity::class.java))
+            UiAction.STUDY_SENT -> startActivity(Intent(this, SentDataActivity::class.java))
+            UiAction.STUDY_PROFILE -> startActivity(Intent(this, ProfileActivity::class.java))
+            UiAction.STUDY_RETRY -> { Research.syncSoon(this); Toast.makeText(this, "보내는 중이에요…", Toast.LENGTH_SHORT).show() }
+            UiAction.STUDY_WITHDRAW -> BdDialog.show(this, DLG_WITHDRAW, onPositive = {
+                Research.withdraw(this)
+                render()
+                Toast.makeText(this, "연구 참여를 그만뒀어요. 이제 아무것도 보내지 않아요.", Toast.LENGTH_LONG).show()
+            })
+            UiAction.LINK_PRIVACY -> SystemActions.openUrl(this, ConsentText.PRIVACY_URL)
             UiAction.SETTINGS_CHANGED -> {}
             UiAction.TAB_CHANGED -> render()
         }
@@ -267,7 +301,7 @@ class MainActivity : Activity() {
                 "• 센서 종류·샘플 수·센서 멈춤 횟수, 앱 버전\n" +
                 "• 점 설정값·상황별 설정 이름, 이번 탑승 조건(점 보이기/숨기기)\n" +
                 "• 탑승 후 설문(멀미 정도 0~10, 탈것 종류, 화면으로 한 일)\n\n" +
-                "멀미 정도는 건강과 관련된 정보입니다. 위치, 이름, 연락처, 기기 번호는 저장하지 않으며 인터넷으로 보내지 않습니다. " +
+                "멀미 정도는 건강과 관련된 정보입니다. 위치, 이름, 연락처, 기기 번호는 저장하지 않으며 이 기록은 인터넷으로 보내지 않습니다('연구 참여'를 따로 켜고 동의한 경우에만 요약을 보냅니다). " +
                 "직접 '기록 내보내기'를 눌러야만 파일이 밖으로 나가고, 언제든 '기록 모두 지우기'로 지울 수 있습니다. " +
                 "속이 안 좋으면 언제든 실험을 멈추세요.",
             "동의하고 켜기", "취소")
@@ -276,6 +310,7 @@ class MainActivity : Activity() {
         val DLG_CLEAR_PATTERN = BdDialog.Spec("멀미 패턴 기록을 지울까요?",
             "'속 불편해요' 기록과 탑승별 흔들림 노출량을 지웁니다. 미리 알림은 다시 3번 기록할 때까지 멈춥니다. 되돌릴 수 없습니다.",
             "지우기", "취소", danger = true)
+        val DLG_WITHDRAW = BdDialog.Spec(ConsentText.WITHDRAW_TITLE, ConsentText.WITHDRAW_BODY, "그만두고 지우기", "취소", danger = true)
         val DLG_NO_RECORDS = BdDialog.Spec(null, "아직 저장된 기록이 없습니다.", "확인")
         val DLG_TILE = BdDialog.Spec("타일은 이렇게 추가해요", SystemActions.TILE_MANUAL_STEPS, "확인")
         private const val K_TAB = "tab"

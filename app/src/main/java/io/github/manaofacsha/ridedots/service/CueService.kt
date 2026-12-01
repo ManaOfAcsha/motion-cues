@@ -47,6 +47,8 @@ import io.github.manaofacsha.ridedots.motion.RecoveryPlanner
 import io.github.manaofacsha.ridedots.motion.SensorWatchdog
 import io.github.manaofacsha.ridedots.motion.SessionStats
 import io.github.manaofacsha.ridedots.motion.Vec3
+import io.github.manaofacsha.ridedots.research.Research
+import io.github.manaofacsha.ridedots.research.ResearchMetrics
 import io.github.manaofacsha.ridedots.research.SessionLog
 import io.github.manaofacsha.ridedots.ui.DotsOverlayView
 import io.github.manaofacsha.ridedots.ui.MainActivity
@@ -128,6 +130,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
     // v0.5.0 멀미 게이지·미리 알림
     private val dose = MotionDose()
+    /** v0.7.0 연구 참여용 흔들림 요약(0.1~0.5 Hz MSDV·저주파·폰 기울기) — 기기 안 기록에만 쓰고, 참여자만 요약을 보낸다 */
+    private val rmetrics = ResearchMetrics()
     private var profile = OnsetModel.profile(emptyList())
     private var onsetDose: Double? = null
     private var onsetSec: Double? = null
@@ -202,6 +206,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         horizon.reset()
         takenCondition = null
         dose.reset()
+        rmetrics.reset()
         profile = runCatching { OnsetModel.profile(DoseHistory(this).read()) }.getOrDefault(OnsetModel.profile(emptyList()))
         onsetDose = null; onsetSec = null; warnedSec = null
         lastGaugeNotifyMs = 0L; lastDoseSaveMs = 0L
@@ -211,13 +216,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         // 점 표시 중에는 업데이트 설치 확인 알림을 눌러 앱이 갑자기 꺼지지 않게 치운다(정지하면 다시 알린다).
         runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(io.github.manaofacsha.ridedots.update.Updater.NOTIF_ID) }
 
-        research = prefs.researchEnabled
-        if (research && prefs.researchRandomize) {
+        // v0.7.0: 연구 참여 중이면 기기 안 탑승 기록도 남긴다(그래야 요약을 보낼 수 있음).
+        // 단 '효과 확인(연구 기록)'을 켜지 않은 참여자는 점을 숨기는 비교 탑승 없이 늘 점을 보인다(참여해도 앱 동작은 같게).
+        research = prefs.researchEnabled || Research.participating(this)
+        if (research && prefs.researchEnabled && prefs.researchRandomize) {
             val (cond, idx) = prefs.takeNextCondition()
             showCues = cond; assignment = "random_block"; scheduleIndex = idx
             takenCondition = cond
         } else {
-            showCues = !research || prefs.researchCuesOn
+            showCues = !prefs.researchEnabled || prefs.researchCuesOn
             assignment = "manual"; scheduleIndex = 0
         }
 
@@ -838,7 +845,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             stats.add(f.accel, overlayOk && f.visible)
             val ra = processor.lastRide
             if (countDose) dose.add(ra.lateral, ra.longitudinal, e.timestamp) else dose.skip(e.timestamp)
-        } else dose.skip(e.timestamp)
+            if (countDose) rmetrics.add(ra.lateral, ra.longitudinal, e.timestamp) else rmetrics.skip(e.timestamp)
+        } else { dose.skip(e.timestamp); rmetrics.skip(e.timestamp) }
+        rmetrics.addGravity(grav.x, grav.y, grav.z, e.timestamp)
         val d = CueDiagnostics
         d.accel = f.accel; d.offX = f.offX; d.offY = f.offY; d.handHold = f.handHold; d.handMoving = f.handMoving
         d.fade = f.fade; d.active = f.active; d.resting = f.resting; d.testing = f.testing
@@ -873,6 +882,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             dose = dose.dose, doseMeasuredSec = dose.measuredSec.toLong(),
             onsetDose = onsetDose, onsetSec = onsetSec?.toLong(), warnedSec = warnedSec?.toLong(),
             ctxSec = ctxDet.secondsBy.mapKeys { it.key.name }.mapValues { it.value.toLong() },
+            msdvLat = rmetrics.msdvLat, msdvLon = rmetrics.msdvLon,
+            lowFreqEnergy = rmetrics.lowFreqEnergy, pitchMedDeg = rmetrics.pitchMedian,
             autoAdjustedSec = (autoAdjustedMs + if (ctxOverride) SystemClock.elapsedRealtime() - overrideSinceMs else 0L) / 1000,
         )
     }
@@ -909,7 +920,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         val s = snapshot(endReason)
         prefs.openSessionRow = null
         // 30초 미만: 실수로 켠 것일 수 있어 설문은 묻지 않지만, 배정이 몰래 빠지지 않도록 end_reason=short 로 남긴다(v0.2.2).
-        if (s.endMs - s.startMs < 30_000) { SessionLog(this).append(s.copy(endReason = "short")); return }
+        if (s.endMs - s.startMs < 30_000) {
+            val row = s.copy(endReason = "short").toRow()
+            SessionLog(this).append(s.copy(endReason = "short"))
+            // 짧은 탑승은 설문이 없으니 바로 연구 대기열로(참여 중일 때만, 배정대로 분석 — 빠짐 없이)
+            Research.onRideFinished(this, row)
+            return
+        }
         SessionLog(this).append(s)
         prefs.addPendingSurvey(s.id)
         postSurveyNotification()
@@ -1130,7 +1147,11 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             val id = row["session_id"].orEmpty()
             val dur = row["duration_s"]?.toLongOrNull() ?: 0L
             if (id.isEmpty()) return
-            if (dur < 30) { SessionLog(ctx).appendRow(row + ("end_reason" to "short")); return }
+            if (dur < 30) {
+                SessionLog(ctx).appendRow(row + ("end_reason" to "short"))
+                Research.onRideFinished(ctx, row + ("end_reason" to "short"))
+                return
+            }
             SessionLog(ctx).appendRow(row)
             prefs.addPendingSurvey(id)
         }

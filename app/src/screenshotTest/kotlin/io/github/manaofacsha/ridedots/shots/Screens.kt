@@ -218,6 +218,68 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         paparazzi.snapshot(root)
     }
 
+    // ---------- v0.7.0 연구 참여 ----------
+    private fun studyCard(st: io.github.manaofacsha.ridedots.ui.StudyInfo): View {
+        val root = main(MainState(home = off, versionName = "0.7.0", study = st), tab = 2)
+        val card = root.findViewById<View>(R.id.cardStudy)
+        (card.parent as ViewGroup).removeView(card)
+        return FrameLayout(paparazzi.context).apply {
+            setBackgroundResource(R.color.bd_bg); setPadding(32, 0, 32, 32)
+            addView(card, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
+    private val noop = object : io.github.manaofacsha.ridedots.ui.ConsentViews.Actions {
+        override fun next() {}; override fun later() {}; override fun privacy() {}; override fun refuse(msg: String) {}
+        override fun join(c: io.github.manaofacsha.ridedots.research.ResearchSchema.Consent) {}; override fun profile() {}
+    }
+
+    @Test fun s1_study_none() = paparazzi.snapshot(studyCard(io.github.manaofacsha.ridedots.ui.StudyInfo()))
+    @Test fun s2_study_active() = paparazzi.snapshot(studyCard(io.github.manaofacsha.ridedots.ui.StudyInfo(
+        phase = "ACTIVE", pid = "a1b2c3d4", sentRides = 7, queued = 1, health = true, canProfile = true)))
+    @Test fun s3_consent_intro() = paparazzi.snapshot(io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 0, noop))
+    @Test fun s4_consent_age() = paparazzi.snapshot(io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 1, noop))
+    /** 긴 화면의 아래쪽: 스크롤 안 첫 [skip] 개를 빼고 그린다(Paparazzi 는 긴 이미지를 줄여 버려서) */
+    private fun tail(v: View, skip: Int): View {
+        val col = (v as ViewGroup).getChildAt(0) as ViewGroup
+        repeat(skip) { col.removeViewAt(0) }
+        return v
+    }
+    private fun consentItems() = io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 3, noop,
+        checked = setOf(io.github.manaofacsha.ridedots.research.ConsentText.RIDE, io.github.manaofacsha.ridedots.research.ConsentText.OVERSEAS))
+    @Test fun s5_consent_items() = paparazzi.snapshot(consentItems())
+    @Test fun s5b_consent_overseas() = paparazzi.snapshot(tail(consentItems(), 4))
+    @Test fun s5c_consent_health() = paparazzi.snapshot(tail(consentItems(), 5))
+    @Test fun s5d_consent_where() = paparazzi.snapshot(tail(consentItems(), 7))
+    @Test fun s6_sent_data() {
+        val c = io.github.manaofacsha.ridedots.research.ResearchSchema.Consent(true, true, true, true, true, true, date = "2026-12-01")
+        val row = mapOf("session_id" to "x", "start_local" to "2026-12-01T08:12:00+0900", "duration_s" to "1980", "condition" to "cues_on",
+            "assignment" to "manual", "preset" to "video", "end_reason" to "user", "mean_horiz_acc_ms2" to "0.42", "p95_horiz_acc_ms2" to "1.1",
+            "msdv_lat" to "1.84", "msdv_lon" to "1.02", "phone_pitch_med" to "38", "ride_type" to "car_back", "screen_use" to "video",
+            "seat_dir" to "forward", "misc_max" to "4", "misc_end" to "1", "survey_delay_s" to "240")
+        val doc = io.github.manaofacsha.ridedots.research.ResearchSchema.rideDoc(row, c, 7, "0.7.0")!!
+        val st = io.github.manaofacsha.ridedots.research.ResearchStore.State(
+            sent = listOf(io.github.manaofacsha.ridedots.research.ResearchStore.Sent("ride", "participants/{uid}/rides", "2026W49-03", doc, 1796085600000L)))
+        paparazzi.snapshot(io.github.manaofacsha.ridedots.ui.SentDataActivity.build(paparazzi.context, st) {})
+    }
+    @Test fun s7_dialog_withdraw() = paparazzi.snapshot(dialog(MainActivity.DLG_WITHDRAW))
+    @Test fun s8_survey_participant() {
+        val root = LayoutInflater.from(paparazzi.context).inflate(R.layout.activity_survey, null)
+        root.findViewById<TextView>(R.id.txtWhich).text = "탑승 시작: 2026-12-01 08:12"
+        root.findViewById<TextView>(R.id.labelMax).text = "탑승 중 가장 심했을 때: 4 · 위 증상이 중간 정도"
+        root.findViewById<SeekBar>(R.id.seekMax).apply { max = 10; progress = 4 }
+        root.findViewById<TextView>(R.id.labelEnd).text = "지금: 1 · 약간 불편하지만 특별한 증상 없음"
+        root.findViewById<SeekBar>(R.id.seekEnd).apply { max = 10; progress = 1 }
+        root.findViewById<RadioButton>(R.id.rideCarBack).isChecked = true
+        root.findViewById<RadioButton>(R.id.screenGame).isChecked = true
+        root.findViewById<View>(R.id.cardSeat).visibility = View.VISIBLE
+        root.findViewById<RadioButton>(R.id.seatForward).isChecked = true
+        root.findViewById<TextView>(R.id.txtStudyNote).apply {
+            visibility = View.VISIBLE
+            text = "연구 참여 중: 저장하면 이 답(멀미 점수 포함)과 탑승 요약이 연구 서버로 가요. 건너뛰면 설문 없이 탑승 요약만 가요."
+        }
+        paparazzi.snapshot(tail(root, 5))
+    }
+
     @Test fun g1_diagnostics() {
         val v = DiagnosticsActivity.buildView(paparazzi.context)
         v.verdict.text = "조용한 상태(정차·등속)라 점이 거의 안 움직입니다. 정상입니다."

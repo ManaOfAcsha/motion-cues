@@ -43,6 +43,24 @@ data class MainState(
     val patternHeadline: String = "",
     val patternDetails: List<String> = emptyList(),
     val patternHasData: Boolean = false,
+    /** v0.7.0 연구 참여 카드 */
+    val study: StudyInfo = StudyInfo(),
+)
+
+/** 연구 참여 카드에 보일 값(research/ResearchStore 상태에서 MainActivity 가 만든다). */
+data class StudyInfo(
+    /** NONE | ACTIVE | WITHDRAWING */
+    val phase: String = "NONE",
+    /** 참여 번호 앞 8자리(아직 서버 계정이 없으면 null) */
+    val pid: String? = null,
+    val sentRides: Int = 0,
+    val queued: Int = 0,
+    val rejected: Int = 0,
+    val lastError: String? = null,
+    val withdrawResult: String? = null,
+    val wifiOnly: Boolean = false,
+    val canProfile: Boolean = false,
+    val health: Boolean = false,
 )
 
 enum class UiAction {
@@ -50,6 +68,7 @@ enum class UiAction {
     CHECK_UPDATE, RESEARCH_ON_REQUEST, EXPORT, CLEAR, ADD_TILE, BATTERY, BATTERY_SAMSUNG, ONBOARDING,
     LINK_SOURCE, LINK_RESEARCH, LINK_PROTOCOL, LINK_RELEASES, SETTINGS_CHANGED, TAB_CHANGED,
     OPEN_BREATH, LINK_EFFICACY, CLEAR_PATTERN,
+    STUDY_JOIN, STUDY_SENT, STUDY_PROFILE, STUDY_RETRY, STUDY_WITHDRAW, LINK_PRIVACY,
 }
 
 class MainUi(
@@ -58,6 +77,7 @@ class MainUi(
     private val onAction: (UiAction) -> Unit,
     private val onAutoUpdate: (Boolean) -> Unit = {},
     private val onWifiOnly: (Boolean) -> Unit = {},
+    private val onStudyWifi: (Boolean) -> Unit = {},
 ) {
     private val ctx: Context = root.context
     private val dp = ctx.resources.displayMetrics.density
@@ -163,6 +183,13 @@ class MainUi(
         click(R.id.btnClear, UiAction.CLEAR)
         click(R.id.btnProtocol, UiAction.LINK_PROTOCOL)
         click(R.id.btnEffectStart, UiAction.RESEARCH_ON_REQUEST)
+        click(R.id.btnStudyJoin, UiAction.STUDY_JOIN)
+        click(R.id.btnStudySent, UiAction.STUDY_SENT)
+        click(R.id.btnStudyProfile, UiAction.STUDY_PROFILE)
+        click(R.id.btnStudyRetry, UiAction.STUDY_RETRY)
+        click(R.id.btnStudyWithdraw, UiAction.STUDY_WITHDRAW)
+        click(R.id.btnStudyPrivacy, UiAction.LINK_PRIVACY)
+        v<Switch>(R.id.swStudyWifi).setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> if (!binding) onStudyWifi(c) }
 
         // ---------- 정보 ----------
         click(R.id.btnDiag, UiAction.OPEN_DIAG)
@@ -177,6 +204,7 @@ class MainUi(
         click(R.id.btnPatternClear, UiAction.CLEAR_PATTERN)
         click(R.id.btnLinkProtocol, UiAction.LINK_PROTOCOL)
         click(R.id.btnLinkReleases, UiAction.LINK_RELEASES)
+        click(R.id.btnLinkPrivacy, UiAction.LINK_PRIVACY)
 
         selectTab(0, announce = false)
         syncControls()
@@ -226,6 +254,7 @@ class MainUi(
         renderHome(s, nowMs)
         renderSettings(s)
         renderResearch(s)
+        renderStudy(s.study)
         v<TextView>(R.id.txtInfoVersion).text = "RideDots ${s.versionName}"
     }
 
@@ -426,6 +455,39 @@ class MainUi(
         tabs[2].contentDescription = if (pending > 0) "효과, 설문 ${pending}건 대기" else null
         tabs[1].text = if (s.home.updateReadyName != null) "설정 ●" else "설정"
         tabs[1].contentDescription = if (s.home.updateReadyName != null) "설정, 새 버전 준비됨" else null
+    }
+
+    private fun renderStudy(st: StudyInfo) {
+        val active = st.phase == "ACTIVE"
+        val withdrawing = st.phase == "WITHDRAWING"
+        v<TextView>(R.id.txtStudyStatus).text = when {
+            active -> "참여 중" + (st.pid?.let { " · 참여 번호 $it" } ?: "")
+            withdrawing -> "그만두는 중 · 서버 기록 지우는 중"
+            else -> "참여하지 않음 (기본)"
+        }
+        v<TextView>(R.id.txtStudyDetail).text = when {
+            active -> buildString {
+                append("보낸 탑승 ${st.sentRides}건")
+                if (st.queued > 0) append(" · 보낼 예정 ${st.queued}건")
+                if (st.rejected > 0) append(" · 서버가 거절 ${st.rejected}건")
+                append(if (st.health) "\n멀미 점수 포함(건강 정보 동의함)" else "\n멀미 점수는 보내지 않아요(건강 정보 동의 안 함)")
+                st.lastError?.let { append("\n마지막 보내기: $it — 연결되면 자동으로 다시 보내요.") }
+                append("\n참여 번호는 비공개 창구로 삭제·열람을 요청할 때만 쓰세요(공개 게시판엔 쓰지 마세요). 앱을 지우기 전에 '그만두기'를 눌러 주세요.")
+            }
+            withdrawing -> "이제 아무것도 보내지 않아요. 남은 지울 작업 ${st.queued}건 — 인터넷이 연결되면 자동으로 지워요." +
+                (st.lastError?.let { "\n($it)" } ?: "")
+            else -> (st.withdrawResult?.let { "$it\n\n" } ?: "") +
+                "동의한 분만, 탑승이 끝날 때 요약 숫자와 설문 답을 연구 서버(서울)로 보내요. 위치·이름·연락처·기기 번호는 받지 않아요. 참여하지 않아도 앱은 똑같아요."
+        }
+        v<View>(R.id.btnStudyJoin).visibility = if (st.phase == "NONE") View.VISIBLE else View.GONE
+        v<View>(R.id.btnStudySent).visibility = if (active) View.VISIBLE else View.GONE
+        v<View>(R.id.btnStudyProfile).visibility = if (active && st.canProfile) View.VISIBLE else View.GONE
+        v<View>(R.id.btnStudyRetry).visibility = if ((active || withdrawing) && st.queued > 0) View.VISIBLE else View.GONE
+        v<View>(R.id.swStudyWifi).visibility = if (active) View.VISIBLE else View.GONE
+        v<View>(R.id.btnStudyWithdraw).visibility = if (active) View.VISIBLE else View.GONE
+        binding = true
+        v<Switch>(R.id.swStudyWifi).isChecked = st.wifiOnly
+        binding = false
     }
 
     private fun setSeek(seek: SeekBar, range: IntRange, value: Int) {

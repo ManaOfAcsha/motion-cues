@@ -65,6 +65,11 @@ class SessionLog(val file: File) {
         /** v0.6.0(schema 6) 상황 인식: 상황별 초(도로·철도·배·걷기·멈춤·모름), 자동 맞춤이 켜졌던 초 */
         val ctxSec: Map<String, Long> = emptyMap(),
         val autoAdjustedSec: Long? = null,
+        /** v0.7.0(schema 7) 연구 참여용 흔들림 요약: 0.1~0.5 Hz 좌우·앞뒤 MSDV, 0.1 Hz 아래 평균 제곱, 폰 기울기 중앙값(도) */
+        val msdvLat: Double? = null,
+        val msdvLon: Double? = null,
+        val lowFreqEnergy: Double? = null,
+        val pitchMedDeg: Int? = null,
     ) {
         fun toRow(): Map<String, String> {
             val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
@@ -114,6 +119,10 @@ class SessionLog(val file: File) {
                 "ctx_still_s" to (ctxSec["STILL"]?.toString() ?: ""),
                 "ctx_unknown_s" to (ctxSec["UNKNOWN"]?.toString() ?: ""),
                 "auto_adjusted_s" to (autoAdjustedSec?.toString() ?: ""),
+                "msdv_lat" to (msdvLat?.let { "%.3f".format(Locale.US, it) } ?: ""),
+                "msdv_lon" to (msdvLon?.let { "%.3f".format(Locale.US, it) } ?: ""),
+                "lowfreq_energy" to (lowFreqEnergy?.let { "%.5f".format(Locale.US, it) } ?: ""),
+                "phone_pitch_med" to (pitchMedDeg?.toString() ?: ""),
             )
         }
     }
@@ -131,6 +140,7 @@ class SessionLog(val file: File) {
     /** 탑승 후 설문 결과를 해당 세션 줄에 채운다. 못 찾으면 false. */
     fun fillSurvey(
         id: String, rideType: String, screenUse: String, miscMax: Int, miscEnd: Int, surveyMs: Long,
+        seatDir: String = "",
     ): Boolean = synchronized(LOCK) {
         val rows = readRows().map { it.toMutableMap() }
         val r = rows.firstOrNull { it["session_id"] == id } ?: return@synchronized false
@@ -138,12 +148,15 @@ class SessionLog(val file: File) {
         r["screen_use"] = screenUse
         r["misc_max"] = miscMax.toString()
         r["misc_end"] = miscEnd.toString()
+        if (seatDir.isNotEmpty()) r["seat_dir"] = seatDir
         val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
         r["survey_local"] = fmt.format(Date(surveyMs))
         // 탑승이 끝나고 몇 초 뒤 답했는지(오래 지난 '끝날 때 멀미' 답은 기억 편향이 크다).
         r["survey_delay_s"] = runCatching { ((surveyMs - fmt.parse(r["end_local"].orEmpty())!!.time) / 1000).toString() }.getOrDefault("")
         write(rows)
     }
+
+    fun rowOf(id: String): Map<String, String>? = synchronized(LOCK) { readRows().firstOrNull { it["session_id"] == id } }
 
     fun startOf(id: String): String? = synchronized(LOCK) {
         readRows().firstOrNull { it["session_id"] == id }?.get("start_local")
@@ -190,7 +203,7 @@ class SessionLog(val file: File) {
 
     companion object {
         const val FILE_NAME = "ridedots_sessions.csv"
-        const val SCHEMA = 6
+        const val SCHEMA = 7
         private val LOCK = Any()
 
         val COLS = listOf(
@@ -209,6 +222,8 @@ class SessionLog(val file: File) {
             "dose_msdv", "dose_measured_s", "onset_dose", "onset_s", "warned_s",
             // v0.6.0(schema 6): 상황 인식
             "ctx_road_s", "ctx_rail_s", "ctx_boat_s", "ctx_walk_s", "ctx_still_s", "ctx_unknown_s", "auto_adjusted_s",
+            // v0.7.0(schema 7): 연구 참여용 흔들림 요약 + 앉은 방향(설문)
+            "msdv_lat", "msdv_lon", "lowfreq_energy", "phone_pitch_med", "seat_dir",
         )
         val HEADER = COLS.joinToString(",")
 
