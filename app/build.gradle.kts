@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.manaofacsha.ridedots"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.5.0"
+        versionCode = 10
+        versionName = "0.6.0"
     }
 
     signingConfigs {
