@@ -584,7 +584,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         processor.cutoffHz = (tb?.cutoffDeciHz ?: prefs.cutoffDeciHz) / 10f
         autoHidePref = prefs.autoHide
         pipeline.autoHideEnabled = autoHidePref
-        horizonPref = tb?.horizon ?: prefs.horizon
+        // v0.6.1: 수평선은 사용자가 직접 켰을 때만. 자동 인식이 승용차를 기차·배로 오인해 수평선이 뜬 사례(회장 제보 2026-12-01).
+        horizonPref = prefs.horizon
         for (v in overlays) {
             v.dotSizeDp = prefs.dotSizeDp
             v.dotCount = prefs.dotCount

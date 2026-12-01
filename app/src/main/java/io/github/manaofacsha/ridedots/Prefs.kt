@@ -75,7 +75,8 @@ class Prefs(context: Context) {
 
     /** v0.6.0 탈것 자동 인식: 기차·배로 보이면 점을 그에 맞게(기차·배 설정) 잠시 바꾼다. 차 밖에선 게이지 멈춤은 항상. */
     var autoContext: Boolean
-        get() = sp.getBoolean(K_AUTO_CTX, true)
+        // v0.6.1: 실제 탑승 검증 전까지 기본 꺼짐(승용차를 기차·배로 오인한 사례 — 회장 제보 2026-12-01).
+        get() = sp.getBoolean(K_AUTO_CTX, false)
         set(v) = sp.edit().putBoolean(K_AUTO_CTX, v).apply()
 
     var researchEnabled: Boolean
