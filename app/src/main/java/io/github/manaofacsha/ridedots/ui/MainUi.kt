@@ -37,13 +37,19 @@ data class MainState(
     val effectHeadline: String = "",
     val effectDetails: List<String> = emptyList(),
     val effectGood: Boolean = false,
+    /** v0.5.0 탑승 중 멀미 게이지 한 줄(꺼져 있으면 null) */
+    val gaugeLine: String? = null,
+    /** v0.5.0 '나의 멀미 패턴' */
+    val patternHeadline: String = "",
+    val patternDetails: List<String> = emptyList(),
+    val patternHasData: Boolean = false,
 )
 
 enum class UiAction {
     TOGGLE, OPEN_OVERLAY, OPEN_DIAG, OPEN_NOTIF_SETTINGS, OPEN_SURVEY, INSTALL_UPDATE, ALLOW_UNKNOWN,
     CHECK_UPDATE, RESEARCH_ON_REQUEST, EXPORT, CLEAR, ADD_TILE, BATTERY, BATTERY_SAMSUNG, ONBOARDING,
     LINK_SOURCE, LINK_RESEARCH, LINK_PROTOCOL, LINK_RELEASES, SETTINGS_CHANGED, TAB_CHANGED,
-    OPEN_BREATH, LINK_EFFICACY,
+    OPEN_BREATH, LINK_EFFICACY, CLEAR_PATTERN,
 }
 
 class MainUi(
@@ -165,6 +171,7 @@ class MainUi(
         click(R.id.btnLinkResearch, UiAction.LINK_RESEARCH)
         click(R.id.btnLinkEfficacy, UiAction.LINK_EFFICACY)
         click(R.id.btnBreath, UiAction.OPEN_BREATH)
+        click(R.id.btnPatternClear, UiAction.CLEAR_PATTERN)
         click(R.id.btnLinkProtocol, UiAction.LINK_PROTOCOL)
         click(R.id.btnLinkReleases, UiAction.LINK_RELEASES)
 
@@ -231,7 +238,11 @@ class MainUi(
             HomeStatus.RESTING -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_rest, "켜짐 · 쉬는 중", "정차·등속이라 점이 거의 안 움직여요. 정상이에요.")
             HomeStatus.MOVING -> Quad(R.drawable.bd_card_lime, R.drawable.ic_st_moving, "켜짐 · 움직임 따라가는 중", "다른 앱을 써도 화면 가장자리에 점이 보여요.")
         }
-        val body = if (i.running && s.fallback) "$body0\n간이 센서 모드: 이 폰은 센서가 부족해 정확도가 낮아요." else body0
+        val body = buildString {
+            append(body0)
+            if (i.running && s.gaugeLine != null) append("\n").append(s.gaugeLine)
+            if (i.running && s.fallback) append("\n간이 센서 모드: 이 폰은 센서가 부족해 정확도가 낮아요.")
+        }
         val onAccent = status != HomeStatus.OFF
         val ink = ctx.getColor(if (onAccent) R.color.bd_on_accent else R.color.bd_ink)
         v<View>(R.id.cardStatus).setBackgroundResource(bg)
@@ -373,6 +384,12 @@ class MainUi(
             visibility = if (s.effectDetails.isEmpty()) View.GONE else View.VISIBLE
         }
         v<View>(R.id.btnEffectStart).visibility = if (research) View.GONE else View.VISIBLE
+        v<TextView>(R.id.txtPatternHeadline).text = s.patternHeadline
+        v<TextView>(R.id.txtPatternDetails).apply {
+            text = s.patternDetails.joinToString("\n") { "• $it" }
+            visibility = if (s.patternDetails.isEmpty()) View.GONE else View.VISIBLE
+        }
+        v<View>(R.id.btnPatternClear).visibility = if (s.patternHasData) View.VISIBLE else View.GONE
         binding = true
         v<Switch>(R.id.swResearch).isChecked = research
         v<Switch>(R.id.swRandomize).isChecked = prefs.researchRandomize

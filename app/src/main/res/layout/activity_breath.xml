@@ -15,6 +15,19 @@
         android:layout_marginTop="4dp"
         android:text="@string/breath_intro" />
 
+    <!-- v0.5.0 '속 불편해요'로 열렸을 때만: 기록했음 + 지금 할 일 -->
+    <TextView
+        android:id="@+id/txtBreathOnset"
+        style="@style/Bd.Card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/bd_space_m"
+        android:background="@drawable/bd_card_pink"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="@color/bd_on_accent"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <FrameLayout
         android:id="@+id/breathBox"
         android:layout_width="match_parent"

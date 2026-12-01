@@ -20,6 +20,48 @@
             android:layout_marginTop="4dp"
             android:text="점이 보이는 것보다 멀미가 줄어드는 게 중요해요. 점을 켠 탑승과 끈 탑승의 멀미를 비교해 나에게 맞는지 확인해요." />
 
+        <!-- v0.5.0 나의 멀미 패턴: '속 불편해요' 기록으로 개인 시작점을 배워 미리 알림 -->
+        <LinearLayout android:id="@+id/cardPattern" style="@style/Bd.Card" android:background="@drawable/bd_card_lime">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_heading"
+                android:textStyle="bold"
+                android:text="나의 멀미 패턴" />
+            <TextView
+                android:id="@+id/txtPatternHeadline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans-serif-black"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_body"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/txtPatternDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_small" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_small"
+                android:text="연구 기록을 켜지 않아도 동작해요. 흔들림 노출량과 '속 불편해요' 시각만 이 휴대폰 안에 저장하고 밖으로 보내지 않아요. 근거: 멀미 시작점은 사람마다 크게 다르지만 같은 사람 안에서는 꽤 일정해요(Irmak 등 2021). 미리 알림의 효과 자체는 아직 검증되지 않았어요." />
+            <Button
+                android:id="@+id/btnPatternClear"
+                style="@style/Bd.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_s"
+                android:text="패턴 기록 지우기" />
+        </LinearLayout>
+
         <LinearLayout android:id="@+id/cardEffect" style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">
             <TextView
                 android:layout_width="match_parent"

@@ -56,6 +56,12 @@ class SessionLog(val file: File) {
          */
         val endReason: String,
         val appVersion: String,
+        /** v0.5.0(schema 5) 멀미 노출량(수평 가중 MSDV)·잰 시간·'속 불편해요' 시점·미리 알림 시점(탑승 시작부터 초) */
+        val dose: Double? = null,
+        val doseMeasuredSec: Long? = null,
+        val onsetDose: Double? = null,
+        val onsetSec: Long? = null,
+        val warnedSec: Long? = null,
     ) {
         fun toRow(): Map<String, String> {
             val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
@@ -93,6 +99,11 @@ class SessionLog(val file: File) {
                 "end_reason" to endReason,
                 "app_version" to appVersion,
                 "schema" to SCHEMA.toString(),
+                "dose_msdv" to (dose?.let { "%.3f".format(Locale.US, it) } ?: ""),
+                "dose_measured_s" to (doseMeasuredSec?.toString() ?: ""),
+                "onset_dose" to (onsetDose?.let { "%.3f".format(Locale.US, it) } ?: ""),
+                "onset_s" to (onsetSec?.toString() ?: ""),
+                "warned_s" to (warnedSec?.toString() ?: ""),
             )
         }
     }
@@ -169,7 +180,7 @@ class SessionLog(val file: File) {
 
     companion object {
         const val FILE_NAME = "ridedots_sessions.csv"
-        const val SCHEMA = 4
+        const val SCHEMA = 5
         private val LOCK = Any()
 
         val COLS = listOf(
@@ -184,6 +195,8 @@ class SessionLog(val file: File) {
             "app_version", "schema",
             // v0.4.0(schema 4): 새 열은 맨 끝에만 붙인다 — 옛 버전이 중간 저장한 줄(openSessionRow)을 위치로 읽어도 밀리지 않게.
             "horizon",
+            // v0.5.0(schema 5): 멀미 게이지
+            "dose_msdv", "dose_measured_s", "onset_dose", "onset_s", "warned_s",
         )
         val HEADER = COLS.joinToString(",")
 

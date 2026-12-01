@@ -139,6 +139,34 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         }
         paparazzi.snapshot(main(effectState(rows), tab = 2) { it.researchEnabled = true })
     }
+    // v0.5.0 멀미 게이지·나의 멀미 패턴
+    private fun patternState(rides: List<io.github.manaofacsha.ridedots.dose.OnsetModel.Ride>, home: io.github.manaofacsha.ridedots.ui.HomeInputs = off): MainState {
+        val p = io.github.manaofacsha.ridedots.dose.OnsetModel.profile(rides)
+        return MainState(home = home, versionName = V,
+            patternHeadline = io.github.manaofacsha.ridedots.dose.OnsetModel.headline(p),
+            patternDetails = if (p.ridesUsed == 0) emptyList() else io.github.manaofacsha.ridedots.dose.OnsetModel.details(p),
+            patternHasData = rides.isNotEmpty())
+    }
+    private fun pr(i: Int, dose: Double, onset: Double?, warned: Double? = null) =
+        io.github.manaofacsha.ridedots.dose.OnsetModel.Ride("d$i", i.toLong(), 1800.0, dose, onset, onset?.let { 1080.0 + i * 60 }, null, warned)
+    private val readyRides = listOf(pr(0, 21.0, 14.2), pr(1, 18.0, 12.8), pr(2, 25.0, 15.5), pr(3, 11.0, null), pr(4, 24.0, 13.9, warned = 700.0), pr(5, 19.0, null, warned = 760.0))
+    @Test fun m1_home_gauge() = paparazzi.snapshot(main(MainState(home = moving, versionName = V,
+        gaugeLine = "멀미 게이지 62% · 이대로면 약 7분 뒤 미리 알림")))
+    @Test fun m2_pattern_ready() = paparazzi.snapshot(main(patternState(readyRides), tab = 2))
+    @Test fun m3_pattern_learning() = paparazzi.snapshot(main(patternState(listOf(pr(0, 21.0, 14.2), pr(1, 9.0, null))), tab = 2))
+    @Test fun m4_breath_onset() {
+        val c = paparazzi.context
+        val root = LayoutInflater.from(c).inflate(R.layout.activity_breath, null)
+        root.findViewById<FrameLayout>(R.id.breathBox).addView(io.github.manaofacsha.ridedots.ui.BreathCircle(c).apply { size = 0.3f },
+            FrameLayout.LayoutParams(-1, -1))
+        root.findViewById<TextView>(R.id.txtBreathOnset).apply {
+            visibility = View.VISIBLE
+            text = "기록했어요. 다음부터는 이 지점 전에 미리 알려 드릴게요.\n지금은 화면을 끄고 눈을 감거나, 앞(바깥) 멀리를 보는 게 가장 좋아요. 원을 몇 번 따라 한 뒤 눈을 감고 진동에 맞춰 숨 쉬어 보세요."
+        }
+        root.findViewById<TextView>(R.id.txtBreathPhase).text = "내쉬기 · 4"
+        paparazzi.snapshot(root)
+    }
+
     @Test fun d5_effect_none() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = 2))
 
     @Test fun e2_breath() {

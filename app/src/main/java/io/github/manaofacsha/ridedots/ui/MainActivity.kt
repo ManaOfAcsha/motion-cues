@@ -103,6 +103,8 @@ class MainActivity : Activity() {
         val ready = Updater.ready(this)
         val rows = runCatching { log.readRows() }.getOrDefault(emptyList())
         val effect = if (rows.isEmpty()) null else EffectReport.build(rows)
+        val doseRides = runCatching { io.github.manaofacsha.ridedots.dose.DoseHistory(this).read() }.getOrDefault(emptyList())
+        val pattern = io.github.manaofacsha.ridedots.dose.OnsetModel.profile(doseRides)
         val notifBlocked = Build.VERSION.SDK_INT >= 33 && prefs.notifRequested && !SystemActions.notifGranted(this)
         return MainState(
             home = HomeInputs(
@@ -129,6 +131,10 @@ class MainActivity : Activity() {
             effectHeadline = effect?.let { EffectReport.headline(it) }.orEmpty(),
             effectDetails = effect?.let { r -> EffectReport.details(r) { id -> Presets.byId(id)?.label ?: "직접 설정" } }.orEmpty(),
             // 레드팀(연구통계): 초록 강조는 '증명됨'처럼 읽힌다 → 결과와 상관없이 같은 노랑 카드.
+            gaugeLine = if (running) CueService.gaugeLine else null,
+            patternHeadline = io.github.manaofacsha.ridedots.dose.OnsetModel.headline(pattern),
+            patternDetails = if (pattern.ridesUsed == 0) emptyList() else io.github.manaofacsha.ridedots.dose.OnsetModel.details(pattern),
+            patternHasData = doseRides.isNotEmpty(),
             autoUpdate = Updater.isAuto(this),
             wifiOnly = Updater.isWifiOnly(this),
             updateStatus = Updater.status(this),
@@ -158,6 +164,9 @@ class MainActivity : Activity() {
             UiAction.RESEARCH_ON_REQUEST -> confirmResearch()
             UiAction.EXPORT -> export()
             UiAction.CLEAR -> confirmClear()
+            UiAction.CLEAR_PATTERN -> BdDialog.show(this, DLG_CLEAR_PATTERN, onPositive = {
+                io.github.manaofacsha.ridedots.dose.DoseHistory(this).clear(); render()
+            })
             UiAction.ADD_TILE -> SystemActions.requestAddTile(this) { ok ->
                 if (!ok) BdDialog.show(this, DLG_TILE)
                 else Toast.makeText(this, "빠른 설정에 '멀미 점' 타일이 있어요.", Toast.LENGTH_SHORT).show()
@@ -264,6 +273,9 @@ class MainActivity : Activity() {
             "동의하고 켜기", "취소")
         val DLG_CLEAR = BdDialog.Spec("기록을 모두 지울까요?",
             "기기에 저장된 연구 기록을 모두 지웁니다. 되돌릴 수 없습니다.", "지우기", "취소", danger = true)
+        val DLG_CLEAR_PATTERN = BdDialog.Spec("멀미 패턴 기록을 지울까요?",
+            "'속 불편해요' 기록과 탑승별 흔들림 노출량을 지웁니다. 미리 알림은 다시 3번 기록할 때까지 멈춥니다. 되돌릴 수 없습니다.",
+            "지우기", "취소", danger = true)
         val DLG_NO_RECORDS = BdDialog.Spec(null, "아직 저장된 기록이 없습니다.", "확인")
         val DLG_TILE = BdDialog.Spec("타일은 이렇게 추가해요", SystemActions.TILE_MANUAL_STEPS, "확인")
         private const val K_TAB = "tab"

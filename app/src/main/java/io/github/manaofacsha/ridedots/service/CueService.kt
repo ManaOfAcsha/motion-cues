@@ -33,6 +33,9 @@ import android.view.WindowManager
 import io.github.manaofacsha.ridedots.BuildConfig
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.dose.DoseHistory
+import io.github.manaofacsha.ridedots.dose.MotionDose
+import io.github.manaofacsha.ridedots.dose.OnsetModel
 import io.github.manaofacsha.ridedots.motion.CuePipeline
 import io.github.manaofacsha.ridedots.motion.HorizonTracker
 import io.github.manaofacsha.ridedots.motion.LowPass
@@ -112,6 +115,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var startHorizon = false
     private var takenCondition: Boolean? = null
 
+    // v0.5.0 멀미 게이지·미리 알림
+    private val dose = MotionDose()
+    private var profile = OnsetModel.profile(emptyList())
+    private var onsetDose: Double? = null
+    private var onsetSec: Double? = null
+    private var warnedSec: Double? = null
+    private var lastGaugeNotifyMs = 0L
+    private var lastDoseSaveMs = 0L
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -124,6 +136,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopEverything("user")
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_ONSET) {
+            if (running) markOnset() else stopSelf()
             return START_NOT_STICKY
         }
         // startForegroundService 로 시작된 경우 항상 startForeground 를 먼저 불러야 한다(빠른 두 번 누름 대비).
@@ -160,6 +176,11 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         startHorizon = prefs.horizon
         horizon.reset()
         takenCondition = null
+        dose.reset()
+        profile = runCatching { OnsetModel.profile(DoseHistory(this).read()) }.getOrDefault(OnsetModel.profile(emptyList()))
+        onsetDose = null; onsetSec = null; warnedSec = null
+        lastGaugeNotifyMs = 0L; lastDoseSaveMs = 0L
+        gaugeLine = null
         // 점 표시 중에는 업데이트 설치 확인 알림을 눌러 앱이 갑자기 꺼지지 않게 치운다(정지하면 다시 알린다).
         runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(io.github.manaofacsha.ridedots.update.Updater.NOTIF_ID) }
 
@@ -289,11 +310,91 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
                 return
             }
         }
+        doseTick(now)
         if (research && now - lastCheckpointMs > 60_000) {
             lastCheckpointMs = now
             checkpoint()
         }
     }
+
+    private fun rideSec(): Double = (System.currentTimeMillis() - sessionStartMs) / 1000.0
+
+    /** 1초마다: 미리 알림 판정, 15초마다 알림의 게이지 문구, 1분마다 패턴 기록 중간 저장. */
+    private fun doseTick(now: Long) {
+        val warnAt = profile.warnDose
+        if (warnAt != null && onsetDose == null && warnedSec == null && dose.dose >= warnAt) {
+            warnedSec = rideSec()
+            postWarnNotification()
+        }
+        gaugeLine = OnsetModel.gaugeText(dose.dose, profile, warnAt?.takeIf { warnedSec == null && onsetDose == null }?.let { dose.secondsTo(it) })
+            .let { if (onsetDose != null) "$it · 불편 기록함" else it }
+        if (now - lastGaugeNotifyMs >= 15_000L) {
+            lastGaugeNotifyMs = now
+            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            runCatching { nm.notify(NOTIF_ID, buildNotification()) }
+        }
+        if (now - lastDoseSaveMs >= 60_000L) {
+            lastDoseSaveMs = now
+            saveDose()
+        }
+    }
+
+    /** '속 불편해요': 이번 탑승의 첫 번째만 시작점으로 기록한다(두 번째부터는 무시 — 시작점은 하나). */
+    private fun markOnset() {
+        if (onsetDose == null) {
+            onsetDose = dose.dose
+            onsetSec = rideSec()
+            saveDose()
+        }
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        runCatching { nm.cancel(WARN_NOTIF_ID) }
+        lastGaugeNotifyMs = 0L
+        doseTick(SystemClock.elapsedRealtime())
+    }
+
+    /** 패턴 기록(항상 — 연구 기록과 별개). 30초 미만이고 불편 기록도 없으면 남기지 않는다. */
+    private fun saveDose() {
+        if (sessionId.isEmpty() || (dose.measuredSec < 30.0 && onsetDose == null)) return
+        runCatching {
+            DoseHistory(this).append(OnsetModel.Ride(
+                id = sessionId, startMs = sessionStartMs, measuredSec = dose.measuredSec, dose = dose.dose,
+                onsetDose = onsetDose, onsetSec = onsetSec, warnDose = profile.warnDose, warnedSec = warnedSec,
+            ))
+        }
+    }
+
+    private fun postWarnNotification() {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel(WARN_CHANNEL_ID) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(WARN_CHANNEL_ID, "멀미 미리 알림", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "평소 멀미가 시작되던 흔들림에 가까워지면 미리 알려 줍니다"
+                    setShowBadge(false)
+                }
+            )
+        }
+        val text = "평소 불편해지던 지점에 가까워졌어요. 지금 2~3분만 화면에서 눈을 떼고 앞(바깥)을 보거나, 눈을 감고 천천히 숨 쉬어 보세요."
+        val n = Notification.Builder(this, WARN_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_dots)
+            .setContentTitle("멀미 오기 전에 잠깐 쉬어요")
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setTimeoutAfter(10 * 60_000L)
+            .setContentIntent(breathIntent(5, onset = false))
+            .addAction(Notification.Action.Builder(null, "호흡 도우미", breathIntent(5, onset = false)).build())
+            .addAction(Notification.Action.Builder(null, "벌써 불편해요", breathIntent(6, onset = true)).build())
+            .build()
+        runCatching { nm.notify(WARN_NOTIF_ID, n) }
+    }
+
+    private fun breathIntent(req: Int, onset: Boolean): PendingIntent = PendingIntent.getActivity(
+        this, req,
+        Intent(this, io.github.manaofacsha.ridedots.ui.BreathActivity::class.java)
+            .putExtra(io.github.manaofacsha.ridedots.ui.BreathActivity.EXTRA_ONSET, onset)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     private fun onFrameRecovered(now: Long) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
@@ -478,7 +579,11 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             v.setHorizon(showHorizon, horizon.roll, horizon.pitchDev)
             v.setFade(f.fade)
         }
-        if (!f.handHold && !f.testing) stats.add(f.accel, overlayOk && f.visible)
+        if (!f.handHold && !f.testing) {
+            stats.add(f.accel, overlayOk && f.visible)
+            val ra = processor.lastRide
+            dose.add(ra.lateral, ra.longitudinal, e.timestamp)
+        } else dose.skip(e.timestamp)
         val d = CueDiagnostics
         d.accel = f.accel; d.offX = f.offX; d.offY = f.offY; d.handHold = f.handHold; d.handMoving = f.handMoving
         d.fade = f.fade; d.active = f.active; d.resting = f.resting; d.testing = f.testing
@@ -510,6 +615,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             screenOffSec = offMs / 1000,
             endReason = endReason,
             appVersion = BuildConfig.VERSION_NAME,
+            dose = dose.dose, doseMeasuredSec = dose.measuredSec.toLong(),
+            onsetDose = onsetDose, onsetSec = onsetSec?.toLong(), warnedSec = warnedSec?.toLong(),
         )
     }
 
@@ -527,7 +634,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             runCatching { unregisterReceiver(screenReceiver) }
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             removeOverlay()
+            saveDose()
             if (research) saveSession(endReason)
+            gaugeLine = null
+            runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(WARN_NOTIF_ID) }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -619,23 +729,24 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             this, 1, Intent(this, CueService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = when {
+        val base = when {
             !running -> "시작하는 중…"
             research && !showCues -> "연구 기록 중 · 이번 탑승은 점 숨김(비교용)"
             research -> "점 표시 중 · 연구 기록 중"
             else -> "화면 가장자리 점이 차의 움직임을 보여줍니다"
         }
+        val text = gaugeLine?.let { "$it\n$base" } ?: base
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
             .setContentTitle("RideDots 켜짐")
-            .setContentText(text)
+            .setContentText(text.substringBefore('\n'))
+            .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            // v0.5.0: '속 불편해요' = 나의 멀미 시작점 기록 + 바로 할 일(호흡·눈 감기) 화면.
+            .addAction(Notification.Action.Builder(null, if (onsetDose == null) "속 불편해요" else "호흡 도우미", breathIntent(4, onset = onsetDose == null)).build())
             .addAction(Notification.Action.Builder(null, "정지", stop).build())
-            .addAction(Notification.Action.Builder(null, "호흡 도우미", PendingIntent.getActivity(
-                this, 4, Intent(this, io.github.manaofacsha.ridedots.ui.BreathActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )).build())
             .build()
     }
 
@@ -656,7 +767,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             runCatching { unregisterReceiver(screenReceiver) }
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             removeOverlay()
+            saveDose()
             if (research) saveSession("system")
+            gaugeLine = null
             notifyStateChanged()
         }
         super.onDestroy()
@@ -664,6 +777,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
     companion object {
         const val ACTION_STOP = "io.github.manaofacsha.ridedots.STOP"
+        const val ACTION_ONSET = "io.github.manaofacsha.ridedots.ONSET"
+        private const val WARN_CHANNEL_ID = "sickness_warn"
+        private const val WARN_NOTIF_ID = 5
         private const val CHANNEL_ID = "running"
         private const val ALERT_CHANNEL_ID = "alerts"
         private const val NOTIF_ID = 1
@@ -683,6 +799,16 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
         /** 진단 화면의 '움직임 확인': 이 시각(elapsedRealtime ms)까지 손 억제·자동 숨김을 끈다. */
         @Volatile var motionTestUntilMs = Long.MIN_VALUE
+
+        /** 탑승 중 멀미 게이지 한 줄(홈 화면용). 꺼져 있으면 null. */
+        @Volatile var gaugeLine: String? = null
+            private set
+
+        /** '속 불편해요'(호흡 화면에서 부른다): 실행 중일 때만 시작점을 기록한다. */
+        fun markOnset(ctx: Context) {
+            if (!running) return
+            runCatching { ctx.startService(Intent(ctx, CueService::class.java).setAction(ACTION_ONSET)) }
+        }
 
         /** 최근에 서비스가 스스로 멈춘 이유(화면 표시용). */
         @Volatile var lastProblem: String? = null

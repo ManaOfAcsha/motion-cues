@@ -61,6 +61,32 @@ class BreathActivity : Activity() {
         phaseText = findViewById(R.id.txtBreathPhase)
         findViewById<Button>(R.id.btnBreathDone).setOnClickListener { finish() }
         vibe = findViewById(R.id.swBreathVibe)
+        handleOnset(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOnset(intent)
+    }
+
+    /**
+     * v0.5.0 '속 불편해요'(알림 버튼)로 열렸을 때: 이번 탑승의 멀미 시작점을 기록하고, 지금 할 일을 맨 위에 보여 준다.
+     * 순서의 근거: 눈 감기·앞 보기(Bos 2005, Turner & Griffin 1999) > 느린 호흡(약함~보통) — EFFICACY.md.
+     */
+    private fun handleOnset(i: android.content.Intent?) {
+        val onset = i?.getBooleanExtra(EXTRA_ONSET, false) == true
+        val box = findViewById<TextView>(R.id.txtBreathOnset)
+        if (!onset) { box.visibility = View.GONE; return }
+        io.github.manaofacsha.ridedots.service.CueService.markOnset(this)
+        box.visibility = View.VISIBLE
+        box.text = if (io.github.manaofacsha.ridedots.service.CueService.running)
+            "기록했어요. 다음부터는 이 지점 전에 미리 알려 드릴게요.\n지금은 화면을 끄고 눈을 감거나, 앞(바깥) 멀리를 보는 게 가장 좋아요. 원을 몇 번 따라 한 뒤 눈을 감고 진동에 맞춰 숨 쉬어 보세요."
+        else "점이 꺼져 있어 이번엔 기록하지 않았어요.\n화면을 끄고 눈을 감거나 앞(바깥)을 보세요."
+    }
+
+    companion object {
+        const val EXTRA_ONSET = "onset"
     }
 
     override fun onResume() {
