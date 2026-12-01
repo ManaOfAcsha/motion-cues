@@ -33,7 +33,8 @@ config/collection                  수집 스위치 { open: true/false } — 서
 ## 3. 보안 규칙 요점 (`server/firestore.rules`)
 - 앱(익명 로그인)은 **자기 uid 아래 만들기·지우기만**. 읽기·목록·수정은 모두 금지(자기 것도). 회장 내려받기는 서비스 계정(규칙 우회).
 - 모든 문서: `hasOnly`(모르는 필드 거절) + 타입·범위·허용값 검사. 자유 텍스트 필드 없음.
-- 건강 필드(`misc_max`·`misc_end`·`onset_min`·`migraine`)는 동의 문서의 `consent_health == true` 일 때만.
+- 건강 필드(`misc_max`·`misc_end`·`onset_min`·`migraine`, v0.8.0 `quick_feel`·`weak_score`)는 동의 문서의 `consent_health == true` 일 때만.
+- v0.8.0 동의 문구 2판 항목(`dot_style`·`remedy`·`longest_use_min`·`stopped_in_vehicle`·`quick_feel`·`weak_score`)은 `consent_ver == '2'` 일 때만. 규칙은 요청당 식 평가 한도 때문에 `let` 으로 나눈 함수 4개(`rideF1~4`)로 검사.
 - 동의 문서가 있어야 탑승·프로필·삭제 증빙을 만들 수 있음. 동의 문서는 `age19`·`korea`·필수 동의 2개가 모두 true 여야 함.
 - 탑승 문서 이름이 '주-번호(00~59)'라 한 계정이 한 주에 만들 수 있는 탑승은 60건. 주는 최근 7주 안이어야 함(오프라인 대기열 감안).
 - **수집 스위치**: `config/collection.open != true` 이면 새 문서를 받지 않는다. 지우기(철회)는 늘 된다.

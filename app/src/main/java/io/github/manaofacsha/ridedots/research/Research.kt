@@ -82,7 +82,9 @@ object Research {
     fun sweep(ctx: Context, nowMs: Long = System.currentTimeMillis()) {
         val s = state(ctx)
         if (s.phase != ResearchStore.Phase.ACTIVE) return
-        val pend = io.github.manaofacsha.ridedots.Prefs(ctx).pendingSurveyIds.toSet()
+        val pp = io.github.manaofacsha.ridedots.Prefs(ctx)
+        // v0.8.0: 이모지 답을 기다리는 탑승도 설문처럼 24시간까지 기다린다.
+        val pend = (pp.pendingSurveyIds + pp.pendingQuickIds).toSet()
         val seen = s.sessions.toSet()
         for (r in SessionLog(ctx).readRows()) {
             val id = r["session_id"].orEmpty()

@@ -208,7 +208,7 @@ object ConsentViews {
     private fun done(b: Bd, col: LinearLayout, a: Actions, offerProfile: Boolean) {
         col.addView(b.title("참여해 주셔서 고마워요"))
         col.addView(b.card(R.drawable.bd_card_lime,
-            onAccent(b, "이제 탑승이 끝나고 설문을 마치면(또는 건너뛰면) 요약이 연구 서버로 가요. 보낸 내용은 효과 탭 > 연구 참여 > '보낸 데이터 보기'에서 볼 수 있어요."),
+            onAccent(b, "이제 탑승이 끝나면(한 번 누르기를 물었으면 답하거나 하루 뒤) 요약이 연구 서버로 가요. 보낸 내용은 내 기록 탭 > 연구 참여 > '보낸 데이터 보기'에서 볼 수 있어요."),
             onAccent(b, "참여를 시작하기 전에 탄 기록은 보내지 않아요. 그만두기도 같은 곳에 있어요."),
         ))
         if (offerProfile) col.addView(b.button("나에 대한 질문 답하기 (1~2분, 선택)", R.style.Bd_Button_Yellow) { a.profile() })

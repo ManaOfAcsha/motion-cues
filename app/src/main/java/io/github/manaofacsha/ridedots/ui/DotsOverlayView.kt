@@ -21,6 +21,9 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
         set(v) { field = v; invalidate() }
     var dotCount = 8
         set(v) { field = v; invalidate() }
+    /** v0.8.0 깊이 점(가장자리 줄 = 가까운 층, 안쪽 줄 = 먼 층). 기본 꺼짐 = 균일한 점. */
+    var depth = false
+        set(v) { if (field != v) { field = v; invalidate() } }
 
     /** 정규화된 오프셋(-1..1) */
     private var offX = 0f
@@ -139,20 +142,23 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        val r = dotSizeDp * density / 2f
         val spacing = h / dotCount
         val maxShiftY = minOf(spacing * 0.8f, MAX_SHIFT_Y_DP * density)
-        val dx = offX * MAX_SHIFT_X_DP * density
-        val dy = offY * maxShiftY
         val alpha = (255 * fade).toInt().coerceIn(0, 255)
-        fill.alpha = alpha
-        ring.alpha = alpha
-        ring.strokeWidth = maxOf(1f, r * 0.25f)
         val inner = INNER_DP * density
         val outer = OUTER_DP * density
         drawHorizon(canvas, density, alpha)
         val columns = if (rightSide) floatArrayOf(w - inner, w - outer) else floatArrayOf(inner, outer)
         for ((ci, cx) in columns.withIndex()) {
+            // 줄 0 = 가장자리(가까운 층), 줄 1 = 안쪽(먼 층). 균일하면 두 줄이 같다.
+            val layer = DepthLayers.layer(ci, depth)
+            val r = DepthLayers.sizeDp(dotSizeDp, layer, MAX_DOT_DP) * density / 2f
+            val dx = DepthLayers.shiftPx(offX, MAX_SHIFT_X_DP * density, layer)
+            val dy = DepthLayers.shiftPx(offY, maxShiftY, layer)
+            val a = (alpha * layer.alphaScale).toInt().coerceIn(0, 255)
+            fill.alpha = a
+            ring.alpha = a
+            ring.strokeWidth = maxOf(1f, r * 0.25f)
             val stagger = if (ci % 2 == 1) spacing / 2f else 0f
             // 위아래로 한 칸씩 더 그려 이동해도 빈 곳이 생기지 않게 한다
             for (i in -1..dotCount) {

@@ -145,6 +145,40 @@ class Prefs(context: Context) {
         get() = sp.getString(K_OPEN, null)
         set(v) { sp.edit().apply { if (v == null) remove(K_OPEN) else putString(K_OPEN, v) }.commit() }
 
+    // ---------------- v0.8.0 멀미 예보·맞춤 ----------------
+    /** 깊이 점(실험). 기본 꺼짐 = 균일한 점 — 근거가 약해서(docs/EFFICACY.md D) */
+    var depthDots: Boolean
+        get() = sp.getBoolean(K_DEPTH, false)
+        set(v) = sp.edit().putBoolean(K_DEPTH, v).apply()
+
+    /** '점은 시스템 것(안드로이드 Motion Assist 등) 쓰고 예보·맞춤만': 점 창 없이 센서·예보만 돈다 */
+    var systemDots: Boolean
+        get() = sp.getBoolean(K_SYSTEM_DOTS, false)
+        set(v) = sp.edit().putBoolean(K_SYSTEM_DOTS, v).apply()
+
+    /** 맞춤 찾기: 탑승마다 완화법을 톰슨 샘플링으로 골라 바꿔 본다(기본 꺼짐 — 켜면 점 모양이 탑승마다 바뀔 수 있어서) */
+    var tailor: Boolean
+        get() = sp.getBoolean(K_TAILOR, false)
+        set(v) = sp.edit().putBoolean(K_TAILOR, v).apply()
+
+    /** 탑승 끝 이모지 한 번 묻기: 0 = 안 물음, 1 = 매번, 5 = 5번에 1번(기본) */
+    var quickEvery: Int
+        get() = sp.getInt(K_QUICK_EVERY, 5).let { if (it in setOf(0, 1, 5)) it else 5 }
+        set(v) = sp.edit().putInt(K_QUICK_EVERY, v).apply()
+
+    /** 탑승 후 자세한 설문(멀미 0~10 등). v0.8.0 부터 기본 꺼짐 — 회장 지시 2026-12-01 '설문 최소화' */
+    var detailSurvey: Boolean
+        get() = sp.getBoolean(K_DETAIL_SURVEY, false)
+        set(v) = sp.edit().putBoolean(K_DETAIL_SURVEY, v).apply()
+
+    /** 지금까지 끝난 탑승 수(이모지 묻는 간격용) */
+    fun nextRideNumber(): Int { val n = sp.getInt(K_RIDE_NO, 0) + 1; sp.edit().putInt(K_RIDE_NO, n).apply(); return n }
+
+    /** 이모지 답을 기다리는 탑승(연구 참여자는 답이나 24시간 뒤에 보낸다) */
+    var pendingQuickIds: List<String>
+        get() = sp.getString(K_PENDING_QUICK, "").orEmpty().split(',').filter { it.isNotBlank() }
+        set(v) = sp.edit().putString(K_PENDING_QUICK, v.distinct().takeLast(20).joinToString(",")).apply()
+
     var notifRequested: Boolean
         get() = sp.getBoolean(K_NOTIF_ASKED, false)
         set(v) = sp.edit().putBoolean(K_NOTIF_ASKED, v).apply()
@@ -174,8 +208,15 @@ class Prefs(context: Context) {
         const val K_HORIZON = "horizon"
         const val K_MIGRATED_040 = "migrated_040"
         const val K_AUTO_CTX = "auto_context"
+        const val K_DEPTH = "depth_dots"
+        const val K_SYSTEM_DOTS = "system_dots"
+        const val K_TAILOR = "tailor"
+        const val K_QUICK_EVERY = "quick_every"
+        const val K_DETAIL_SURVEY = "detail_survey"
+        const val K_RIDE_NO = "ride_no"
+        const val K_PENDING_QUICK = "pending_quick"
 
         /** 바뀌면 실행 중인 점 표시에 바로 반영해야 하는 키 */
-        val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF, K_HORIZON, K_AUTO_CTX)
+        val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF, K_HORIZON, K_AUTO_CTX, K_DEPTH)
     }
 }

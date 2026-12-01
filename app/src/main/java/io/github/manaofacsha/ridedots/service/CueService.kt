@@ -33,6 +33,13 @@ import android.view.WindowManager
 import io.github.manaofacsha.ridedots.BuildConfig
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.ai.Ai
+import io.github.manaofacsha.ridedots.ai.Bandit
+import io.github.manaofacsha.ridedots.ai.Forecast
+import io.github.manaofacsha.ridedots.ai.Remedy
+import io.github.manaofacsha.ridedots.ai.RideRecord
+import io.github.manaofacsha.ridedots.ai.RideTracker
+import io.github.manaofacsha.ridedots.context.PersonalContextStore
 import io.github.manaofacsha.ridedots.context.ContextDetector
 import io.github.manaofacsha.ridedots.context.Ctx
 import io.github.manaofacsha.ridedots.dose.DoseHistory
@@ -148,6 +155,18 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var overrideSinceMs = 0L
     private var gotOffNotified = false
 
+    // v0.8.0 기기 안 AI: 멀미 예보·맞춤 찾기·탈것 개인 보정
+    private var tracker = RideTracker(0)
+    private var aiSnap: Ai.Snapshot? = null
+    private var remedy = Remedy.UNIFORM
+    private var chosenByBandit = false
+    /** 이번 탑승에서 맞춤 찾기가 정한 점 모양·수평선(null = 사용자 설정 그대로) */
+    private var remedyDepth: Boolean? = null
+    private var remedyHorizon: Boolean? = null
+    /** 점은 시스템 것(안드로이드 Motion Assist 등) 쓰고 예보만 */
+    private var systemMode = false
+    private var lastForecastMinute = -1
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -164,6 +183,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         }
         if (intent?.action == ACTION_ONSET) {
             if (running) markOnset() else stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_BREATH) {
+            if (running) tracker.onBreathOpened(rideSec()) else stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_CORRECT) {
+            val c = runCatching { Ctx.valueOf(intent.getStringExtra(EXTRA_CTX).orEmpty()) }.getOrNull()
+            if (running && c != null && c.vehicle) correctContext(c) else if (!running) stopSelf()
             return START_NOT_STICKY
         }
         // startForegroundService 로 시작된 경우 항상 startForeground 를 먼저 불러야 한다(빠른 두 번 누름 대비).
@@ -191,6 +219,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         running = true
         sessionId = UUID.randomUUID().toString().substring(0, 8)
         sessionStartMs = System.currentTimeMillis()
+        sessionStartElapsed = SystemClock.elapsedRealtime()
         stats = SessionStats()
         watchdog = SensorWatchdog()
         planner = RecoveryPlanner()
@@ -219,7 +248,11 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         // v0.7.0: 연구 참여 중이면 기기 안 탑승 기록도 남긴다(그래야 요약을 보낼 수 있음).
         // 단 '효과 확인(연구 기록)'을 켜지 않은 참여자는 점을 숨기는 비교 탑승 없이 늘 점을 보인다(참여해도 앱 동작은 같게).
         research = prefs.researchEnabled || Research.participating(this)
-        if (research && prefs.researchEnabled && prefs.researchRandomize) {
+        // v0.8.0 '점은 시스템 것 쓰고 예보·맞춤만': 점 창을 띄우지 않는다(무작위 비교 배정도 쓰지 않는다 — 조건이 섞이지 않게).
+        systemMode = prefs.systemDots
+        if (systemMode) {
+            showCues = false; assignment = "manual"; scheduleIndex = 0
+        } else if (research && prefs.researchEnabled && prefs.researchRandomize) {
             val (cond, idx) = prefs.takeNextCondition()
             showCues = cond; assignment = "random_block"; scheduleIndex = idx
             takenCondition = cond
@@ -227,6 +260,37 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             showCues = !prefs.researchEnabled || prefs.researchCuesOn
             assignment = "manual"; scheduleIndex = 0
         }
+
+        // v0.8.0 기기 안 AI 준비: 지난 기록으로 예보 모델 학습, 맞춤 찾기(켜져 있고 쉴 이유가 없을 때만) 완화법 고르기.
+        // 학습(탑승이 많으면 1초 가까이 걸릴 수 있음)은 백그라운드에서. 끝나면 맞춤 찾기 완화법을 정해 바로 반영한다.
+        aiSnap = null
+        tracker = RideTracker(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+        lastForecastMinute = -1
+        forecastNow = null
+        onsetMarked = false
+        chosenByBandit = false; remedyDepth = null; remedyHorizon = null
+        remedy = Ai.currentRemedy(prefs)
+        remedyNow = null
+        val sid = sessionId
+        val app = applicationContext
+        Thread {
+            val snap = runCatching { Ai.snapshot(app) }.getOrNull()
+            handler.post {
+                if (!running || sessionId != sid || snap == null) return@post
+                aiSnap = snap
+                if (prefs.tailor && Ai.tailorPause(prefs) == null && showCues && tracker.minutes.isEmpty()) {
+                    remedy = Bandit.choose(snap.bandit, kotlin.random.Random(System.nanoTime()))
+                    chosenByBandit = true
+                    remedyDepth = remedy == Remedy.DEPTH
+                    remedyHorizon = remedy == Remedy.HORIZON
+                    remedyNow = remedy
+                    applySettings()
+                    diag("맞춤 찾기: 이번 탑승 ${remedy.short}")
+                    runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, buildNotification()) }
+                }
+            }
+        }.start()
+        ctxDet.personal = runCatching { PersonalContextStore(java.io.File(filesDir, PersonalContextStore.FILE_NAME)).load() }.getOrNull()
 
         applySettings()
         overlayOk = false
@@ -454,18 +518,37 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         runCatching { nm.notify(GOTOFF_NOTIF_ID, n) }
     }
 
-    private fun rideSec(): Double = (System.currentTimeMillis() - sessionStartMs) / 1000.0
+    /** 탑승 경과(초). 벽시계가 바뀌어도 흔들리지 않게 부팅 후 경과 시계로 잰다(레드팀 ML L1). */
+    private fun rideSec(): Double = (SystemClock.elapsedRealtime() - sessionStartElapsed) / 1000.0
+    private var sessionStartElapsed = 0L
 
     /** 1초마다: 미리 알림 판정, 15초마다 알림의 게이지 문구, 1분마다 패턴 기록 중간 저장. */
     private fun doseTick(now: Long) {
-        val warnAt = profile.warnDose
-        if (warnAt != null && onsetDose == null && warnedSec == null && dose.dose >= warnAt) {
-            warnedSec = rideSec()
-            postWarnNotification()
-        }
         val c = ctxDet.stable
+        tracker.tick(rideSec(), dose.dose, rmetrics.lowFreqShare, screenOn, c)
+        // v0.8.0 멀미 예보: 1분마다 다시 계산(기기 안 모델).
+        val cur = tracker.current
+        val snap = aiSnap
+        if (cur != null && snap != null && cur.minute != lastForecastMinute) {
+            lastForecastMinute = cur.minute
+            forecastNow = runCatching { Forecast.now(snap.trained, cur, tracker.startHour) }.getOrNull()
+        }
+        val fc = forecastNow
+        val warnAt = profile.warnDose
+        // 미리 알림: 예보가 '곧 불편'(이른 알림 완화법이면 더 일찍)이 되거나, 예전 방식(노출량이 이른 시작점의 80%)에 닿으면 한 번.
+        val warnP = if (remedy == Remedy.EARLY) EARLY_WARN_P else Forecast.SOON_P
+        val byForecast = fc != null && c != Ctx.WALKING && c != Ctx.STILL && fc.p >= warnP && rideSec() >= 180
+        val byDose = warnAt != null && dose.dose >= warnAt
+        if ((byForecast || byDose) && onsetDose == null && warnedSec == null) {
+            warnedSec = rideSec()
+            postWarnNotification(fc)
+        }
         gaugeLine = when {
             c == Ctx.WALKING || c == Ctx.STILL -> "${c.label} · 차 밖일 수 있어 멀미 게이지를 멈췄어요"
+            fc != null && onsetDose == null -> "멀미 예보 ${fc.level.label}" +
+                (fc.minutesToSoon?.let { m -> if (m == 0) " · 쉬어 갈 때예요" else if (fc.level != Forecast.Level.SOON) " · 이대로면 약 ${m}분 뒤 곧 불편" else "" } ?: "") +
+                (fc.reason?.takeIf { fc.level != Forecast.Level.CLEAR }?.let { " ($it)" } ?: "") +
+                (if (fc.learning) " · 배우는 중" else "")
             else -> OnsetModel.gaugeText(dose.dose, profile, warnAt?.takeIf { warnedSec == null && onsetDose == null }?.let { dose.secondsTo(it) })
                 .let { if (onsetDose != null) "$it · 불편 기록함" else it }
                 .let { if (c.vehicle) "${c.label}${if (ctxOverride) "(자동 맞춤)" else ""} · $it" else it }
@@ -479,15 +562,47 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         if (now - lastDoseSaveMs >= 60_000L) {
             lastDoseSaveMs = now
             saveDose()
+            saveAi()
         }
+    }
+
+    /** v0.8.0 예보·맞춤 학습 기록(항상 기기 안 — 연구 참여와 별개). 1분 미만 탑승은 남기지 않는다. */
+    private fun saveAi() {
+        if (sessionId.isEmpty() || (tracker.minutes.isEmpty() && onsetDose == null)) return
+        runCatching {
+            val st = Ai.store(this)
+            val r = RideRecord(
+                id = sessionId, startMs = sessionStartMs, startHour = tracker.startHour, endMin = (rideSec() / 60).toInt(),
+                onsetMin = onsetSec?.div(60.0), quick = null, signals = tracker.signals.toList(),
+                // 우리 점이 없던 탑승(연구 '점 숨김'·시스템 점)은 어느 완화법으로도 세지 않는다(레드팀 ML H3).
+                remedy = if (!showCues) Remedy.NONE_ID else remedy.id, chosenByBandit = chosenByBandit,
+                minutes = tracker.minutes.toList(), warnedMin = warnedSec?.div(60.0),
+            )
+            st.upsert(st.readAll().firstOrNull { it.id == r.id }?.quick?.let { q -> r.copy(quick = q) } ?: r)
+        }
+    }
+
+    /** 사용자 정정 '지금 ○○예요': 이번 탑승의 탈것을 고정하고, 최근 창들을 개인 보정 기억에 더한다. */
+    private fun correctContext(c: Ctx) {
+        val windows = ctxDet.correct(c)
+        runCatching {
+            val st = PersonalContextStore(java.io.File(filesDir, PersonalContextStore.FILE_NAME))
+            st.add(windows, c)
+            ctxDet.personal = st.load()
+        }
+        diag("사용자 정정: 지금 ${c.label} (창 ${windows.size}개 기억)")
+        onContextWindow()
+        lastGaugeNotifyMs = 0L
     }
 
     /** '속 불편해요': 이번 탑승의 첫 번째만 시작점으로 기록한다(두 번째부터는 무시 — 시작점은 하나). */
     private fun markOnset() {
+        onsetMarked = true
         if (onsetDose == null) {
             onsetDose = dose.dose
             onsetSec = rideSec()
             saveDose()
+            saveAi()
         }
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         runCatching { nm.cancel(WARN_NOTIF_ID) }
@@ -506,7 +621,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         }
     }
 
-    private fun postWarnNotification() {
+    private fun postWarnNotification(fc: Forecast.Now? = null) {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(WARN_CHANNEL_ID) == null) {
             nm.createNotificationChannel(
@@ -516,25 +631,30 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
                 }
             )
         }
-        val text = "평소 불편해지던 지점에 가까워졌어요. 지금 2~3분만 화면에서 눈을 떼고 앞(바깥)을 보거나, 눈을 감고 천천히 숨 쉬어 보세요."
+        val why = fc?.reason?.let { " ($it)" }.orEmpty()
+        val text = (if (fc != null && fc.learning) "멀미 예보: ${fc.level.label}$why. 아직 내 기록이 적어 일반적인 기준으로 알려 드려요. "
+            else if (fc != null) "멀미 예보: ${fc.level.label}$why. " else "평소 불편해지던 지점에 가까워졌어요. ") +
+            "지금 2~3분만 화면에서 눈을 떼고 앞(바깥)을 보거나, 눈을 감고 천천히 숨 쉬어 보세요."
         val n = Notification.Builder(this, WARN_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
-            .setContentTitle("멀미 오기 전에 잠깐 쉬어요")
+            .setContentTitle("잠깐 바깥 보기 좋은 때예요")
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setAutoCancel(true)
             .setTimeoutAfter(10 * 60_000L)
-            .setContentIntent(breathIntent(5, onset = false))
-            .addAction(Notification.Action.Builder(null, "호흡 도우미", breathIntent(5, onset = false)).build())
+            .setContentIntent(breathIntent(5, onset = false, fromWarning = true))
+            .addAction(Notification.Action.Builder(null, "호흡 도우미", breathIntent(5, onset = false, fromWarning = true)).build())
             .addAction(Notification.Action.Builder(null, "벌써 불편해요", breathIntent(6, onset = true)).build())
             .build()
         runCatching { nm.notify(WARN_NOTIF_ID, n) }
     }
 
-    private fun breathIntent(req: Int, onset: Boolean): PendingIntent = PendingIntent.getActivity(
+    private fun breathIntent(req: Int, onset: Boolean, fromWarning: Boolean = false): PendingIntent = PendingIntent.getActivity(
         this, req,
         Intent(this, io.github.manaofacsha.ridedots.ui.BreathActivity::class.java)
             .putExtra(io.github.manaofacsha.ridedots.ui.BreathActivity.EXTRA_ONSET, onset)
+            // 미리 알림에서 연 호흡 도우미는 '불편 단서'로 세지 않는다(예보가 자기 라벨을 만드는 순환 방지 — 레드팀 ML H1)
+            .putExtra(io.github.manaofacsha.ridedots.ui.BreathActivity.EXTRA_FROM_WARNING, fromWarning)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
@@ -754,10 +874,12 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         autoHidePref = prefs.autoHide
         pipeline.autoHideEnabled = autoHidePref
         // v0.6.1: 수평선은 사용자가 직접 켰을 때만. 자동 인식이 승용차를 기차·배로 오인해 수평선이 뜬 사례(회장 제보 2026-12-01).
-        horizonPref = prefs.horizon
+        horizonPref = remedyHorizon ?: prefs.horizon
+        val depth = remedyDepth ?: prefs.depthDots
         for (v in overlays) {
             v.dotSizeDp = prefs.dotSizeDp
             v.dotCount = prefs.dotCount
+            v.depth = depth
             val lp = v.layoutParams as? WindowManager.LayoutParams ?: continue
             val a = alphaFor(prefs.opacityPct)
             if (lp.alpha != a) {
@@ -795,7 +917,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             Sensor.TYPE_MAGNETIC_FIELD -> {
                 val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
                 // 폰을 손으로 돌리는 중에는 보정 오차로 세기가 출렁일 수 있어 넣지 않는다.
-                if (!pipeline.last.handHold) ctxDet.onMag(sqrt(x * x + y * y + z * z))
+                if (!pipeline.last.handHold) ctxDet.onMag(sqrt(x * x + y * y + z * z), rotating = CueDiagnostics.gyroRate > io.github.manaofacsha.ridedots.context.ContextRules.ROT_RATE)
                 magRate.tick(now)
                 return
             }
@@ -861,6 +983,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         return SessionLog.Session(
             id = sessionId, startMs = sessionStartMs, endMs = end,
             condition = when {
+                systemMode -> "cues_system"
                 !showCues -> "cues_off"
                 overlayOk -> "cues_on"
                 else -> "cues_failed"
@@ -884,6 +1007,12 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             ctxSec = ctxDet.secondsBy.mapKeys { it.key.name }.mapValues { it.value.toLong() },
             msdvLat = rmetrics.msdvLat, msdvLon = rmetrics.msdvLon,
             lowFreqEnergy = rmetrics.lowFreqEnergy, pitchMedDeg = rmetrics.pitchMedian,
+            weakScore = aiSnap?.let { s -> tracker.signals.maxOfOrNull { s.weight(it.type) } ?: 0.0 },
+            firstWeakSec = tracker.signals.minOfOrNull { it.minute }?.let { it * 60L },
+            dotStyle = if (!showCues) "" else if (remedyDepth ?: prefs.depthDots) "depth" else "uniform",
+            remedy = if (systemMode) "" else remedy.id,
+            longestUseSec = tracker.longestUseSec.toLong(),
+            stoppedInVehicle = endReason == "user" && ctxDet.stable.vehicle,
             autoAdjustedSec = (autoAdjustedMs + if (ctxOverride) SystemClock.elapsedRealtime() - overrideSinceMs else 0L) / 1000,
         )
     }
@@ -903,8 +1032,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             removeOverlay()
             diag("정지($endReason)")
+            if (endReason == "user") tracker.onUserStop(rideSec(), ctxDet.stable)
             saveDose()
-            if (research) saveSession(endReason)
+            saveAi()
+            Ai.invalidate()
+            val asked = maybeAskQuick()
+            if (research) saveSession(endReason, asked)
+            forecastNow = null; remedyNow = null
             gaugeLine = null
             runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(WARN_NOTIF_ID) }
             runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(GOTOFF_NOTIF_ID) }
@@ -916,7 +1050,20 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         io.github.manaofacsha.ridedots.update.Updater.onCueStopped(this)
     }
 
-    private fun saveSession(endReason: String) {
+    /**
+     * v0.8.0 설문 최소화: 긴 설문 대신, 가끔(기본 5번에 1번, 끌 수 있음) 알림에서 이모지 한 번만 묻는다.
+     * 5분 넘게 탄 탑승만. 반환: 물었는지.
+     */
+    private fun maybeAskQuick(): Boolean {
+        if (sessionId.isEmpty() || rideSec() < QUICK_MIN_SEC) return false
+        val n = prefs.nextRideNumber()
+        val every = prefs.quickEvery
+        if (every == 0 || n % every != 0) return false
+        QuickFeel.post(this, sessionId)
+        return true
+    }
+
+    private fun saveSession(endReason: String, quickAsked: Boolean) {
         val s = snapshot(endReason)
         prefs.openSessionRow = null
         // 30초 미만: 실수로 켠 것일 수 있어 설문은 묻지 않지만, 배정이 몰래 빠지지 않도록 end_reason=short 로 남긴다(v0.2.2).
@@ -928,8 +1075,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             return
         }
         SessionLog(this).append(s)
-        prefs.addPendingSurvey(s.id)
-        postSurveyNotification()
+        // v0.8.0: 자세한 설문은 켠 사람에게만. 아니면 이모지 답(또는 24시간)을 기다리거나 바로 연구 대기열로.
+        if (prefs.detailSurvey) {
+            prefs.addPendingSurvey(s.id)
+            postSurveyNotification()
+        } else if (quickAsked) {
+            prefs.pendingQuickIds = prefs.pendingQuickIds + s.id
+        } else {
+            Research.onRideFinished(this, s.toRow())
+        }
     }
 
     private fun postSurveyNotification() {
@@ -1034,8 +1188,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         )
         val base = when {
             !running -> "시작하는 중…"
+            systemMode -> "멀미 예보만 켜짐 · 점은 시스템(안드로이드) 것을 쓰세요"
             research && !showCues -> "연구 기록 중 · 이번 탑승은 점 숨김(비교용)"
             research -> "점 표시 중 · 연구 기록 중"
+            chosenByBandit -> "이번 탑승: ${remedy.short} (맞춤 찾기 · '내 기록'에서 끌 수 있어요)"
             else -> "화면 가장자리 점이 차의 움직임을 보여줍니다"
         }
         val text = gaugeLine?.let { "$it\n$base" } ?: base
@@ -1055,6 +1211,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
     private fun notifyStateChanged() {
         currentShowCues = if (running) showCues else true
+        currentSystemMode = running && systemMode
         listeners.toList().forEach { it() }
         runCatching {
             TileService.requestListeningState(this, android.content.ComponentName(this, CueTileService::class.java))
@@ -1071,7 +1228,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             removeOverlay()
             saveDose()
-            if (research) saveSession("system")
+            saveAi()
+            if (research) saveSession("system", false)
+            forecastNow = null; remedyNow = null
             gaugeLine = null
             notifyStateChanged()
         }
@@ -1082,6 +1241,34 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         const val ACTION_STOP = "io.github.manaofacsha.ridedots.STOP"
         const val ACTION_ONSET = "io.github.manaofacsha.ridedots.ONSET"
         const val ACTION_RESTART = "io.github.manaofacsha.ridedots.RESTART"
+        const val ACTION_BREATH = "io.github.manaofacsha.ridedots.BREATH"
+        const val ACTION_CORRECT = "io.github.manaofacsha.ridedots.CORRECT"
+        const val EXTRA_CTX = "ctx"
+        /** '이른 알림' 완화법의 예보 경계(보통은 '곧 불편' 50%) [설계 선택] */
+        const val EARLY_WARN_P = 0.35
+        private const val QUICK_MIN_SEC = 300.0
+
+        /** v0.8.0 지금 멀미 예보(홈 화면용). 꺼져 있거나 1분 전이면 null */
+        @Volatile var forecastNow: Forecast.Now? = null
+            private set
+        /** 이번 탑승에서 '속 불편해요'를 이미 눌렀는지(홈 버튼 글자용) */
+        @Volatile var onsetMarked = false
+            private set
+        /** 맞춤 찾기가 이번 탑승에 고른 완화법(맞춤 찾기를 안 쓰면 null) */
+        @Volatile var remedyNow: Remedy? = null
+            private set
+
+        /** 호흡 도우미를 스스로 열었음(약한 신호) */
+        fun noteBreath(ctx: Context) {
+            if (!running) return
+            runCatching { ctx.startService(Intent(ctx, CueService::class.java).setAction(ACTION_BREATH)) }
+        }
+
+        /** 사용자 정정 '지금 ○○예요' */
+        fun correctContext(ctx: Context, c: Ctx) {
+            if (!running) return
+            runCatching { ctx.startService(Intent(ctx, CueService::class.java).setAction(ACTION_CORRECT).putExtra(EXTRA_CTX, c.name)) }
+        }
         private const val WARN_CHANNEL_ID = "sickness_warn"
         private const val WARN_NOTIF_ID = 5
         private const val GOTOFF_NOTIF_ID = 6
@@ -1096,6 +1283,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
         /** 이번 탑승에서 점을 보이는지(연구 비교 조건 반영). 화면 상태 문구용. */
         @Volatile var currentShowCues = true
+            private set
+
+        /** 이번 탑승이 '예보만'(점은 시스템 것) 모드인지 */
+        @Volatile var currentSystemMode = false
             private set
 
         /** 가속도계만 있는 기기에서 '간이 센서' 모드로 동작 중인지. */

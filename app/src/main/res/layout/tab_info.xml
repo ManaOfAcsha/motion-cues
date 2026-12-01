@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 정보: 멀미 줄이는 요령(근거 있는 것만)·호흡 도우미 · 진단 · 더 편하게 · 문서 · 버전 · 주의 -->
+<!-- 도움말(전 '정보'): 멀미 줄이는 요령(근거 있는 것만)·호흡 도우미 · 진단 · 더 편하게 · 문서 · 버전 · 주의 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tabInfo"
     android:layout_width="match_parent"
@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:padding="@dimen/bd_space_l">
 
-        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="정보" />
+        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="도움말" />
 
         <LinearLayout style="@style/Bd.Card" android:background="@drawable/bd_card_lime">
             <TextView
@@ -105,6 +105,7 @@
         <LinearLayout style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="문서 · 오픈소스" />
             <Button android:id="@+id/btnLinkSource" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="소스 코드 (GitHub)" />
+            <Button android:id="@+id/btnLinkAi" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="기기 안 AI 설계 (AI)" />
             <Button android:id="@+id/btnLinkEfficacy" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="효과 근거 (EFFICACY)" />
             <Button android:id="@+id/btnLinkResearch" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="설계 근거 (RESEARCH)" />
             <Button android:id="@+id/btnLinkProtocol" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="자가 실험 방법 (STUDY_PROTOCOL)" />

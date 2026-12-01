@@ -83,7 +83,7 @@ class OnboardingActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() = back()
 
-    /** 이전 단계로. 첫 단계에서 뒤로 가기면 안내를 닫는다(정보 탭에서 다시 볼 수 있음). */
+    /** 이전 단계로. 첫 단계에서 뒤로 가기면 안내를 닫는다(도움말 탭에서 다시 볼 수 있음). */
     private fun back() {
         if (index > 0) goTo(index - 1) else finishOnboarding()
     }

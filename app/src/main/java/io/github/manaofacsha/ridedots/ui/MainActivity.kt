@@ -112,6 +112,7 @@ class MainActivity : Activity() {
         val effect = if (rows.isEmpty()) null else EffectReport.build(rows)
         val doseRides = runCatching { io.github.manaofacsha.ridedots.dose.DoseHistory(this).read() }.getOrDefault(emptyList())
         val pattern = io.github.manaofacsha.ridedots.dose.OnsetModel.profile(doseRides)
+        val ai = io.github.manaofacsha.ridedots.ai.Ai.latest(this) { if (visible) render() }
         val notifBlocked = Build.VERSION.SDK_INT >= 33 && prefs.notifRequested && !SystemActions.notifGranted(this)
         return MainState(
             home = HomeInputs(
@@ -128,6 +129,7 @@ class MainActivity : Activity() {
                 batteryRestricted = !SystemActions.ignoringBattery(this),
                 pendingSurveys = prefs.pendingSurveyIds.size,
                 updateReadyName = ready?.name,
+                systemDots = prefs.systemDots,
             ),
             fallback = CueService.fallbackMode,
             versionName = BuildConfig.VERSION_NAME,
@@ -136,7 +138,8 @@ class MainActivity : Activity() {
             cuesHiddenRides = rows.count { it["condition"] == "cues_off" },
             surveyedRides = rows.count { !it["misc_max"].isNullOrBlank() },
             effectHeadline = effect?.let { EffectReport.headline(it) }.orEmpty(),
-            effectDetails = effect?.let { r -> EffectReport.details(r) { id -> Presets.byId(id)?.label ?: "직접 설정" } }.orEmpty(),
+            effectDetails = effect?.let { r -> EffectReport.details(r) { id -> Presets.byId(id)?.label ?: "직접 설정" } }.orEmpty() +
+                EffectReport.implicitLines(rows),
             // 레드팀(연구통계): 초록 강조는 '증명됨'처럼 읽힌다 → 결과와 상관없이 같은 노랑 카드.
             gaugeLine = if (running) CueService.gaugeLine else null,
             patternHeadline = io.github.manaofacsha.ridedots.dose.OnsetModel.headline(pattern),
@@ -150,6 +153,13 @@ class MainActivity : Activity() {
             installing = UpdateInstaller.installing,
             samsung = SystemActions.isSamsung(),
             study = studyInfo(),
+            forecast = AiText.forecastCard(running, CueService.forecastNow, CueService.remedyNow, ai, CueService.currentContext,
+                CueService.gaugeLine?.contains("불편 기록함") == true || CueService.onsetMarked),
+            modelHeadline = AiText.modelHeadline(ai),
+            modelDetails = AiText.modelDetails(ai),
+            tailorHeadline = io.github.manaofacsha.ridedots.ai.Bandit.headline(ai.bandit, io.github.manaofacsha.ridedots.ai.Ai.tailorPause(prefs)),
+            tailorDetails = if (ai.bandit.total < 1.0) emptyList() else io.github.manaofacsha.ridedots.ai.Bandit.details(ai.bandit),
+            aiHasData = ai.rides.isNotEmpty(),
         )
     }
 
@@ -215,6 +225,23 @@ class MainActivity : Activity() {
             })
             UiAction.LINK_PRIVACY -> SystemActions.openUrl(this, ConsentText.PRIVACY_URL)
             UiAction.SETTINGS_CHANGED -> {}
+            UiAction.HOME_ONSET -> startActivity(Intent(this, BreathActivity::class.java)
+                .putExtra(BreathActivity.EXTRA_ONSET, !CueService.onsetMarked))
+            UiAction.CORRECT_CTX -> BdDialog.choose(this, "지금 무엇을 타고 있나요?",
+                listOf("차·버스", "기차·전철", "배")) { k ->
+                val c = listOf(io.github.manaofacsha.ridedots.context.Ctx.ROAD, io.github.manaofacsha.ridedots.context.Ctx.RAIL, io.github.manaofacsha.ridedots.context.Ctx.BOAT)[k]
+                CueService.correctContext(this, c)
+                Toast.makeText(this, "고쳤어요. 이번 탑승은 '${c.label}'(으)로 보고, 다음부터 비슷한 흔들림을 알아봐요.", Toast.LENGTH_LONG).show()
+            }
+            UiAction.UPDATE_BANNER -> if (ui.bannerInstall) installNow() else {
+                Toast.makeText(this, "타는 중에는 설치하지 않아요. 내려서 '정지'를 누른 뒤 이 배너를 눌러 주세요.", Toast.LENGTH_LONG).show()
+            }
+            UiAction.AI_CLEAR -> BdDialog.show(this, DLG_CLEAR_AI, onPositive = {
+                io.github.manaofacsha.ridedots.ai.Ai.clear(this)
+                io.github.manaofacsha.ridedots.context.PersonalContextStore(java.io.File(filesDir, io.github.manaofacsha.ridedots.context.PersonalContextStore.FILE_NAME)).clear()
+                render()
+            })
+            UiAction.LINK_AI -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/AI.md")
             UiAction.TAB_CHANGED -> render()
         }
     }
@@ -241,7 +268,7 @@ class MainActivity : Activity() {
             CueService.stop(this)
             return
         }
-        if (!SystemActions.hasOverlay(this)) {
+        if (!prefs.systemDots && !SystemActions.hasOverlay(this)) {
             SystemActions.openOverlay(this)
             return
         }
@@ -249,7 +276,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33 && !prefs.notifRequested && !SystemActions.notifGranted(this)) {
             prefs.notifRequested = true
             BdDialog.show(this, BdDialog.Spec("알림을 허용해 주세요",
-                "켜져 있는 동안 알림에 '정지' 버튼이 보여서 바로 끌 수 있어요. 탑승 후 설문 알림도 여기로 옵니다.\n\n허용하지 않아도 앱이나 빠른 설정 타일에서 끌 수 있습니다.",
+                "켜져 있는 동안 알림에 '정지'·'속 불편해요' 버튼이 보이고, 멀미 예보 미리 알림도 여기로 와요.\n\n허용하지 않아도 앱이나 빠른 설정 타일에서 끌 수 있습니다.",
                 "계속"),
                 onPositive = { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF) },
                 onDismiss = { CueService.start(this) })
@@ -300,7 +327,8 @@ class MainActivity : Activity() {
                 "• 시작·끝 시각, 사용 시간, 화면이 꺼져 있던 시간\n• 흔들림 크기 요약(평균·상위 5%·최대, 움직인 비율)과 점이 보인 비율\n" +
                 "• 센서 종류·샘플 수·센서 멈춤 횟수, 앱 버전\n" +
                 "• 점 설정값·상황별 설정 이름, 이번 탑승 조건(점 보이기/숨기기)\n" +
-                "• 탑승 후 설문(멀미 정도 0~10, 탈것 종류, 화면으로 한 일)\n\n" +
+                "• 탑승 끝에 가끔 누른 한 번(😀·😐·🤢), 설문을 켰다면 설문 답(멀미 정도 0~10, 탈것 종류, 화면으로 한 일)\n" +
+                "• 설문 없이 쓰는 지표: 화면을 끊지 않고 본 최장 시간, 타는 중에 껐는지, 약한 신호(화면을 끄고 한동안 안 봄 등)\n\n" +
                 "멀미 정도는 건강과 관련된 정보입니다. 위치, 이름, 연락처, 기기 번호는 저장하지 않으며 이 기록은 인터넷으로 보내지 않습니다('연구 참여'를 따로 켜고 동의한 경우에만 요약을 보냅니다). " +
                 "직접 '기록 내보내기'를 눌러야만 파일이 밖으로 나가고, 언제든 '기록 모두 지우기'로 지울 수 있습니다. " +
                 "속이 안 좋으면 언제든 실험을 멈추세요.",
@@ -311,6 +339,9 @@ class MainActivity : Activity() {
             "'속 불편해요' 기록과 탑승별 흔들림 노출량을 지웁니다. 미리 알림은 다시 3번 기록할 때까지 멈춥니다. 되돌릴 수 없습니다.",
             "지우기", "취소", danger = true)
         val DLG_WITHDRAW = BdDialog.Spec(ConsentText.WITHDRAW_TITLE, ConsentText.WITHDRAW_BODY, "그만두고 지우기", "취소", danger = true)
+        val DLG_CLEAR_AI = BdDialog.Spec("예보·맞춤 학습 기록을 지울까요?",
+            "멀미 예보와 맞춤 찾기가 배운 탑승 기록(1분마다의 흔들림 요약·'속 불편해요'·한 번 누르기)과 탈것 고친 기록을 지웁니다. 예보는 처음(일반 기준)부터 다시 배워요. 되돌릴 수 없습니다.",
+            "지우기", "취소", danger = true)
         val DLG_NO_RECORDS = BdDialog.Spec(null, "아직 저장된 기록이 없습니다.", "확인")
         val DLG_TILE = BdDialog.Spec("타일은 이렇게 추가해요", SystemActions.TILE_MANUAL_STEPS, "확인")
         private const val K_TAB = "tab"

@@ -13,10 +13,17 @@ import kotlin.math.roundToLong
  */
 object ResearchSchema {
     /** 동의 문구 버전. 문구(ConsentText)를 바꾸면 올리고 서버 규칙의 consent_ver 허용 목록에도 추가한다. */
-    const val CONSENT_VER = "1"
+    /** v0.8.0: "2" = 설문 없는 지표(점 모양·완화법·화면 연속 사용·타는 중 끔, 건강: 한 번 누르기·짐작한 불편) 추가 */
+    const val CONSENT_VER = "2"
+    val CONSENT_VERS = setOf("1", "2")
+    /** 동의 문구 2판부터 보내는 필드(1판 동의자에게는 보내지 않는다) */
+    val V2_FIELDS = setOf("dot_style", "remedy", "longest_use_min", "stopped_in_vehicle", "quick_feel", "weak_score")
     const val SCHEMA = 1L
 
-    val CONDITIONS = setOf("cues_on", "cues_off", "cues_failed")
+    /** cues_system = v0.8.0 '점은 시스템 것 쓰고 예보만'(우리 점 없음) */
+    val CONDITIONS = setOf("cues_on", "cues_off", "cues_failed", "cues_system")
+    val DOT_STYLES = setOf("uniform", "depth")
+    val REMEDIES = setOf("uniform", "depth", "horizon", "early")
     val ASSIGNMENTS = setOf("random_block", "manual")
     val PRESETS = setOf("default", "video", "reading", "citybus", "highway", "sensitive", "trainboat", "custom")
     val END_REASONS = setOf("user", "interrupted", "overlay_lost", "system", "short")
@@ -45,9 +52,14 @@ object ResearchSchema {
         "msdv_lat", "msdv_lon", "lowfreq_energy", "phone_pitch_med", "dose_msdv",
         "surveyed", "ride_type", "screen_use", "seat_dir", "survey_delay_min",
         "misc_max", "misc_end", "onset_min",
+        // v0.8.0 설문 없이 쓰는 지표(DATA_PLAN 'v0.8.0 수동 지표')
+        "dot_style", "remedy", "longest_use_min", "stopped_in_vehicle", "quick_feel", "weak_score",
     )
-    /** 건강 관련(민감정보) — 건강 정보 별도 동의가 있을 때만 보낸다. */
-    val HEALTH_FIELDS = setOf("misc_max", "misc_end", "onset_min")
+    /**
+     * 건강 관련(민감정보) — 건강 정보 별도 동의가 있을 때만 보낸다.
+     * v0.8.0: 이모지(얼마나 불편했나)와 수동 신호로 짐작한 불편 정도도 건강 상태를 짐작하게 하므로 여기에 넣는다.
+     */
+    val HEALTH_FIELDS = setOf("misc_max", "misc_end", "onset_min", "quick_feel", "weak_score")
     val DELETION_FIELDS = listOf("schema", "date", "deleted")
 
     /** 동의 기록. [atMs] 는 기기 안에만 정확히 두고, 서버에는 날짜만 보낸다. */
@@ -174,10 +186,22 @@ object ResearchSchema {
         row["screen_use"]?.takeIf { it in SCREEN_USES }?.let { m["screen_use"] = it }
         row["seat_dir"]?.takeIf { it in SEAT_DIRS }?.let { m["seat_dir"] = it }
         int("survey_delay_min", "survey_delay_s", 0, 10_080, div = 60)
+        val v2 = c.version == "2"
+        if (v2) row["dot_style"]?.takeIf { it in DOT_STYLES }?.let { m["dot_style"] = it }
+        if (v2) {
+            row["remedy"]?.takeIf { it in REMEDIES }?.let { m["remedy"] = it }
+            // 재식별 줄이기(레드팀): 탑승 시간처럼 5분 단위, 탑승 시간을 넘지 않게
+            row["longest_use_s"]?.toLongOrNull()?.let { m["longest_use_min"] = ((it / 60) / 5 * 5).coerceIn(0, m["duration_min"] as Long) }
+            bool("stopped_in_vehicle", "stopped_in_vehicle")
+        }
         if (c.health) {
             int("misc_max", "misc_max", 0, 10)
             int("misc_end", "misc_end", 0, 10)
             int("onset_min", "onset_s", 0, 1440, div = 60)
+            if (v2) {
+                int("quick_feel", "quick_feel", 0, 2)
+                num("weak_score", "weak_score", 0.7, 2)
+            }
         }
         return m
     }
@@ -191,6 +215,7 @@ object ResearchSchema {
         d.values.forEach { if (it is String && it.length > 32) p += "글자 너무 김" }
         (d["week"] as? String)?.let { if (!WEEK_RE.matches(it)) p += "주 형식" }
         (d["duration_min"] as? Long)?.let { if (it % 5 != 0L) p += "5분 단위 아님" }
+        (d["longest_use_min"] as? Long)?.let { if (it % 5 != 0L) p += "5분 단위 아님(화면)" }
         (d["app_ver"] as? String)?.let { if (!APP_VER_RE.matches(it)) p += "버전 형식" }
         return p
     }
@@ -222,6 +247,8 @@ object ResearchSchema {
         "msdv_lat" to "좌우 느린 흔들림 양", "msdv_lon" to "앞뒤 느린 흔들림 양", "lowfreq_energy" to "아주 느린 흔들림",
         "phone_pitch_med" to "폰 기울기(도)", "dose_msdv" to "흔들림 노출량", "surveyed" to "설문 답함",
         "ride_type" to "탈것", "screen_use" to "화면으로 한 일", "seat_dir" to "앉은 방향", "survey_delay_min" to "설문까지 걸린 시간(분)",
+        "dot_style" to "점 모양", "remedy" to "완화법", "longest_use_min" to "화면 연속 사용 최장(분)", "stopped_in_vehicle" to "타는 중에 직접 끔",
+        "quick_feel" to "탑승 끝 한 번 누르기(0 괜찮음·1 조금·2 불편)", "weak_score" to "수동 신호로 짐작한 불편(0~0.7)",
         "misc_max" to "가장 심했던 멀미(0~10)", "misc_end" to "설문 때 멀미(0~10)", "onset_min" to "'속 불편해요' 누른 때(분)",
         "consent_ver" to "동의 문구 버전", "consent_date" to "동의한 날", "consent_ride" to "탑승 요약 동의",
         "consent_health" to "건강 정보 동의", "consent_profile" to "나에 대한 정보 동의", "consent_overseas" to "익명 계정 국외 보관 동의",
@@ -232,7 +259,8 @@ object ResearchSchema {
 
     /** 값 코드 → 사람이 읽는 말(서버에는 코드 그대로 감) */
     val VALUE_LABELS: Map<String, String> = mapOf(
-        "cues_on" to "점 보임", "cues_off" to "점 숨김(비교용)", "cues_failed" to "점을 못 띄움",
+        "cues_on" to "점 보임", "cues_off" to "점 숨김(비교용)", "cues_failed" to "점을 못 띄움", "cues_system" to "예보만(점은 시스템 것)",
+        "uniform" to "균일한 점", "depth" to "깊이 점", "early" to "이른 미리 알림",
         "random_block" to "앱이 무작위로", "manual" to "직접",
         "default" to "기본", "video" to "영상·게임", "reading" to "글 읽기", "citybus" to "시내버스", "highway" to "고속도로",
         "sensitive" to "멀미 심함", "trainboat" to "기차·배", "custom" to "직접 설정",

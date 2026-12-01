@@ -1,0 +1,82 @@
+package io.github.manaofacsha.ridedots.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import io.github.manaofacsha.ridedots.Prefs
+import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.ai.Ai
+import io.github.manaofacsha.ridedots.research.Research
+import io.github.manaofacsha.ridedots.research.SessionLog
+
+/**
+ * v0.8.0 설문 최소화: 탑승이 끝나면 가끔(기본 5번에 1번) 알림 하나 — 버튼 세 개 중 하나만 누르면 끝(앱이 열리지 않음).
+ * 답은 기기 안 예보·맞춤 학습에 쓰고, 연구 참여자(건강 정보 동의)면 연구 요약에도 붙는다.
+ */
+object QuickFeel {
+    const val ACTION = "io.github.manaofacsha.ridedots.QUICK_FEEL"
+    const val EXTRA_ID = "ride_id"
+    const val EXTRA_FEEL = "feel"
+    private const val CHANNEL = "quick_feel"
+    const val NOTIF_ID = 9
+    val LABELS = listOf("😀 괜찮았어요", "😐 조금 불편", "🤢 불편했어요")
+
+    fun post(ctx: Context, rideId: String) {
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CHANNEL) == null) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "탑승 끝 한 번 누르기", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "가끔(기본 5번에 1번) 탑승이 어땠는지 버튼 하나만 눌러 달라고 묻습니다. 설정에서 끌 수 있어요."
+                setShowBadge(false)
+            })
+        }
+        val b = Notification.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_dots)
+            .setContentTitle("방금 탑승 어땠어요?")
+            .setContentText("버튼 하나만 눌러 주세요. 예보가 나에게 맞게 배워요(안 눌러도 돼요).")
+            .setAutoCancel(true)
+            .setTimeoutAfter(6 * 3_600_000L)
+        LABELS.forEachIndexed { feel, label ->
+            val pi = PendingIntent.getBroadcast(
+                ctx, 40 + feel,
+                Intent(ctx, QuickFeelReceiver::class.java).setAction(ACTION).putExtra(EXTRA_ID, rideId).putExtra(EXTRA_FEEL, feel),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            // 잠금 화면에서 남이 눌러 건강 관련 답을 남기지 않게(안드로이드 12+ 는 잠금 해제 후 동작)
+            b.addAction(Notification.Action.Builder(null, label, pi).apply {
+                if (android.os.Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(true)
+            }.build())
+        }
+        runCatching { nm.notify(NOTIF_ID, b.build()) }
+    }
+
+    /** 답 하나 기록(수신기·테스트 화면 공용) */
+    fun record(ctx: Context, rideId: String, feel: Int) {
+        if (feel !in 0..2 || rideId.isEmpty()) return
+        Ai.store(ctx).setQuick(rideId, feel)
+        Ai.invalidate()
+        SessionLog(ctx).fillQuick(rideId, feel)
+        val prefs = Prefs(ctx)
+        if (rideId in prefs.pendingQuickIds) {
+            prefs.pendingQuickIds = prefs.pendingQuickIds - rideId
+            Research.onSurveyDone(ctx, rideId)
+        }
+    }
+}
+
+class QuickFeelReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, i: Intent) {
+        if (i.action != QuickFeel.ACTION) return
+        val id = i.getStringExtra(QuickFeel.EXTRA_ID).orEmpty()
+        val feel = i.getIntExtra(QuickFeel.EXTRA_FEEL, -1)
+        val pending = goAsync()
+        Thread {
+            runCatching { QuickFeel.record(ctx, id, feel) }
+            runCatching { ctx.getSystemService(NotificationManager::class.java)?.cancel(QuickFeel.NOTIF_ID) }
+            pending.finish()
+        }.start()
+    }
+}

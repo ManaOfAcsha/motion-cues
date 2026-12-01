@@ -207,4 +207,20 @@ class EffectReportTest {
         assertTrue(EffectReport.t995(31.0) >= 2.744)
         assertEquals(3.169, EffectReport.t995(10.0), 1e-3)
     }
+
+    /** v0.8.0 설문 없는 보조 지표: 무작위 배정 탑승의 불편 신호 비율·화면 연속 사용, 그리고 균일/깊이 점 */
+    @Test fun implicit_lines_without_survey() {
+        fun r(cond: String, signal: Boolean, use: Int, style: String = "uniform") = mapOf(
+            "condition" to cond, "assignment" to "random_block", "duration_s" to "1800", "end_reason" to "user",
+            "onset_s" to if (signal) "600" else "", "longest_use_s" to (use * 60).toString(), "dot_style" to style)
+        val few = EffectReport.implicitLines(listOf(r("cues_on", false, 20), r("cues_off", true, 5)))
+        assertTrue(few.first().contains("각각 3번"))
+        val rows = List(4) { r("cues_on", it == 0, 20) } + List(4) { r("cues_off", it < 3, 8) } + List(3) { r("cues_on", false, 25, "depth") }
+        val lines = EffectReport.implicitLines(rows)
+        println(lines.joinToString("\n"))
+        assertTrue(lines[0].contains("점 켬 14%") && lines[0].contains("끔 75%"))
+        assertTrue(lines[1].contains("깊이 점 0%"))
+        assertTrue(lines.last().contains("검증된 것 아님"))
+        assertTrue(EffectReport.implicitLines(emptyList()).isEmpty())
+    }
 }

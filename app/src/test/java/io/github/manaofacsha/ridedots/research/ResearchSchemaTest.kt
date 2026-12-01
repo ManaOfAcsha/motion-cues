@@ -95,7 +95,7 @@ class ResearchSchemaTest {
     @Test fun participantDocHasConsentRecord() {
         val d = ResearchSchema.participantDoc(full, "0.7.0", 14)
         assertEquals(ResearchSchema.PARTICIPANT_FIELDS.toSet(), d.keys)
-        assertEquals("1", d["consent_ver"]); assertEquals("2026-12-01", d["consent_date"]); assertEquals(14L, d["android_major"])
+        assertEquals(ResearchSchema.CONSENT_VER, d["consent_ver"]); assertEquals("2026-12-01", d["consent_date"]); assertEquals(14L, d["android_major"])
     }
 
     @Test fun firestoreEncodingKeepsIntVsDouble() {
@@ -118,7 +118,7 @@ class ResearchSchemaTest {
         assertTrue("삭제 기록 필드", ResearchSchema.DELETION_FIELDS.toSet() in only)
         assertTrue("탑승 필수", ResearchSchema.RIDE_REQUIRED.toSet() in lists("hasAll"))
         assertTrue("건강 필드", ResearchSchema.HEALTH_FIELDS in lists("hasAny"))
-        assertTrue("동의 버전", rules.contains("consent_ver in ['${ResearchSchema.CONSENT_VER}'"))
+        assertTrue("동의 버전", Regex("consent_ver in \\[[^]]*'${ResearchSchema.CONSENT_VER}'").containsMatchIn(rules))
         for (v in ResearchSchema.RIDE_TYPES + ResearchSchema.SCREEN_USES + ResearchSchema.SEAT_DIRS + ResearchSchema.PRESETS +
             ResearchSchema.AGE_BANDS + ResearchSchema.MIGRAINE) assertTrue("허용값 $v", rules.contains("'$v'"))
     }
@@ -134,5 +134,24 @@ class ResearchSchemaTest {
     @Test fun jsonRoundTrip() {
         val v = mapOf("s" to "따옴표\"·역슬래시\\·줄\n", "i" to 12L, "d" to 0.5, "w" to 2.0, "b" to false, "n" to null, "l" to listOf(1L, "x"))
         assertEquals(v, MiniJson.parse(MiniJson.write(v)))
+    }
+
+    /** v0.8.0 설문 없는 지표: 2판 동의자에게만, 건강 관련(한 번 누르기·짐작한 불편)은 건강 동의가 있을 때만. */
+    @Test fun v2FieldsNeedV2ConsentAndHealthGate() {
+        val extra = row("quick_feel" to "2", "weak_score" to "0.35", "dot_style" to "depth", "remedy" to "early",
+            "longest_use_s" to "605", "stopped_in_vehicle" to "1", "condition" to "cues_system")
+        val v2 = ResearchSchema.rideDoc(extra, full, 1, "0.8.0")!!
+        assertEquals("depth", v2["dot_style"]); assertEquals("early", v2["remedy"]); assertEquals(10L, v2["longest_use_min"]) // 605초 → 10분(5분 단위)
+        assertEquals(true, v2["stopped_in_vehicle"]); assertEquals(2L, v2["quick_feel"]); assertEquals(0.35, v2["weak_score"])
+        assertEquals("cues_system", v2["condition"])
+        assertTrue(ResearchSchema.rideProblems(v2, true).isEmpty())
+        val v2NoHealth = ResearchSchema.rideDoc(extra, noHealth, 1, "0.8.0")!!
+        assertNull(v2NoHealth["quick_feel"]); assertNull(v2NoHealth["weak_score"]); assertEquals("depth", v2NoHealth["dot_style"])
+        val v1 = ResearchSchema.rideDoc(extra, full.copy(version = "1"), 1, "0.8.0")!!
+        assertTrue(v1.keys.none { it in ResearchSchema.V2_FIELDS })
+        // 서버 규칙도 같은 문지기를 가진다
+        val rules = File("../server/firestore.rules").let { if (it.exists()) it else File("server/firestore.rules") }.readText()
+        assertTrue(rules.contains("participant(uid).consent_ver == '2'"))
+        ResearchSchema.V2_FIELDS.forEach { assertTrue(it, rules.contains("'$it'")) }
     }
 }

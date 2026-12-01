@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 효과(v0.4.0, 전 '연구'): 나에게 효과가 있나 · 기록 켜기 · 내 기록 요약 · 설문 · 조건 · 내보내기 · 자가 실험 안내 · 지우기 -->
+<!-- 내 기록(v0.8.0, 전 '효과'): 멀미 예보 모델 · 나에게 맞는 완화법 · 나의 멀미 패턴 · 나에게 효과가 있나 · 연구 기록·참여 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tabResearch"
     android:layout_width="match_parent"
@@ -12,14 +12,72 @@
         android:orientation="vertical"
         android:padding="@dimen/bd_space_l">
 
-        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="효과 확인" />
+        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="내 기록" />
         <TextView
             style="@style/Bd.Text.Muted"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="점이 보이는 것보다 멀미가 줄어드는 게 중요해요. 점을 켠 탑승과 끈 탑승의 멀미를 비교해 나에게 맞는지 확인해요." />
+            android:text="이 폰 안에서만 배워요(인터넷·클라우드 안 씀). 탈수록 예보가 나에게 맞춰지고, 나에게 편한 방법을 찾아요." />
 
+
+        <!-- v0.8.0 나만의 멀미 예보(기기 안 학습) -->
+        <LinearLayout android:id="@+id/cardModel" style="@style/Bd.Card" android:background="@drawable/bd_card_sky">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_heading"
+                android:textStyle="bold"
+                android:text="나만의 멀미 예보" />
+            <TextView
+                android:id="@+id/txtModelHeadline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/bd_on_accent" />
+            <TextView
+                android:id="@+id/txtModelDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_small" />
+        </LinearLayout>
+
+        <!-- v0.8.0 나에게 맞는 완화법 찾기(톰슨 샘플링) -->
+        <LinearLayout android:id="@+id/cardTailor" style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="나에게 맞는 완화법 찾기" />
+            <TextView
+                android:id="@+id/txtTailorHeadline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+            <TextView
+                android:id="@+id/txtTailorDetails"
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" />
+            <Switch
+                android:id="@+id/swTailor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="탑승마다 바꿔 보며 찾기" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="켜면 탑승마다 균일한 점 · 깊이 점 · 수평선 · 이른 알림 중 하나를 골라 써 봐요. 처음엔 골고루, 편했던 방법일수록 더 자주 고릅니다(톰슨 샘플링). 시작할 때 알림에 이번 방법이 나와요." />
+            <Button
+                android:id="@+id/btnAiClear"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="예보·맞춤 학습 기록 지우기" />
+        </LinearLayout>
         <!-- v0.5.0 나의 멀미 패턴: '속 불편해요' 기록으로 개인 시작점을 배워 미리 알림 -->
         <LinearLayout android:id="@+id/cardPattern" style="@style/Bd.Card" android:background="@drawable/bd_card_lime">
             <TextView

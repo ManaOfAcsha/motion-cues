@@ -21,8 +21,9 @@ object OnboardingContent {
         step: Step, overlayOk: Boolean, notifOk: Boolean, batteryOk: Boolean, tried: Boolean,
         notifPermanentlyDenied: Boolean, tileResult: Boolean?, sdk: Int, samsung: Boolean = false,
     ): Ui = when (step) {
-        Step.INTRO -> Ui(R.drawable.ill_dots, "점이 차의 움직임을 보여 줘요",
-            "차가 출발·멈춤·회전하면 화면 양옆 점이 따라 움직여요. 눈과 몸이 느끼는 움직임을 맞춰 멀미를 덜 느끼게 돕는 연구용 앱이에요.\n\n운전하는 사람은 쓰지 마세요.",
+        Step.INTRO -> Ui(R.drawable.ill_dots, "나만의 멀미 예보 · 맞춤 완화",
+            "탈수록 나를 배워 '10분 안에 불편해질 것 같아요'를 미리 알려 주고, 나에게 편한 방법(점 모양·수평선·호흡)을 찾아 줘요. 배우는 건 모두 이 폰 안에서만 해요.\n\n" +
+                "화면 양옆 점은 차의 움직임을 보여 줘요(휴대폰 자체 점 기능을 쓰면 설정에서 '예보만'으로). 연구용 실험 앱이라 효과는 아직 확인 중이에요. 운전하는 사람은 쓰지 마세요.",
             "다음", null, null, true)
         Step.OVERLAY -> {
             val ok = overlayOk
@@ -36,7 +37,7 @@ object OnboardingContent {
         Step.NOTIF -> {
             val ok = notifOk
             Ui(R.drawable.ill_bell, "알림을 허용해 주세요",
-                "켜져 있는 동안 알림에 '정지' 버튼이 생겨 바로 끌 수 있어요. 탑승 후 설문 알림도 여기로 와요.",
+                "켜져 있는 동안 알림에 '정지' 버튼이 생겨 바로 끌 수 있어요. 멀미 예보 미리 알림도 여기로 와요.",
                 if (ok) "다음" else if (notifPermanentlyDenied) "알림 설정 열기" else "알림 허용",
                 if (ok) null else "나중에 하기",
                 when {
@@ -56,12 +57,12 @@ object OnboardingContent {
                 if (ok) null else "나중에 하기",
                 when {
                     ok -> "허용됐어요. 점이 멈추지 않게 계속 돌아요."
-                    tried -> "아직 허용되지 않았어요. '다시 설정하기'를 누르거나, 나중에 설정 탭 맨 위 '백그라운드 실행'에서 켤 수 있어요."
+                    tried -> "아직 허용되지 않았어요. '다시 설정하기'를 누르거나, 나중에 설정 탭 '백그라운드 실행'에서 켤 수 있어요."
                     else -> null
                 }, ok)
         }
         Step.TILE -> Ui(R.drawable.ill_tile, "빠른 설정에 '멀미 점' 타일",
-            "화면 위에서 아래로 쓸어 내리면 앱을 열지 않고 켜고 끌 수 있어요.\n\n이 안내는 '정보' 탭 > '시작 안내 다시 보기'로 언제든 다시 볼 수 있어요.",
+            "화면 위에서 아래로 쓸어 내리면 앱을 열지 않고 켜고 끌 수 있어요.\n\n이 안내는 '도움말' 탭 > '시작 안내 다시 보기'로 언제든 다시 볼 수 있어요.",
             when (tileResult) { null -> if (sdk >= 33) "타일 추가" else "방법 보기"; else -> "시작하기" },
             if (tileResult == null) "지금은 건너뛰기" else null,
             when (tileResult) { true -> "타일이 추가됐어요"; false -> SystemActions.TILE_MANUAL_STEPS; null -> null },

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 홈: 상태 · 알림 카드(하나만) · 상황 칩 · 엄지 쪽 거대한 시작/정지. 기본 글자 크기에선 스크롤 없이 한눈에. -->
+<!-- 홈: (새 버전 배너) · 제목 · 상태 · 멀미 예보 · 알림 카드(하나만) · 상황 칩 · 엄지 쪽 거대한 시작/정지. 기본 글자 크기에선 스크롤 없이 한눈에. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tabHome"
     android:layout_width="match_parent"
@@ -14,6 +14,19 @@
         android:paddingTop="@dimen/bd_space_m"
         android:paddingRight="@dimen/bd_space_l"
         android:paddingBottom="@dimen/bd_space_l">
+
+        <!-- v0.8.0 새 버전 배너(맨 위): 누르면 설치(타는 중이면 내린 뒤) -->
+        <Button
+            android:id="@+id/btnUpdateBanner"
+            style="@style/Bd.Button.Yellow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/bd_space_m"
+            android:drawableStart="@drawable/ic_update"
+            android:drawableTint="@color/bd_on_accent"
+            android:drawablePadding="@dimen/bd_space_m"
+            android:gravity="start|center_vertical"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -36,6 +49,13 @@
                 android:layout_height="wrap_content"
                 android:text="v0.0.0" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/txtTagline"
+            style="@style/Bd.Text.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="나만의 멀미 예보 · 맞춤 완화" />
 
         <!-- 상태 카드: 색 + 아이콘 + 글(색만으로 구분하지 않음). 낭독은 제목 한 줄만(라이브 영역). -->
         <LinearLayout
@@ -74,6 +94,54 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="차에 타면 아래 시작을 누르세요." />
+            </LinearLayout>
+        </LinearLayout>
+
+
+        <!-- v0.8.0 멀미 예보 카드: 맑음/주의/곧 불편 + 남은 시간 + 이유. 탈 때는 '속 불편해요'·탈것 고치기 버튼 -->
+        <LinearLayout
+            android:id="@+id/cardForecast"
+            style="@style/Bd.Card"
+            android:background="@drawable/bd_card_surface">
+
+            <TextView
+                android:id="@+id/txtForecastTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:textSize="@dimen/bd_text_body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtForecastBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="@dimen/bd_text_small" />
+
+            <LinearLayout
+                android:id="@+id/rowRideButtons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_s"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnHomeOnset"
+                    style="@style/Bd.Button.Pink"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="속 불편해요" />
+
+                <Button
+                    android:id="@+id/btnHomeCorrect"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/bd_space_s"
+                    android:layout_weight="1"
+                    android:contentDescription="탈것 종류 바로잡기(차·기차·배)"
+                    android:text="탈것 고치기" />
             </LinearLayout>
         </LinearLayout>
 

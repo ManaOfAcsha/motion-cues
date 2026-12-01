@@ -153,12 +153,22 @@ def main():
         check("참여자 목록 읽기", call("GET", f"{DOCS}/participants", token=a)[0], False)
         # 남의 데이터
         check("B 가 A 아래에 쓰기", create(f"{P(a_uid)}/rides", f"{DID}-02", ride(), b), False)
+        check("1판 동의자가 2판 항목(점 모양) 보내기", create(f"{P(a_uid)}/rides", f"{DID}-03", ride(dot_style="depth"), a), False)
+        check("1판·건강 동의 없이 한 번 누르기", create(f"{P(a_uid)}/rides", f"{DID}-03", ride(quick_feel=2), a), False)
         check("B 가 A 탑승 지우기", call("DELETE", f"{DOCS}/{P(a_uid)}/rides/{DID}-00", token=b)[0], False)
         # 건강 동의한 B
-        s = create("participants", b_uid, consent(consent_health=True, consent_profile=True), b); check("B 동의(건강·프로필 O)", s, True)
+        s = create("participants", b_uid, consent(consent_health=True, consent_profile=True, consent_ver="2"), b); check("B 동의(2판, 건강·프로필 O)", s, True)
         created.append((P(b_uid), b))
         s = create(f"{P(b_uid)}/rides", f"{DID}-00", ride(misc_max=6, misc_end=2, onset_min=12), b); check("B 멀미 점수 포함 탑승", s, True)
         created.append((f"{P(b_uid)}/rides/{DID}-00", b))
+        s = create(f"{P(b_uid)}/rides", f"{DID}-01", ride(condition="cues_system", dot_style="depth", remedy="early", longest_use_min=10,
+                                                         stopped_in_vehicle=True, quick_feel=2, weak_score=0.35), b)
+        check("B 2판 항목(설문 없는 지표) 포함 탑승", s, True)
+        created.append((f"{P(b_uid)}/rides/{DID}-01", b))
+        check("허용값 밖(완화법)", create(f"{P(b_uid)}/rides", f"{DID}-02", ride(remedy="magic"), b), False)
+        check("화면 사용 5분 단위 아님", create(f"{P(b_uid)}/rides", f"{DID}-02", ride(longest_use_min=7), b), False)
+        check("짐작한 불편 0.7 초과", create(f"{P(b_uid)}/rides", f"{DID}-02", ride(weak_score=0.9), b), False)
+        check("범위 밖(한 번 누르기 3)", create(f"{P(b_uid)}/rides", f"{DID}-02", ride(quick_feel=3), b), False)
         s = create(f"{P(b_uid)}/profile", "current", {"schema": 1, "age_band": "30s", "sex": "na",
                                                        "mssq_child": "0123tn012", "mssq_adult": "012300000", "migraine": "no"}, b)
         check("B 프로필", s, True); created.append((f"{P(b_uid)}/profile/current", b))

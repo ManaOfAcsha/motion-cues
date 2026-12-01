@@ -129,6 +129,11 @@
             android:name=".update.UpdateReceiver"
             android:exported="false" />
 
+        <!-- v0.8.0 탑승 끝 이모지 한 번(알림 버튼) -->
+        <receiver
+            android:name=".service.QuickFeelReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".update.PackageReplacedReceiver"
             android:exported="true">

@@ -62,7 +62,8 @@ service cloud.firestore {
                'mean_acc', 'p95_acc', 'moving_fraction', 'visible_fraction', 'screen_off_min',
                'msdv_lat', 'msdv_lon', 'lowfreq_energy', 'phone_pitch_med', 'dose_msdv',
                'surveyed', 'ride_type', 'screen_use', 'seat_dir', 'survey_delay_min',
-               'misc_max', 'misc_end', 'onset_min'])
+               'misc_max', 'misc_end', 'onset_min',
+               'dot_style', 'remedy', 'longest_use_min', 'stopped_in_vehicle', 'quick_feel', 'weak_score'])
         && d.keys().hasAll([
                'schema', 'app_ver', 'ride_seq', 'week', 'weekday', 'time_band', 'duration_min',
                'condition', 'assignment', 'preset', 'end_reason', 'surveyed'])
@@ -74,37 +75,89 @@ service cloud.firestore {
         && d.weekday is int && d.weekday >= 1 && d.weekday <= 7
         && d.time_band is int && d.time_band >= 0 && d.time_band <= 4
         && d.duration_min is int && d.duration_min >= 0 && d.duration_min <= 1440 && d.duration_min % 5 == 0
-        && d.condition in ['cues_on', 'cues_off', 'cues_failed']
+        && d.condition in ['cues_on', 'cues_off', 'cues_failed', 'cues_system']
         && d.assignment in ['random_block', 'manual']
         && d.preset in ['default', 'video', 'reading', 'citybus', 'highway', 'sensitive', 'trainboat', 'custom']
         && d.end_reason in ['user', 'interrupted', 'overlay_lost', 'system', 'short']
         && d.surveyed is bool
-        && d.get('dot_size_dp', 0) is int && d.get('dot_size_dp', 0) >= 0 && d.get('dot_size_dp', 0) <= 200
-        && d.get('dot_count', 0) is int && d.get('dot_count', 0) >= 0 && d.get('dot_count', 0) <= 50
-        && d.get('opacity_pct', 0) is int && d.get('opacity_pct', 0) >= 0 && d.get('opacity_pct', 0) <= 100
-        && d.get('sensitivity_pct', 0) is int && d.get('sensitivity_pct', 0) >= 0 && d.get('sensitivity_pct', 0) <= 1000
-        && d.get('auto_hide', false) is bool
-        && d.get('horizon', false) is bool
-        && d.get('settings_changed', false) is bool
-        && d.get('sensor_source', 'linear+gravity') in ['linear+gravity', 'accel_fallback']
-        && d.get('sensor_stalls', 0) is int && d.get('sensor_stalls', 0) >= 0 && d.get('sensor_stalls', 0) <= 10000
-        && d.get('mean_acc', 0) is number && d.get('mean_acc', 0) >= 0 && d.get('mean_acc', 0) <= 100
-        && d.get('p95_acc', 0) is number && d.get('p95_acc', 0) >= 0 && d.get('p95_acc', 0) <= 100
-        && d.get('moving_fraction', 0) is number && d.get('moving_fraction', 0) >= 0 && d.get('moving_fraction', 0) <= 1
-        && d.get('visible_fraction', 0) is number && d.get('visible_fraction', 0) >= 0 && d.get('visible_fraction', 0) <= 1
-        && d.get('screen_off_min', 0) is int && d.get('screen_off_min', 0) >= 0 && d.get('screen_off_min', 0) <= 1440
-        && d.get('msdv_lat', 0) is number && d.get('msdv_lat', 0) >= 0 && d.get('msdv_lat', 0) <= 1000
-        && d.get('msdv_lon', 0) is number && d.get('msdv_lon', 0) >= 0 && d.get('msdv_lon', 0) <= 1000
-        && d.get('lowfreq_energy', 0) is number && d.get('lowfreq_energy', 0) >= 0 && d.get('lowfreq_energy', 0) <= 1000
-        && d.get('phone_pitch_med', 0) is int && d.get('phone_pitch_med', 0) >= 0 && d.get('phone_pitch_med', 0) <= 180
-        && d.get('dose_msdv', 0) is number && d.get('dose_msdv', 0) >= 0 && d.get('dose_msdv', 0) <= 1000
-        && d.get('ride_type', 'other') in ['car_front', 'car_back', 'bus', 'train_subway', 'boat', 'other']
-        && d.get('screen_use', 'little') in ['reading', 'video', 'game', 'mixed', 'little']
-        && d.get('seat_dir', 'forward') in ['forward', 'backward', 'sideways', 'standing']
-        && d.get('survey_delay_min', 0) is int && d.get('survey_delay_min', 0) >= 0 && d.get('survey_delay_min', 0) <= 10080
-        && d.get('misc_max', 0) is int && d.get('misc_max', 0) >= 0 && d.get('misc_max', 0) <= 10
-        && d.get('misc_end', 0) is int && d.get('misc_end', 0) >= 0 && d.get('misc_end', 0) <= 10
-        && d.get('onset_min', 0) is int && d.get('onset_min', 0) >= 0 && d.get('onset_min', 0) <= 1440;
+        && rideF1(d) && rideF2(d) && rideF3(d) && rideF4(d);
+    }
+
+    // 숫자·선택형 검사. 요청당 평가 한도(식 1000개) 때문에 let 으로 한 번만 읽는다(함수당 let 10개까지라 나눴다).
+    function rideF1(d) {
+      let v_dot_size_dp = d.get('dot_size_dp', 0);
+      let v_dot_count = d.get('dot_count', 0);
+      let v_opacity_pct = d.get('opacity_pct', 0);
+      let v_sensitivity_pct = d.get('sensitivity_pct', 0);
+      let v_auto_hide = d.get('auto_hide', false);
+      let v_horizon = d.get('horizon', false);
+      let v_settings_changed = d.get('settings_changed', false);
+      let v_sensor_source = d.get('sensor_source', 'linear+gravity');
+      let v_sensor_stalls = d.get('sensor_stalls', 0);
+      return v_dot_size_dp is int && v_dot_size_dp >= 0 && v_dot_size_dp <= 200
+        && v_dot_count is int && v_dot_count >= 0 && v_dot_count <= 50
+        && v_opacity_pct is int && v_opacity_pct >= 0 && v_opacity_pct <= 100
+        && v_sensitivity_pct is int && v_sensitivity_pct >= 0 && v_sensitivity_pct <= 1000
+        && v_auto_hide is bool
+        && v_horizon is bool
+        && v_settings_changed is bool
+        && v_sensor_source in ['linear+gravity', 'accel_fallback']
+        && v_sensor_stalls is int && v_sensor_stalls >= 0 && v_sensor_stalls <= 10000;
+    }
+
+    function rideF2(d) {
+      let v_mean_acc = d.get('mean_acc', 0);
+      let v_p95_acc = d.get('p95_acc', 0);
+      let v_moving_fraction = d.get('moving_fraction', 0);
+      let v_visible_fraction = d.get('visible_fraction', 0);
+      let v_screen_off_min = d.get('screen_off_min', 0);
+      let v_msdv_lat = d.get('msdv_lat', 0);
+      let v_msdv_lon = d.get('msdv_lon', 0);
+      let v_lowfreq_energy = d.get('lowfreq_energy', 0);
+      let v_phone_pitch_med = d.get('phone_pitch_med', 0);
+      return v_mean_acc is number && v_mean_acc >= 0 && v_mean_acc <= 100
+        && v_p95_acc is number && v_p95_acc >= 0 && v_p95_acc <= 100
+        && v_moving_fraction is number && v_moving_fraction >= 0 && v_moving_fraction <= 1
+        && v_visible_fraction is number && v_visible_fraction >= 0 && v_visible_fraction <= 1
+        && v_screen_off_min is int && v_screen_off_min >= 0 && v_screen_off_min <= 1440
+        && v_msdv_lat is number && v_msdv_lat >= 0 && v_msdv_lat <= 1000
+        && v_msdv_lon is number && v_msdv_lon >= 0 && v_msdv_lon <= 1000
+        && v_lowfreq_energy is number && v_lowfreq_energy >= 0 && v_lowfreq_energy <= 1000
+        && v_phone_pitch_med is int && v_phone_pitch_med >= 0 && v_phone_pitch_med <= 180;
+    }
+
+    function rideF3(d) {
+      let v_dose_msdv = d.get('dose_msdv', 0);
+      let v_ride_type = d.get('ride_type', 'other');
+      let v_screen_use = d.get('screen_use', 'little');
+      let v_seat_dir = d.get('seat_dir', 'forward');
+      let v_survey_delay_min = d.get('survey_delay_min', 0);
+      let v_misc_max = d.get('misc_max', 0);
+      let v_misc_end = d.get('misc_end', 0);
+      let v_onset_min = d.get('onset_min', 0);
+      let v_dot_style = d.get('dot_style', 'uniform');
+      return v_dose_msdv is number && v_dose_msdv >= 0 && v_dose_msdv <= 1000
+        && v_ride_type in ['car_front', 'car_back', 'bus', 'train_subway', 'boat', 'other']
+        && v_screen_use in ['reading', 'video', 'game', 'mixed', 'little']
+        && v_seat_dir in ['forward', 'backward', 'sideways', 'standing']
+        && v_survey_delay_min is int && v_survey_delay_min >= 0 && v_survey_delay_min <= 10080
+        && v_misc_max is int && v_misc_max >= 0 && v_misc_max <= 10
+        && v_misc_end is int && v_misc_end >= 0 && v_misc_end <= 10
+        && v_onset_min is int && v_onset_min >= 0 && v_onset_min <= 1440
+        && v_dot_style in ['uniform', 'depth'];
+    }
+
+    function rideF4(d) {
+      let v_remedy = d.get('remedy', 'uniform');
+      let v_longest_use_min = d.get('longest_use_min', 0);
+      let v_stopped_in_vehicle = d.get('stopped_in_vehicle', false);
+      let v_quick_feel = d.get('quick_feel', 0);
+      let v_weak_score = d.get('weak_score', 0);
+      return v_remedy in ['uniform', 'depth', 'horizon', 'early']
+        && v_longest_use_min is int && v_longest_use_min >= 0 && v_longest_use_min <= 1440 && v_longest_use_min % 5 == 0
+        && v_stopped_in_vehicle is bool
+        && v_quick_feel is int && v_quick_feel >= 0 && v_quick_feel <= 2
+        && v_weak_score is number && v_weak_score >= 0 && v_weak_score <= 0.7;
     }
 
     // ---------- 동의(참여) 문서: participants/{uid} ----------
@@ -115,7 +168,7 @@ service cloud.firestore {
         && data().keys().hasAll(['schema', 'consent_ver', 'consent_date', 'consent_ride', 'consent_health',
                                  'consent_profile', 'consent_overseas', 'age19', 'korea', 'app_ver'])
         && data().schema == 1
-        && data().consent_ver in ['1']
+        && data().consent_ver in ['1', '2']
         && isDate(data().consent_date) && recentDate(data().consent_date)
         && data().consent_ride == true
         && data().consent_overseas == true
@@ -157,7 +210,10 @@ service cloud.firestore {
           && rideOk(request.resource.data, rideId)
           // 건강 관련 필드는 건강 정보 별도 동의가 있을 때만
           && (participant(uid).consent_health == true
-              || !request.resource.data.keys().hasAny(['misc_max', 'misc_end', 'onset_min']));
+              || !request.resource.data.keys().hasAny(['misc_max', 'misc_end', 'onset_min', 'quick_feel', 'weak_score']))
+          // v0.8.0 동의 문구 2판 항목은 2판에 동의한 사람만
+          && (participant(uid).consent_ver == '2'
+              || !request.resource.data.keys().hasAny(['dot_style', 'remedy', 'longest_use_min', 'stopped_in_vehicle', 'quick_feel', 'weak_score']));
         allow delete: if signedIn(uid);
         allow read, update: if false;
       }

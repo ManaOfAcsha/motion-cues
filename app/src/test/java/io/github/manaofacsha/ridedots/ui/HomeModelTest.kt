@@ -28,7 +28,8 @@ class HomeModelTest {
         assertEquals(NoticeKind.PROBLEM, HomeModel.notice(all.copy(hasOverlay = true)))
         assertEquals(NoticeKind.NOTIF_OFF, HomeModel.notice(all.copy(hasOverlay = true, lastProblem = null)))
         assertEquals(NoticeKind.SURVEY, HomeModel.notice(all.copy(hasOverlay = true, lastProblem = null, notifBlocked = false)))
-        assertEquals(NoticeKind.UPDATE_READY, HomeModel.notice(off.copy(updateReadyName = "0.3.0")))
+        assertEquals(null, HomeModel.notice(off.copy(updateReadyName = "0.3.0")))
+        assertEquals(UpdateBanner("새 버전 0.3.0 — 누르면 설치", true), HomeModel.banner(off.copy(updateReadyName = "0.3.0")))
         assertNull(HomeModel.notice(off))
     }
 
@@ -46,9 +47,9 @@ class HomeModelTest {
     }
 
     @Test fun update_is_not_installable_while_riding() {
-        assertEquals(NoticeKind.UPDATE_AFTER_RIDE, HomeModel.notice(on.copy(updateReadyName = "0.3.0")))
+        assertEquals(false, HomeModel.banner(on.copy(updateReadyName = "0.3.0"))!!.installNow)
         // 탑승 중에는 설문 카드도 띄우지 않음(내린 뒤)
-        assertEquals(NoticeKind.UPDATE_AFTER_RIDE, HomeModel.notice(on.copy(updateReadyName = "0.3.0", pendingSurveys = 1)))
+        assertEquals(null, HomeModel.notice(on.copy(updateReadyName = "0.3.0", pendingSurveys = 1)))
         // 꺼져 있을 때 남은 '문제'는 켜진 동안엔 카드로 보이지 않음
         assertNull(HomeModel.notice(on.copy(lastProblem = "옛 문제")))
         // 켜진 동안 센서 문제는 상태 카드가 말한다
@@ -66,5 +67,14 @@ class HomeModelTest {
         assertEquals(HomeStatus.RESTING, s.update(HomeStatus.RESTING, 5600)) // 3초 넘게 이어짐
         assertEquals(HomeStatus.SENSOR_PROBLEM, s.update(HomeStatus.SENSOR_PROBLEM, 5700)) // 문제는 바로
         assertEquals(HomeStatus.OFF, s.update(HomeStatus.OFF, 5800))
+    }
+
+    /** v0.8.0 '점은 시스템 것 쓰고 예보만': 다른 앱 위 표시 권한이 없어도 시작할 수 있고, 켜지면 '예보만' 상태 */
+    @Test fun system_dots_mode_needs_no_overlay_permission() {
+        val noPerm = HomeInputs(hasOverlay = false, running = false, systemDots = true)
+        assertEquals(HomeStatus.OFF, HomeModel.status(noPerm))
+        assertEquals(HomeStatus.FORECAST_ONLY, HomeModel.status(noPerm.copy(running = true)))
+        assertEquals(HomeStatus.NO_PERMISSION, HomeModel.status(noPerm.copy(systemDots = false)))
+        assertNull(HomeModel.banner(noPerm))
     }
 }

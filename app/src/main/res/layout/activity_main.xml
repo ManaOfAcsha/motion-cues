@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 메인 = 탭 4개(홈·설정·연구·정보) + 하단 탭 막대. 설계: docs/UX.md -->
+<!-- 메인 = 탭 4개(홈·내 기록·도움말·설정 — 설정은 관례대로 맨 끝, v0.8.0) + 하단 탭 막대. 설계: docs/UX.md -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mainRoot"
     android:layout_width="match_parent"
@@ -38,8 +38,8 @@
         android:paddingBottom="8dp">
 
         <TextView android:id="@+id/navHome" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_home" android:text="홈" />
+        <TextView android:id="@+id/navResearch" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_research" android:text="내 기록" />
+        <TextView android:id="@+id/navInfo" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_info" android:text="도움말" />
         <TextView android:id="@+id/navSettings" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_settings" android:text="설정" />
-        <TextView android:id="@+id/navResearch" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_research" android:text="효과" />
-        <TextView android:id="@+id/navInfo" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_info" android:text="정보" />
     </LinearLayout>
 </LinearLayout>

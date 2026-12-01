@@ -319,4 +319,52 @@ object EffectReport {
         if (r.on.n + r.off.n > 0) out += "점을 보는지 스스로 알기 때문에 '기대 효과'가 섞일 수 있어요. 의학적 판단이 아니에요."
         return out
     }
+
+    // ---------------- v0.8.0 설문 없이 보는 보조 지표 [추정] ----------------
+    /** 보조 지표 비교에 필요한 조건별 최소 탑승 수 */
+    const val MIN_IMPLICIT = 3
+    /** 수동 신호 무게가 이 이상이면 '불편 신호가 있었던 탑승'으로 센다 [설계 선택] */
+    const val WEAK_CUT = 0.4
+
+    /** 설문이 없어도 쓸 수 있는 '불편 신호'(속 불편해요·이모지 불편·수동 신호) */
+    fun discomfortSignal(r: Map<String, String>): Boolean =
+        !r["onset_s"].isNullOrBlank() || r["quick_feel"] == "2" || (r["weak_score"]?.toDoubleOrNull() ?: 0.0) >= WEAK_CUT
+
+    data class Implicit(val n: Int, val signalRate: Double, val longestUseMin: Double)
+
+    private fun implicitOf(rows: List<Map<String, String>>): Implicit = Implicit(
+        rows.size,
+        if (rows.isEmpty()) 0.0 else rows.count { discomfortSignal(it) }.toDouble() / rows.size,
+        rows.mapNotNull { it["longest_use_s"]?.toDoubleOrNull()?.div(60.0) }.average().takeIf { !it.isNaN() } ?: 0.0,
+    )
+
+    /**
+     * 설문 없이 보는 보조 비교(무작위 배정 탑승만, 5분 이상): 점 켬/끔, 그리고 점 켠 탑승 중 균일/깊이 점.
+     * 판정은 하지 않는다 — '추정' 표시와 함께 숫자만. 수동 신호는 멀미 감지로 검증되지 않았다(docs/AI.md).
+     */
+    fun implicitLines(rows: List<Map<String, String>>): List<String> {
+        val ok = rows.filter { it["end_reason"] != "short" && (it["duration_s"]?.toLongOrNull() ?: 0) >= 300 }
+        val rnd = ok.filter { it["assignment"] == "random_block" }
+        val on = implicitOf(rnd.filter { it["condition"] == "cues_on" })
+        val off = implicitOf(rnd.filter { it["condition"] == "cues_off" })
+        fun pct(v: Double) = String.format(Locale.US, "%.0f%%", v * 100)
+        fun min(v: Double) = String.format(Locale.US, "%.0f분", v)
+        val out = mutableListOf<String>()
+        if (on.n + off.n > 0) {
+            out += if (on.n < MIN_IMPLICIT || off.n < MIN_IMPLICIT)
+                "[추정·설문 없이] 점 켬 ${on.n}번 · 끔 ${off.n}번 — 각각 ${MIN_IMPLICIT}번은 돼야 보조 지표를 보여 드려요."
+            else "[추정·설문 없이] 불편 신호가 있었던 탑승: 점 켬 ${pct(on.signalRate)} · 끔 ${pct(off.signalRate)}. " +
+                "화면을 끊지 않고 본 최장 시간: 켬 ${min(on.longestUseMin)} · 끔 ${min(off.longestUseMin)}."
+        }
+        val shown = ok.filter { it["condition"] == "cues_on" }
+        val uni = implicitOf(shown.filter { it["dot_style"] == "uniform" })
+        val dep = implicitOf(shown.filter { it["dot_style"] == "depth" })
+        if (dep.n > 0) {
+            out += if (uni.n < MIN_IMPLICIT || dep.n < MIN_IMPLICIT)
+                "[추정] 균일한 점 ${uni.n}번 · 깊이 점 ${dep.n}번 — 각각 ${MIN_IMPLICIT}번은 돼야 비교해요."
+            else "[추정] 불편 신호가 있었던 탑승: 균일한 점 ${pct(uni.signalRate)} · 깊이 점 ${pct(dep.signalRate)} (맞춤 찾기가 고른 탑승이 섞여 무작위 비교보다 약한 근거예요)."
+        }
+        if (out.isNotEmpty()) out += "불편 신호 = '속 불편해요' · 탑승 끝 이모지 '불편' · 화면을 끄고 한동안 안 봄 같은 약한 단서(멀미 감지로 검증된 것 아님)."
+        return out
+    }
 }

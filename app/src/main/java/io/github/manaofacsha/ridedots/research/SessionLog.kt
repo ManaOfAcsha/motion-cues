@@ -70,6 +70,14 @@ class SessionLog(val file: File) {
         val msdvLon: Double? = null,
         val lowFreqEnergy: Double? = null,
         val pitchMedDeg: Int? = null,
+        /** v0.8.0(schema 8) 설문 없는 지표: 이모지(0 괜찮음·1 조금·2 불편), 수동 신호 무게(0..0.7)·첫 신호 시각, 점 모양·완화법, 화면 연속 사용 최장, 탑승 중 직접 끔 */
+        val quickFeel: Int? = null,
+        val weakScore: Double? = null,
+        val firstWeakSec: Long? = null,
+        val dotStyle: String = "",
+        val remedy: String = "",
+        val longestUseSec: Long? = null,
+        val stoppedInVehicle: Boolean? = null,
     ) {
         fun toRow(): Map<String, String> {
             val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
@@ -123,6 +131,13 @@ class SessionLog(val file: File) {
                 "msdv_lon" to (msdvLon?.let { "%.3f".format(Locale.US, it) } ?: ""),
                 "lowfreq_energy" to (lowFreqEnergy?.let { "%.5f".format(Locale.US, it) } ?: ""),
                 "phone_pitch_med" to (pitchMedDeg?.toString() ?: ""),
+                "quick_feel" to (quickFeel?.toString() ?: ""),
+                "weak_score" to (weakScore?.let { "%.2f".format(Locale.US, it) } ?: ""),
+                "first_weak_s" to (firstWeakSec?.toString() ?: ""),
+                "dot_style" to dotStyle,
+                "remedy" to remedy,
+                "longest_use_s" to (longestUseSec?.toString() ?: ""),
+                "stopped_in_vehicle" to (stoppedInVehicle?.let { if (it) "1" else "0" } ?: ""),
             )
         }
     }
@@ -153,6 +168,14 @@ class SessionLog(val file: File) {
         r["survey_local"] = fmt.format(Date(surveyMs))
         // 탑승이 끝나고 몇 초 뒤 답했는지(오래 지난 '끝날 때 멀미' 답은 기억 편향이 크다).
         r["survey_delay_s"] = runCatching { ((surveyMs - fmt.parse(r["end_local"].orEmpty())!!.time) / 1000).toString() }.getOrDefault("")
+        write(rows)
+    }
+
+    /** v0.8.0 이모지 한 번 답을 해당 세션 줄에 채운다. 못 찾으면 false. */
+    fun fillQuick(id: String, feel: Int): Boolean = synchronized(LOCK) {
+        val rows = readRows().map { it.toMutableMap() }
+        val r = rows.firstOrNull { it["session_id"] == id } ?: return@synchronized false
+        r["quick_feel"] = feel.coerceIn(0, 2).toString()
         write(rows)
     }
 
@@ -203,7 +226,7 @@ class SessionLog(val file: File) {
 
     companion object {
         const val FILE_NAME = "ridedots_sessions.csv"
-        const val SCHEMA = 7
+        const val SCHEMA = 8
         private val LOCK = Any()
 
         val COLS = listOf(
@@ -224,6 +247,8 @@ class SessionLog(val file: File) {
             "ctx_road_s", "ctx_rail_s", "ctx_boat_s", "ctx_walk_s", "ctx_still_s", "ctx_unknown_s", "auto_adjusted_s",
             // v0.7.0(schema 7): 연구 참여용 흔들림 요약 + 앉은 방향(설문)
             "msdv_lat", "msdv_lon", "lowfreq_energy", "phone_pitch_med", "seat_dir",
+            // v0.8.0(schema 8): 설문 없이 쓰는 지표(이모지·수동 신호·화면 사용)와 점 모양·완화법
+            "quick_feel", "weak_score", "first_weak_s", "dot_style", "remedy", "longest_use_s", "stopped_in_vehicle",
         )
         val HEADER = COLS.joinToString(",")
 

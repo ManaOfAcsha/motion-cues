@@ -87,4 +87,29 @@ object BdDialog {
         d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         return d
     }
+
+    /** 여러 개 중 하나 고르기(버튼을 세로로 쌓는다). 취소는 맨 아래. */
+    fun choose(a: Activity, title: String, options: List<String>, onPick: (Int) -> Unit): Dialog? {
+        if (a.isFinishing || a.isDestroyed) return null
+        val d = Dialog(a, R.style.Bd_DialogWindow)
+        val v = buildView(d.context, Spec(title, "누르면 이번 탑승은 그 탈것으로 보고, 다음부터 비슷한 흔들림을 기억해 알아봐요(이 폰 안에서만).", "", "취소"))
+        val row = v.root.findViewById<LinearLayout>(R.id.dlgButtons)
+        row.orientation = LinearLayout.VERTICAL
+        row.removeView(v.positive)
+        val gap = v.root.resources.getDimensionPixelSize(R.dimen.bd_space_s)
+        options.forEachIndexed { i, label ->
+            val b = Button(d.context, null, 0, R.style.Bd_Button_Yellow).apply {
+                text = label
+                setOnClickListener { d.dismiss(); onPick(i) }
+            }
+            row.addView(b, i, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = gap })
+        }
+        v.negative.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        d.setContentView(v.root)
+        d.setTitle(title)
+        v.negative.setOnClickListener { d.dismiss() }
+        d.show()
+        d.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        return d
+    }
 }

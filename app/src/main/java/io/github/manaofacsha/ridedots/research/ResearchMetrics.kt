@@ -80,6 +80,9 @@ class ResearchMetrics {
         measuredSec += dt
     }
 
+    /** v0.8.0 예보 특징: 느린(0.1 Hz 아래) 흔들림이 차지하는 비율 0..1 (지금까지 누적) */
+    val lowFreqShare: Double get() = (lowSq + energyLat + energyLon).let { if (it <= 1e-12) 0.0 else lowSq / it }
+
     /** 30초 넘게 재야 값을 준다(짧으면 필터가 자리 잡기 전이라 의미 없음). */
     val msdvLat: Double? get() = if (measuredSec >= 30) sqrt(energyLat) else null
     val msdvLon: Double? get() = if (measuredSec >= 30) sqrt(energyLon) else null

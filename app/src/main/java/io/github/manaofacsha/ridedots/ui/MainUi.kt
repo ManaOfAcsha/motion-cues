@@ -45,6 +45,24 @@ data class MainState(
     val patternHasData: Boolean = false,
     /** v0.7.0 연구 참여 카드 */
     val study: StudyInfo = StudyInfo(),
+    /** v0.8.0 홈 멀미 예보 카드 */
+    val forecast: ForecastCard = ForecastCard(),
+    /** v0.8.0 내 기록: 예보 모델·맞춤 찾기 */
+    val modelHeadline: String = "",
+    val modelDetails: List<String> = emptyList(),
+    val tailorHeadline: String = "",
+    val tailorDetails: List<String> = emptyList(),
+    val aiHasData: Boolean = false,
+)
+
+/** 홈 '멀미 예보' 카드. level: -1 꺼짐(지난 기록 요약) · 0 맑음 · 1 주의 · 2 곧 불편 */
+data class ForecastCard(
+    val title: String = "멀미 예보",
+    val body: String = "",
+    val level: Int = -1,
+    /** 타는 중이면 '속 불편해요'·'탈것 고치기' 버튼을 보인다 */
+    val riding: Boolean = false,
+    val onsetMarked: Boolean = false,
 )
 
 /** 연구 참여 카드에 보일 값(research/ResearchStore 상태에서 MainActivity 가 만든다). */
@@ -68,6 +86,7 @@ enum class UiAction {
     CHECK_UPDATE, RESEARCH_ON_REQUEST, EXPORT, CLEAR, ADD_TILE, BATTERY, BATTERY_SAMSUNG, ONBOARDING,
     LINK_SOURCE, LINK_RESEARCH, LINK_PROTOCOL, LINK_RELEASES, SETTINGS_CHANGED, TAB_CHANGED,
     OPEN_BREATH, LINK_EFFICACY, CLEAR_PATTERN,
+    HOME_ONSET, CORRECT_CTX, UPDATE_BANNER, AI_CLEAR, LINK_AI,
     STUDY_JOIN, STUDY_SENT, STUDY_PROFILE, STUDY_RETRY, STUDY_WITHDRAW, LINK_PRIVACY,
 }
 
@@ -90,9 +109,10 @@ class MainUi(
     private fun <T : View> v(id: Int): T = root.findViewById(id)
 
     // ---------- 탭 ----------
-    private val tabs = listOf(R.id.navHome, R.id.navSettings, R.id.navResearch, R.id.navInfo).map { v<TextView>(it) }
-    private val pages = listOf(R.id.tabHome, R.id.tabSettings, R.id.tabResearch, R.id.tabInfo).map { v<View>(it) }
-    private val tabNames = listOf("홈", "설정", "효과", "정보")
+    // v0.8.0: 홈 · 내 기록 · 도움말 · 설정(관례대로 설정은 맨 끝). docs/UX.md 'v0.8.0 탭 다시 정리'.
+    private val tabs = listOf(R.id.navHome, R.id.navResearch, R.id.navInfo, R.id.navSettings).map { v<TextView>(it) }
+    private val pages = listOf(R.id.tabHome, R.id.tabResearch, R.id.tabInfo, R.id.tabSettings).map { v<View>(it) }
+    private val tabNames = listOf("홈", "내 기록", "도움말", "설정")
     var tab = 0
         private set
 
@@ -136,13 +156,16 @@ class MainUi(
             chips.addView(rb)
             presetButtons[id] = rb
             rb.setOnClickListener {
-                if (id == Presets.CUSTOM) { selectTab(1); syncControls(); return@setOnClickListener }
+                if (id == Presets.CUSTOM) { selectTab(TAB_SETTINGS); syncControls(); return@setOnClickListener }
                 Presets.byId(id)?.let { prefs.applyPreset(it) }
                 syncControls()
                 onAction(UiAction.SETTINGS_CHANGED)
             }
         }
         v<Button>(R.id.btnNotice).setOnClickListener { noticeAction?.let(onAction) }
+        click(R.id.btnUpdateBanner, UiAction.UPDATE_BANNER)
+        click(R.id.btnHomeOnset, UiAction.HOME_ONSET)
+        click(R.id.btnHomeCorrect, UiAction.CORRECT_CTX)
 
         // ---------- 설정 ----------
         seekSize = bindSeek(R.id.seekSize, R.id.labelSize, Presets.SIZE_RANGE, { "점 크기: ${it}dp (기본 ${Presets.DEFAULT.dotSizeDp})" }) { prefs.dotSizeDp = it }
@@ -166,6 +189,23 @@ class MainUi(
         click(R.id.btnUpdateCheck, UiAction.CHECK_UPDATE)
         click(R.id.btnUpdateAllow, UiAction.ALLOW_UNKNOWN)
         click(R.id.btnUpdateInstall, UiAction.INSTALL_UPDATE)
+        // v0.8.0 점 모양 실험·예보만·설문 최소화
+        v<Switch>(R.id.swDepth).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.depthDots = c; onAction(UiAction.SETTINGS_CHANGED) }
+        }
+        v<Switch>(R.id.swSystemDots).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.systemDots = c; onAction(UiAction.SETTINGS_CHANGED); lastState?.let { render(it) } }
+        }
+        v<android.widget.RadioGroup>(R.id.rgQuick).setOnCheckedChangeListener { _, id ->
+            if (!binding) prefs.quickEvery = when (id) { R.id.rbQuickAll -> 1; R.id.rbQuickOff -> 0; else -> 5 }
+        }
+        v<Switch>(R.id.swDetailSurvey).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) prefs.detailSurvey = c
+        }
+        v<Switch>(R.id.swTailor).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.tailor = c; onAction(UiAction.SETTINGS_CHANGED) }
+        }
+        click(R.id.btnAiClear, UiAction.AI_CLEAR)
 
         // ---------- 연구 ----------
         v<Switch>(R.id.swResearch).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
@@ -200,6 +240,7 @@ class MainUi(
         click(R.id.btnLinkSource, UiAction.LINK_SOURCE)
         click(R.id.btnLinkResearch, UiAction.LINK_RESEARCH)
         click(R.id.btnLinkEfficacy, UiAction.LINK_EFFICACY)
+        click(R.id.btnLinkAi, UiAction.LINK_AI)
         click(R.id.btnBreath, UiAction.OPEN_BREATH)
         click(R.id.btnPatternClear, UiAction.CLEAR_PATTERN)
         click(R.id.btnLinkProtocol, UiAction.LINK_PROTOCOL)
@@ -233,6 +274,11 @@ class MainUi(
         v<Switch>(R.id.swAutoHide).isChecked = prefs.autoHide
         v<Switch>(R.id.swHorizon).isChecked = prefs.horizon
         v<Switch>(R.id.swAutoContext).isChecked = prefs.autoContext
+        v<Switch>(R.id.swDepth).isChecked = prefs.depthDots
+        v<Switch>(R.id.swSystemDots).isChecked = prefs.systemDots
+        v<android.widget.RadioGroup>(R.id.rgQuick).check(when (prefs.quickEvery) { 1 -> R.id.rbQuickAll; 0 -> R.id.rbQuickOff; else -> R.id.rbQuick5 })
+        v<Switch>(R.id.swDetailSurvey).isChecked = prefs.detailSurvey
+        v<Switch>(R.id.swTailor).isChecked = prefs.tailor
         val cur = prefs.currentPresetId()
         for ((id, rb) in presetButtons) {
             rb.isChecked = id == cur
@@ -255,6 +301,7 @@ class MainUi(
         renderSettings(s)
         renderResearch(s)
         renderStudy(s.study)
+        renderAi(s)
         v<TextView>(R.id.txtInfoVersion).text = "RideDots ${s.versionName}"
     }
 
@@ -265,7 +312,8 @@ class MainUi(
         val (bg, icon, title, body0) = when (status) {
             HomeStatus.NO_PERMISSION -> Quad(R.drawable.bd_card_pink, R.drawable.ic_st_lock, "권한이 필요해요", "'다른 앱 위에 표시'를 켜야 점이 보여요. 아래 버튼 → 목록에서 RideDots 켜기 → 뒤로 가기.")
             HomeStatus.OFF -> Quad(R.drawable.bd_card_surface, R.drawable.ic_st_off, "꺼져 있어요", "차에 타면 아래 '시작'을 누르세요.")
-            HomeStatus.SENSOR_PROBLEM -> Quad(R.drawable.bd_card_pink, R.drawable.ic_st_warn, "센서 신호가 멈췄어요", "다시 켜는 중이에요. 오래가면 정보 탭의 진단을 열어 주세요.")
+            HomeStatus.SENSOR_PROBLEM -> Quad(R.drawable.bd_card_pink, R.drawable.ic_st_warn, "센서 신호가 멈췄어요", "다시 켜는 중이에요. 오래가면 도움말 탭의 진단을 열어 주세요.")
+            HomeStatus.FORECAST_ONLY -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_moving, "켜짐 · 예보만", "점은 휴대폰 자체 기능(시스템)을 쓰세요. 여기서는 멀미 예보와 미리 알림만 해요.")
             HomeStatus.HIDDEN_COMPARISON -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_hidden, "기록 중 · 이번엔 점 숨김", "비교용 탑승이라 점이 안 보이는 게 정상이에요. 그대로 타 주세요.")
             HomeStatus.AUTO_HIDDEN -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_hidden, "켜짐 · 조용해서 숨김", "30초 넘게 흔들림이 없어 점을 숨겼어요. 움직이면 다시 보여요.")
             HomeStatus.RESTING -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_rest, "켜짐 · 쉬는 중", "정차·등속이라 점이 거의 안 움직여요. 정상이에요.")
@@ -293,6 +341,32 @@ class MainUi(
         titleView.setTextColor(ink)
         v<TextView>(R.id.txtStatusBody).apply { text = body; setTextColor(ink) }
 
+        // v0.8.0 새 버전 배너(맨 위)
+        val banner = HomeModel.banner(i)
+        v<Button>(R.id.btnUpdateBanner).apply {
+            visibility = if (banner == null) View.GONE else View.VISIBLE
+            text = banner?.text
+            isEnabled = !(banner?.installNow == true && s.installing)
+        }
+        bannerInstall = banner?.installNow == true
+
+        // 타는 중엔 소개 한 줄을 숨겨 주 버튼이 화면 안에 남게. '예보만' 모드엔 점 설정 칩이 필요 없다.
+        v<View>(R.id.txtTagline).visibility = if (i.running) View.GONE else View.VISIBLE
+        val chipsVis = if (i.systemDots) View.GONE else View.VISIBLE
+        v<View>(R.id.labelPresets).visibility = chipsVis
+        v<View>(R.id.presetChips).visibility = chipsVis
+        v<View>(R.id.txtPresetDesc).visibility = chipsVis
+
+        // v0.8.0 멀미 예보 카드
+        val f = s.forecast
+        val fBg = when (f.level) { 2 -> R.drawable.bd_card_pink; 1 -> R.drawable.bd_card_yellow; 0 -> R.drawable.bd_card_lime; else -> R.drawable.bd_card_surface }
+        val fInk = ctx.getColor(if (f.level >= 0) R.color.bd_on_accent else R.color.bd_ink)
+        v<View>(R.id.cardForecast).setBackgroundResource(fBg)
+        v<TextView>(R.id.txtForecastTitle).apply { text = f.title; setTextColor(fInk) }
+        v<TextView>(R.id.txtForecastBody).apply { text = f.body; setTextColor(fInk); visibility = if (f.body.isBlank()) View.GONE else View.VISIBLE }
+        v<View>(R.id.rowRideButtons).visibility = if (f.riding && i.running) View.VISIBLE else View.GONE
+        v<Button>(R.id.btnHomeOnset).text = if (f.onsetMarked) "호흡 도우미" else "속 불편해요"
+
         // 알림 카드
         val kind = HomeModel.notice(i)
         val card = v<View>(R.id.cardNotice)
@@ -318,7 +392,7 @@ class MainUi(
         v<Button>(R.id.btnToggle).apply {
             val (b, ic, t) = when {
                 i.running -> Triple(R.drawable.bd_btn_pink, R.drawable.ic_stop, "정지")
-                !i.hasOverlay -> Triple(R.drawable.bd_btn_yellow, R.drawable.ic_st_lock, "권한 켜고 시작")
+                !i.hasOverlay && !i.systemDots -> Triple(R.drawable.bd_btn_yellow, R.drawable.ic_st_lock, "권한 켜고 시작")
                 else -> Triple(R.drawable.bd_btn_yellow, R.drawable.ic_play, "시작")
             }
             setBackgroundResource(b)
@@ -326,8 +400,51 @@ class MainUi(
             val sz = (34 * dp).toInt(); d.setBounds(0, 0, sz, sz)
             setCompoundDrawablesRelative(d, null, null, null)
             text = t
-            contentDescription = if (i.running) "멀미 점 정지" else if (!i.hasOverlay) "권한을 켜고 멀미 점 시작" else "멀미 점 시작"
+            contentDescription = if (i.running) "멀미 점 정지" else if (!i.hasOverlay && !i.systemDots) "권한을 켜고 멀미 점 시작" else "멀미 점 시작"
         }
+    }
+
+    /** 배너를 누르면 설치(true) / 타는 중이라 안내만(false) */
+    var bannerInstall = false
+        private set
+
+    private fun renderAi(s: MainState) {
+        v<TextView>(R.id.txtModelHeadline).text = s.modelHeadline
+        v<TextView>(R.id.txtModelDetails).apply {
+            text = s.modelDetails.joinToString("\n") { "• $it" }
+            visibility = if (s.modelDetails.isEmpty()) View.GONE else View.VISIBLE
+        }
+        v<TextView>(R.id.txtTailorHeadline).text = s.tailorHeadline
+        v<TextView>(R.id.txtTailorDetails).apply {
+            text = s.tailorDetails.joinToString("\n") { "• $it" }
+            visibility = if (s.tailorDetails.isEmpty()) View.GONE else View.VISIBLE
+        }
+        v<View>(R.id.btnAiClear).visibility = if (s.aiHasData) View.VISIBLE else View.GONE
+    }
+
+    /** 탭 아이콘 오른쪽 위 점 배지(새 버전·설문 대기). 아이콘은 그대로 두고 앞(foreground)에 점만 그린다(아이콘 색조와 섞이지 않게). */
+    private fun setBadge(index: Int, on: Boolean, desc: String?) {
+        val t = tabs[index]
+        t.foreground = if (on) BadgeDot(ctx.getColor(R.color.bd_pink), ctx.getColor(R.color.bd_ink), dp) else null
+        t.contentDescription = if (on) desc else null
+    }
+
+    /** 탭 가운데 아이콘(위쪽 24dp)의 오른쪽 위에 지름 10dp 분홍 점 + 테두리 */
+    private class BadgeDot(private val fillColor: Int, private val ring: Int, private val dp: Float) : android.graphics.drawable.Drawable() {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        override fun draw(c: android.graphics.Canvas) {
+            val b = bounds
+            val cx = b.exactCenterX() + 13 * dp
+            val cy = b.top + 9 * dp
+            paint.style = android.graphics.Paint.Style.FILL; paint.color = ring
+            c.drawCircle(cx, cy, 6.5f * dp, paint)
+            paint.color = fillColor
+            c.drawCircle(cx, cy, 5f * dp, paint)
+        }
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
     private data class Quad(val a: Int, val b: Int, val c: String, val d: String)
@@ -340,7 +457,7 @@ class MainUi(
         NoticeKind.NOTIF_OFF -> Notice(R.drawable.bd_card_yellow, R.drawable.ic_bell,
             "알림이 꺼져 있어요",
             "끌 때는 이 화면의 '정지'나 빠른 설정 '멀미 점' 타일을 쓰세요." +
-                if (i.research) " 탑승 후 설문은 연구 탭에서 남길 수 있어요." else "",
+                if (i.research) " 탑승 후 설문은 내 기록 탭에서 남길 수 있어요." else "",
             "알림 설정 열기", UiAction.OPEN_NOTIF_SETTINGS)
         NoticeKind.BATTERY_OFF -> Notice(R.drawable.bd_card_pink, R.drawable.ic_battery,
             "백그라운드 실행이 꺼져 있어요",
@@ -410,7 +527,7 @@ class MainUi(
         val research = prefs.researchEnabled
         v<View>(R.id.cardEffect).setBackgroundResource(if (s.effectGood) R.drawable.bd_card_lime else R.drawable.bd_card_yellow)
         v<TextView>(R.id.txtEffectHeadline).text = s.effectHeadline.ifBlank {
-            "아직 기록이 없어요. 아래 버튼으로 시작하면 탑승마다 점 켬/끔을 앱이 무작위로 정하고, 내릴 때 멀미 정도를 물어요."
+            "아직 기록이 없어요. 아래 버튼으로 시작하면 탑승마다 점 켬/끔을 앱이 무작위로 정하고, '속 불편해요'·가끔 한 번 누르기·사용 패턴으로 비교해요(자세한 설문은 설정에서 켤 때만)."
         }
         v<TextView>(R.id.txtEffectDetails).apply {
             text = s.effectDetails.joinToString("\n") { "• $it" }
@@ -451,10 +568,8 @@ class MainUi(
             visibility = if (pending > 0) View.VISIBLE else View.GONE
             text = if (pending > 1) "지난 탑승 설문 남기기 (${pending}건)" else "지난 탑승 설문 남기기"
         }
-        tabs[2].text = if (pending > 0) "효과 ●" else "효과"
-        tabs[2].contentDescription = if (pending > 0) "효과, 설문 ${pending}건 대기" else null
-        tabs[1].text = if (s.home.updateReadyName != null) "설정 ●" else "설정"
-        tabs[1].contentDescription = if (s.home.updateReadyName != null) "설정, 새 버전 준비됨" else null
+        setBadge(TAB_RECORDS, pending > 0, "내 기록, 설문 ${pending}건 대기")
+        setBadge(TAB_SETTINGS, s.home.updateReadyName != null, "설정, 새 버전 준비됨")
     }
 
     private fun renderStudy(st: StudyInfo) {
@@ -520,5 +635,9 @@ class MainUi(
             "highway" to "고속도로", "sensitive" to "멀미 심함", "trainboat" to "기차·배",
         )
         const val REPO_URL = "https://github.com/ManaOfAcsha/motion-cues"
+        const val TAB_HOME = 0
+        const val TAB_RECORDS = 1
+        const val TAB_HELP = 2
+        const val TAB_SETTINGS = 3
     }
 }

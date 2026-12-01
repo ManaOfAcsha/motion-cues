@@ -96,7 +96,7 @@ object OnsetModel {
     private fun f1(v: Double) = String.format(Locale.US, "%.1f", v)
     private fun f2(v: Double) = String.format(Locale.US, "%.2f", v)
 
-    /** 효과 탭 '나의 멀미 패턴' 한 문장 */
+    /** 내 기록 탭 '나의 멀미 패턴' 한 문장 */
     fun headline(p: Profile): String = when {
         p.ridesUsed == 0 -> "아직 기록이 없어요. 탈 때 속이 불편해지면 알림의 '속 불편해요'를 눌러 주세요. 3번 모이면 멀미가 오기 전에 미리 알려 드려요."
         !p.ready -> "배우는 중이에요 — '속 불편해요' ${p.onsets}/${MIN_ONSETS}번. 불편할 때만 누르면 돼요(괜찮은 탑승도 기록에 쓰여요)."
@@ -130,7 +130,7 @@ object OnsetModel {
 
 /**
  * 멀미 시작점 기록(기기 안 CSV 하나). 연구 기록과 별개로 항상 남긴다 — 위치·식별자 없음, 노출량·시각뿐.
- * '내 패턴을 배워 미리 알려 주는' 기능 자체가 이 기록을 써야 동작하기 때문이다. 효과 탭에서 지울 수 있다.
+ * '내 패턴을 배워 미리 알려 주는' 기능 자체가 이 기록을 써야 동작하기 때문이다. 내 기록 탭에서 지울 수 있다.
  */
 class DoseHistory(val file: File) {
     constructor(context: Context) : this(File(context.applicationContext.filesDir, FILE_NAME))

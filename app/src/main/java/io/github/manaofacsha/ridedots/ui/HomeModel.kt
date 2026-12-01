@@ -9,6 +9,8 @@ enum class HomeStatus(val major: Boolean) {
     OFF(true),
     SENSOR_PROBLEM(true),
     HIDDEN_COMPARISON(true),
+    /** v0.8.0 점은 시스템 것, RideDots 는 예보만 */
+    FORECAST_ONLY(true),
     /** 아래 셋은 켜진 동안 자주 바뀌는 '작은' 상태: 낭독하지 않고, 몇 초 이어져야 화면에 반영 */
     AUTO_HIDDEN(false),
     RESTING(false),
@@ -33,12 +35,18 @@ data class HomeInputs(
     val batteryRestricted: Boolean = false,
     val pendingSurveys: Int = 0,
     val updateReadyName: String? = null,
+    /** v0.8.0 '점은 시스템 것 쓰고 예보만' — 다른 앱 위 표시 권한이 필요 없다 */
+    val systemDots: Boolean = false,
 )
+
+/** v0.8.0 홈 맨 위 새 버전 배너 */
+data class UpdateBanner(val text: String, val installNow: Boolean)
 
 object HomeModel {
     fun status(i: HomeInputs): HomeStatus = when {
-        !i.running && !i.hasOverlay -> HomeStatus.NO_PERMISSION
+        !i.running && !i.hasOverlay && !i.systemDots -> HomeStatus.NO_PERMISSION
         !i.running -> HomeStatus.OFF
+        i.systemDots -> HomeStatus.FORECAST_ONLY
         i.research && !i.showCues -> HomeStatus.HIDDEN_COMPARISON
         i.sensorStalled && i.screenOn -> HomeStatus.SENSOR_PROBLEM
         !i.active -> HomeStatus.AUTO_HIDDEN
@@ -47,18 +55,24 @@ object HomeModel {
     }
 
     /**
-     * 한 번에 하나만: 지난 문제 > 알림 꺼짐 > 백그라운드 실행 안 됨 > 설문 대기 > 업데이트.
+     * 한 번에 하나만: 지난 문제 > 알림 꺼짐 > 백그라운드 실행 안 됨 > 설문 대기.
+     * v0.8.0: 새 버전은 이 카드가 아니라 맨 위 배너([banner])로 — 다른 카드에 밀려 안 보이던 문제(회장 지시 2026-12-01).
      * 권한 없음·센서 문제는 상태 카드와 주 버튼이 이미 말하므로 카드를 겹쳐 띄우지 않는다(홈을 스크롤 없이 유지).
      */
     fun notice(i: HomeInputs): NoticeKind? = when {
-        !i.hasOverlay && !i.running -> null
+        !i.hasOverlay && !i.running && !i.systemDots -> null
         !i.running && i.lastProblem != null -> NoticeKind.PROBLEM
         i.notifBlocked -> NoticeKind.NOTIF_OFF
         i.batteryRestricted -> NoticeKind.BATTERY_OFF
         !i.running && i.pendingSurveys > 0 -> NoticeKind.SURVEY
-        i.updateReadyName != null && i.running -> NoticeKind.UPDATE_AFTER_RIDE
-        i.updateReadyName != null -> NoticeKind.UPDATE_READY
         else -> null
+    }
+
+    /** 새 버전이 받아져 있으면 홈 맨 위 배너. 타는 중에는 설치하지 않는다(누르면 안내만). */
+    fun banner(i: HomeInputs): UpdateBanner? {
+        val v = i.updateReadyName ?: return null
+        return if (i.running) UpdateBanner("새 버전 $v 준비됨 — 내려서 '정지'한 뒤 설치해요", false)
+        else UpdateBanner("새 버전 $v — 누르면 설치", true)
     }
 }
 

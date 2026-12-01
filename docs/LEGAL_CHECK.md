@@ -134,3 +134,10 @@
 - Google Play User Data https://support.google.com/googleplay/android-developer/answer/10144311 · Data safety https://support.google.com/googleplay/android-developer/answer/10787469 · Health https://support.google.com/googleplay/android-developer/answer/16679511 · Families https://support.google.com/googleplay/android-developer/answer/9893335
 - Android INTERNET 권한 https://developer.android.com/reference/android/Manifest.permission#INTERNET
 - GDPR https://gdpr-info.eu/art-9-gdpr/ 외
+
+
+## v0.8.0 추가 점검 (2026-12-01)
+
+- `weak_score`(수동 신호로 짐작한 불편 정도)는 이용자가 답한 값이 아니라 앱이 **만들어 낸 건강 관련 추정값**이다. 개인정보보호법 제23조 민감정보(건강)로 보고 건강 정보 별도 동의자에게만 보낸다(`ResearchSchema.HEALTH_FIELDS`, 서버 규칙 `consent_health`). `quick_feel`(한 번 누르기)도 같음.
+- 새 항목은 동의 문구 2판으로만(1판 동의자는 다시 참여해야). 개인정보처리방침 1.1 게시.
+- 기기 안 AI 학습 기록은 기기 밖으로 나가지 않아 '수집·제공'이 아니다. 백업 제외(`allowBackup=false`, data_extraction_rules 전부 제외), 앱 안 삭제 버튼, 최근 80탑승·180일만 보관.

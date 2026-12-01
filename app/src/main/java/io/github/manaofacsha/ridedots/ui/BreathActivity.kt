@@ -17,7 +17,7 @@ import io.github.manaofacsha.ridedots.R
  * 호흡 도우미(v0.4.0): 원이 커질 때 들이쉬고(4초) 작아질 때 내쉰다(6초) — 분당 6회. 소리 없음.
  * 진동 박자(기본 켬): 화면을 계속 보지 않고 눈을 감고 따라 할 수 있게(레드팀: 차 안에서 화면 응시는 멀미에 불리 — Bos 2005).
  * 진동 권한(VIBRATE)은 설치 때 자동 허용되는 일반 권한이다.
- * 탑승 중에는 '실행 중' 알림의 '호흡 도우미' 버튼, 평소에는 정보 탭에서 연다.
+ * 탑승 중에는 '실행 중' 알림의 '호흡 도우미' 버튼, 평소에는 도움말 탭에서 연다.
  */
 class BreathActivity : Activity() {
     private var startMs = 0L
@@ -77,7 +77,12 @@ class BreathActivity : Activity() {
     private fun handleOnset(i: android.content.Intent?) {
         val onset = i?.getBooleanExtra(EXTRA_ONSET, false) == true
         val box = findViewById<TextView>(R.id.txtBreathOnset)
-        if (!onset) { box.visibility = View.GONE; return }
+        if (!onset) {
+            box.visibility = View.GONE
+            // v0.8.0 약한 신호: 탑승 중 스스로 호흡 도우미를 열었다(불편했을 수 있음 — 무게는 사람마다 배운다).
+            if (i?.getBooleanExtra(EXTRA_FROM_WARNING, false) != true) io.github.manaofacsha.ridedots.service.CueService.noteBreath(this)
+            return
+        }
         io.github.manaofacsha.ridedots.service.CueService.markOnset(this)
         box.visibility = View.VISIBLE
         box.text = if (io.github.manaofacsha.ridedots.service.CueService.running)
@@ -87,6 +92,7 @@ class BreathActivity : Activity() {
 
     companion object {
         const val EXTRA_ONSET = "onset"
+        const val EXTRA_FROM_WARNING = "from_warning"
     }
 
     override fun onResume() {
