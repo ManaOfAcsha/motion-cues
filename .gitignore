@@ -9,3 +9,10 @@ keystore.properties
 .DS_Store
 captures/
 app/src/test/snapshots/
+
+# 연구 서버(Firebase) 작업 파일·키 — 커밋 금지
+server/.firebase/
+__pycache__/
+firebase-debug.log
+*-sa.json
+research-sa*.json

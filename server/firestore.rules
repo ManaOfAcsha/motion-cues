@@ -1,0 +1,183 @@
+rules_version = '2';
+
+// RideDots 연구 데이터 — Firestore 보안 규칙 (프로젝트 perceptive-bay-127207, 서울 asia-northeast3)
+// 설계: docs/RESEARCH_SERVER.md · 앱 쪽 같은 스키마: app/.../research/ResearchSchema.kt
+//
+// 원칙
+//  - 앱(익명 로그인)은 **자기 uid 아래에 '만들기'와 '지우기'만** 할 수 있다. 읽기·목록·수정은 아무도 못 한다
+//    (회장 내려받기는 서비스 계정 = 규칙 우회, scripts/export_research.py).
+//  - 탑승 1건 = 문서 1개. 문서 이름이 '주-번호(00~59)'라서 한 사람이 한 주에 만들 수 있는 탑승은 최대 60건.
+//  - 재식별을 줄이려고 날짜 대신 ISO 주(예: 2026-W49)+요일, 시각 대신 시간대 5구간, 탑승 시간은 5분 단위만 받는다.
+//  - 수집 스위치: config/collection 문서의 open == true 일 때만 새 문서를 받는다(회장이 export_research.py --collection close 로 즉시 중단).
+//    지우기(철회)는 스위치와 상관없이 늘 된다.
+//  - 모든 필드는 이름·타입·범위·허용값을 검사한다(hasOnly). 자유 텍스트 필드는 없다.
+//  - 건강 관련 필드(멀미 점수·'속 불편해요' 시점·편두통 여부)는 동의 문서에 health 동의가 있을 때만 받는다.
+//  - 동의 문서가 없으면 탑승·프로필을 만들 수 없다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function data() { return request.resource.data; }
+    function participant(uid) {
+      return get(/databases/$(database)/documents/participants/$(uid)).data;
+    }
+    function collecting() {
+      return get(/databases/$(database)/documents/config/collection).data.open == true;
+    }
+    function hasConsent(uid) {
+      return exists(/databases/$(database)/documents/participants/$(uid));
+    }
+    function isDate(s) {
+      return s is string && s.matches('^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    // 오프라인 대기열 때문에 최대 35일 전 탑승까지 받는다. 미래 날짜는 시간대 차이로 하루까지만.
+    function recentDate(s) {
+      let p = s.split('-');
+      let t = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      return t > request.time - duration.value(35, 'd') && t < request.time + duration.value(2, 'd');
+    }
+    // ISO 주 'YYYY-Www' — 그 주가 최근 6주 안(오프라인 대기열 감안)이어야 한다. 1월 4일이 든 주가 1주(근사, ±1주).
+    function isWeek(s) {
+      return s is string && s.matches('^20[2-9][0-9]-W(0[1-9]|[1-4][0-9]|5[0-3])$');
+    }
+    function recentWeek(s) {
+      let p = s.split('-W');
+      let t = timestamp.date(int(p[0]), 1, 4) + duration.value((int(p[1]) - 1) * 7, 'd');
+      return t > request.time - duration.value(49, 'd') && t < request.time + duration.value(8, 'd');
+    }
+    function intIn(v, lo, hi) { return v is int && v >= lo && v <= hi; }
+    function optInt(d, k, lo, hi) { return !(k in d) || d[k] == null || intIn(d[k], lo, hi); }
+    function optEnum(d, k, vals) { return !(k in d) || d[k] == null || d[k] in vals; }
+    function appVer(v) { return v is string && v.size() <= 16 && v.matches('^[0-9]+[.][0-9]+[.][0-9]+$'); }
+
+    // 탑승 문서 검사. 규칙 엔진의 요청당 평가 한도 때문에 보조 함수 호출을 줄이고 d.get(키, 기본값)으로 쓴다.
+    // (없는 선택 필드는 기본값으로 바뀌어 통과. null 은 보내지 않는다 — 타입 검사에서 걸린다.)
+    function rideOk(d, rideId) {
+      return d.keys().hasOnly([
+               'schema', 'app_ver', 'ride_seq', 'week', 'weekday', 'time_band', 'duration_min',
+               'condition', 'assignment', 'preset', 'dot_size_dp', 'dot_count', 'opacity_pct', 'sensitivity_pct',
+               'auto_hide', 'horizon', 'settings_changed', 'sensor_source', 'sensor_stalls', 'end_reason',
+               'mean_acc', 'p95_acc', 'moving_fraction', 'visible_fraction', 'screen_off_min',
+               'msdv_lat', 'msdv_lon', 'lowfreq_energy', 'phone_pitch_med', 'dose_msdv',
+               'surveyed', 'ride_type', 'screen_use', 'seat_dir', 'survey_delay_min',
+               'misc_max', 'misc_end', 'onset_min'])
+        && d.keys().hasAll([
+               'schema', 'app_ver', 'ride_seq', 'week', 'weekday', 'time_band', 'duration_min',
+               'condition', 'assignment', 'preset', 'end_reason', 'surveyed'])
+        && d.schema == 1
+        && d.app_ver is string && d.app_ver.size() <= 16 && d.app_ver.matches('^[0-9]+[.][0-9]+[.][0-9]+$')
+        && d.ride_seq is int && d.ride_seq >= 1 && d.ride_seq <= 100000
+        && isWeek(d.week) && recentWeek(d.week)
+        && rideId.split('-')[0] == d.week.replace('-', '')
+        && d.weekday is int && d.weekday >= 1 && d.weekday <= 7
+        && d.time_band is int && d.time_band >= 0 && d.time_band <= 4
+        && d.duration_min is int && d.duration_min >= 0 && d.duration_min <= 1440 && d.duration_min % 5 == 0
+        && d.condition in ['cues_on', 'cues_off', 'cues_failed']
+        && d.assignment in ['random_block', 'manual']
+        && d.preset in ['default', 'video', 'reading', 'citybus', 'highway', 'sensitive', 'trainboat', 'custom']
+        && d.end_reason in ['user', 'interrupted', 'overlay_lost', 'system', 'short']
+        && d.surveyed is bool
+        && d.get('dot_size_dp', 0) is int && d.get('dot_size_dp', 0) >= 0 && d.get('dot_size_dp', 0) <= 200
+        && d.get('dot_count', 0) is int && d.get('dot_count', 0) >= 0 && d.get('dot_count', 0) <= 50
+        && d.get('opacity_pct', 0) is int && d.get('opacity_pct', 0) >= 0 && d.get('opacity_pct', 0) <= 100
+        && d.get('sensitivity_pct', 0) is int && d.get('sensitivity_pct', 0) >= 0 && d.get('sensitivity_pct', 0) <= 1000
+        && d.get('auto_hide', false) is bool
+        && d.get('horizon', false) is bool
+        && d.get('settings_changed', false) is bool
+        && d.get('sensor_source', 'linear+gravity') in ['linear+gravity', 'accel_fallback']
+        && d.get('sensor_stalls', 0) is int && d.get('sensor_stalls', 0) >= 0 && d.get('sensor_stalls', 0) <= 10000
+        && d.get('mean_acc', 0) is number && d.get('mean_acc', 0) >= 0 && d.get('mean_acc', 0) <= 100
+        && d.get('p95_acc', 0) is number && d.get('p95_acc', 0) >= 0 && d.get('p95_acc', 0) <= 100
+        && d.get('moving_fraction', 0) is number && d.get('moving_fraction', 0) >= 0 && d.get('moving_fraction', 0) <= 1
+        && d.get('visible_fraction', 0) is number && d.get('visible_fraction', 0) >= 0 && d.get('visible_fraction', 0) <= 1
+        && d.get('screen_off_min', 0) is int && d.get('screen_off_min', 0) >= 0 && d.get('screen_off_min', 0) <= 1440
+        && d.get('msdv_lat', 0) is number && d.get('msdv_lat', 0) >= 0 && d.get('msdv_lat', 0) <= 1000
+        && d.get('msdv_lon', 0) is number && d.get('msdv_lon', 0) >= 0 && d.get('msdv_lon', 0) <= 1000
+        && d.get('lowfreq_energy', 0) is number && d.get('lowfreq_energy', 0) >= 0 && d.get('lowfreq_energy', 0) <= 1000
+        && d.get('phone_pitch_med', 0) is int && d.get('phone_pitch_med', 0) >= 0 && d.get('phone_pitch_med', 0) <= 180
+        && d.get('dose_msdv', 0) is number && d.get('dose_msdv', 0) >= 0 && d.get('dose_msdv', 0) <= 1000
+        && d.get('ride_type', 'other') in ['car_front', 'car_back', 'bus', 'train_subway', 'boat', 'other']
+        && d.get('screen_use', 'little') in ['reading', 'video', 'game', 'mixed', 'little']
+        && d.get('seat_dir', 'forward') in ['forward', 'backward', 'sideways', 'standing']
+        && d.get('survey_delay_min', 0) is int && d.get('survey_delay_min', 0) >= 0 && d.get('survey_delay_min', 0) <= 10080
+        && d.get('misc_max', 0) is int && d.get('misc_max', 0) >= 0 && d.get('misc_max', 0) <= 10
+        && d.get('misc_end', 0) is int && d.get('misc_end', 0) >= 0 && d.get('misc_end', 0) <= 10
+        && d.get('onset_min', 0) is int && d.get('onset_min', 0) >= 0 && d.get('onset_min', 0) <= 1440;
+    }
+
+    // ---------- 동의(참여) 문서: participants/{uid} ----------
+    match /participants/{uid} {
+      allow create: if signedIn(uid) && collecting()
+        && data().keys().hasOnly(['schema', 'consent_ver', 'consent_date', 'consent_ride', 'consent_health',
+                                  'consent_profile', 'consent_overseas', 'age19', 'korea', 'app_ver', 'android_major'])
+        && data().keys().hasAll(['schema', 'consent_ver', 'consent_date', 'consent_ride', 'consent_health',
+                                 'consent_profile', 'consent_overseas', 'age19', 'korea', 'app_ver'])
+        && data().schema == 1
+        && data().consent_ver in ['1']
+        && isDate(data().consent_date) && recentDate(data().consent_date)
+        && data().consent_ride == true
+        && data().consent_overseas == true
+        && data().age19 == true
+        && data().korea == true
+        && data().consent_health is bool
+        && data().consent_profile is bool
+        && appVer(data().app_ver)
+        && optInt(data(), 'android_major', 8, 60);
+      allow delete: if signedIn(uid);
+      allow read, update: if false;
+
+      // ---------- 1회성 프로필: participants/{uid}/profile/current ----------
+      // 고칠 때는 앱이 지우고 다시 만든다(update 금지).
+      match /profile/{doc} {
+        allow create: if signedIn(uid) && doc == 'current' && hasConsent(uid) && collecting()
+          && data().keys().hasOnly(['schema', 'age_band', 'sex', 'mssq_child', 'mssq_adult', 'migraine'])
+          && data().schema == 1
+          && optEnum(data(), 'age_band', ['19-29', '30s', '40s', '50s', '60s', '70+', 'na'])
+          && optEnum(data(), 'sex', ['f', 'm', 'na'])
+          && (!('mssq_child' in data()) || data().mssq_child == null
+              || (data().mssq_child is string && data().mssq_child.matches('^[0-3tn]{9}$')))
+          && (!('mssq_adult' in data()) || data().mssq_adult == null
+              || (data().mssq_adult is string && data().mssq_adult.matches('^[0-3tn]{9}$')))
+          && optEnum(data(), 'migraine', ['yes', 'no', 'na'])
+          // 나이대·성별·MSSQ 는 '나에 대한 정보' 동의, 편두통 여부는 건강 정보 동의가 있어야 한다.
+          && (participant(uid).consent_profile == true
+              || !(('age_band' in data()) || ('sex' in data()) || ('mssq_child' in data()) || ('mssq_adult' in data())))
+          && (participant(uid).consent_health == true || !('migraine' in data()));
+        allow delete: if signedIn(uid);
+        allow read, update: if false;
+      }
+
+      // ---------- 탑승 요약: participants/{uid}/rides/{YYYYMMDD-NN} ----------
+      match /rides/{rideId} {
+        allow create: if signedIn(uid) && hasConsent(uid)
+          && collecting()
+          && rideId.matches('^20[0-9]{2}W[0-5][0-9]-[0-5][0-9]$')
+          && rideOk(request.resource.data, rideId)
+          // 건강 관련 필드는 건강 정보 별도 동의가 있을 때만
+          && (participant(uid).consent_health == true
+              || !request.resource.data.keys().hasAny(['misc_max', 'misc_end', 'onset_min']));
+        allow delete: if signedIn(uid);
+        allow read, update: if false;
+      }
+    }
+
+    // ---------- 삭제 요청 기록: deletions/{uid} ----------
+    // 철회 때 앱이 자기 문서를 지우기 **전에** 남긴다(동의 문서가 있어야 만들 수 있음 — 스팸 방지).
+    // 회장 스크립트가 이 uid 아래 남은 문서를 한 번 더 지운 뒤 이 기록도 지운다(놓친 것 정리).
+    match /deletions/{uid} {
+      allow create: if signedIn(uid) && hasConsent(uid)
+        && data().keys().hasOnly(['schema', 'date', 'deleted'])
+        && data().schema == 1
+        && isDate(data().date) && recentDate(data().date)
+        && intIn(data().deleted, 0, 10000);
+      allow read, update, delete: if false;
+    }
+
+    // 그 밖의 모든 경로는 막는다.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
