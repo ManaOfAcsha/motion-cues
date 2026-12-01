@@ -9,85 +9,173 @@ import java.util.Locale
 /**
  * 연구 기록(사용자가 '연구 기록'을 켠 경우에만). 앱 내부 저장소의 CSV 한 개.
  * 위치·연락처·기기 식별자 등 개인정보는 기록하지 않는다. 세션 ID 는 무작위 값.
+ *
+ * v0.2.0: 열 이름(헤더) 기준으로 읽고 쓴다. 예전 버전(v0.1.0) 파일도 열 이름으로 옮겨 담으므로
+ * 열이 늘어나도 값이 엉뚱한 열로 들어가지 않는다. 쓰기는 임시 파일 → 이름 바꾸기(실패 시 직접 덮어쓰기).
+ * 안드로이드 Context 없이 File 만으로도 쓸 수 있어 JVM 단위 테스트가 가능하다.
  */
-class SessionLog(context: Context) {
-    val file = File(context.applicationContext.filesDir, FILE_NAME)
+class SessionLog(val file: File) {
+    constructor(context: Context) : this(File(context.applicationContext.filesDir, FILE_NAME))
 
     data class Session(
         val id: String,
         val startMs: Long,
         val endMs: Long,
-        val condition: String,      // cues_on | cues_off
+        /** cues_on | cues_off | cues_failed(점을 보이려 했지만 오버레이를 못 띄움) */
+        val condition: String,
+        /** random_block | manual */
+        val assignment: String,
+        val scheduleIndex: Int,
+        val overlayOk: Boolean,
+        val preset: String,
         val dotSizeDp: Int,
         val dotCount: Int,
         val opacityPct: Int,
         val sensitivityPct: Int,
         val autoHide: Boolean,
+        val cutoffHz: Float,
+        val settingsChanged: Boolean,
         val sensorSource: String,   // linear+gravity | accel_fallback
+        val gyroGuard: Boolean,
         val samples: Long,
         val meanAcc: Float,
         val p95Acc: Float,
         val maxAcc: Float,
         val movingFraction: Float,
+        val visibleFraction: Float,
+        val screenOffSec: Long,
+        /** user | interrupted(앱이 강제 종료됨) | overlay_lost(도중에 권한이 꺼짐) | running(중간 저장) */
+        val endReason: String,
         val appVersion: String,
-    )
-
-    @Synchronized
-    fun append(s: Session) {
-        val lines = readLines().ifEmpty { listOf(HEADER) }.toMutableList()
-        val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
-        lines += listOf(
-            s.id, fmt.format(Date(s.startMs)), fmt.format(Date(s.endMs)),
-            ((s.endMs - s.startMs) / 1000).toString(), s.condition,
-            s.dotSizeDp.toString(), s.dotCount.toString(), s.opacityPct.toString(), s.sensitivityPct.toString(),
-            if (s.autoHide) "1" else "0", s.sensorSource, s.samples.toString(),
-            "%.3f".format(Locale.US, s.meanAcc), "%.3f".format(Locale.US, s.p95Acc),
-            "%.3f".format(Locale.US, s.maxAcc), "%.3f".format(Locale.US, s.movingFraction),
-            "", "", "", "", s.appVersion,
-        ).joinToString(",")
-        write(lines)
+    ) {
+        fun toRow(): Map<String, String> {
+            val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+            fun f3(v: Float) = "%.3f".format(Locale.US, v)
+            return mapOf(
+                "session_id" to id,
+                "start_local" to fmt.format(Date(startMs)),
+                "end_local" to fmt.format(Date(endMs)),
+                "duration_s" to ((endMs - startMs) / 1000).toString(),
+                "condition" to condition,
+                "assignment" to assignment,
+                "schedule_index" to if (scheduleIndex > 0) scheduleIndex.toString() else "",
+                "overlay_ok" to if (overlayOk) "1" else "0",
+                "preset" to preset,
+                "dot_size_dp" to dotSizeDp.toString(),
+                "dot_count" to dotCount.toString(),
+                "opacity_pct" to opacityPct.toString(),
+                "sensitivity_pct" to sensitivityPct.toString(),
+                "auto_hide" to if (autoHide) "1" else "0",
+                "cutoff_hz" to "%.1f".format(Locale.US, cutoffHz),
+                "settings_changed" to if (settingsChanged) "1" else "0",
+                "sensor_source" to sensorSource,
+                "gyro_guard" to if (gyroGuard) "1" else "0",
+                "samples" to samples.toString(),
+                "mean_horiz_acc_ms2" to f3(meanAcc),
+                "p95_horiz_acc_ms2" to f3(p95Acc),
+                "max_horiz_acc_ms2" to f3(maxAcc),
+                "moving_fraction" to f3(movingFraction),
+                "visible_fraction" to f3(visibleFraction),
+                "screen_off_s" to screenOffSec.toString(),
+                "end_reason" to endReason,
+                "app_version" to appVersion,
+                "schema" to SCHEMA.toString(),
+            )
+        }
     }
 
-    /** 탑승 후 설문 결과를 해당 세션 줄에 채운다. */
-    @Synchronized
-    fun fillSurvey(id: String, rideType: String, screenUse: String, miscMax: Int, miscEnd: Int): Boolean {
-        val lines = readLines().toMutableList()
-        val idx = lines.indexOfFirst { it.startsWith("$id,") }
-        if (idx < 0) return false
-        val cols = lines[idx].split(",").toMutableList()
-        while (cols.size < COLS.size) cols += ""
-        cols[COLS.indexOf("ride_type")] = rideType
-        cols[COLS.indexOf("screen_use")] = screenUse
-        cols[COLS.indexOf("misc_max")] = miscMax.toString()
-        cols[COLS.indexOf("misc_end")] = miscEnd.toString()
-        lines[idx] = cols.joinToString(",")
-        write(lines)
-        return true
+    fun append(s: Session) = appendRow(s.toRow())
+
+    fun appendRow(row: Map<String, String>) = synchronized(LOCK) {
+        val rows = readRows().toMutableList()
+        val id = row["session_id"]
+        if (id != null && rows.any { it["session_id"] == id }) return@synchronized
+        rows += row
+        write(rows)
     }
 
-    fun count(): Int = (readLines().size - 1).coerceAtLeast(0)
+    /** 탑승 후 설문 결과를 해당 세션 줄에 채운다. 못 찾으면 false. */
+    fun fillSurvey(
+        id: String, rideType: String, screenUse: String, miscMax: Int, miscEnd: Int, surveyMs: Long,
+    ): Boolean = synchronized(LOCK) {
+        val rows = readRows().map { it.toMutableMap() }
+        val r = rows.firstOrNull { it["session_id"] == id } ?: return@synchronized false
+        r["ride_type"] = rideType
+        r["screen_use"] = screenUse
+        r["misc_max"] = miscMax.toString()
+        r["misc_end"] = miscEnd.toString()
+        r["survey_local"] = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).format(Date(surveyMs))
+        write(rows)
+    }
 
-    @Synchronized
-    fun clear() { file.delete() }
+    fun startOf(id: String): String? = synchronized(LOCK) {
+        readRows().firstOrNull { it["session_id"] == id }?.get("start_local")
+    }
 
-    private fun readLines(): List<String> =
-        if (file.exists()) file.readLines().filter { it.isNotBlank() } else emptyList()
+    fun count(): Int = synchronized(LOCK) { readRows().size }
 
-    private fun write(lines: List<String>) {
-        val tmp = File(file.parentFile, "$FILE_NAME.tmp")
-        tmp.writeText(lines.joinToString("\n", postfix = "\n"))
-        tmp.renameTo(file)
+    fun clear() = synchronized(LOCK) {
+        file.delete()
+        tmpFile().delete()
+    }
+
+    /** 열 이름으로 읽은 행들. 예전 헤더 파일도 열 이름으로 옮겨 담는다. */
+    fun readRows(): List<Map<String, String>> {
+        if (!file.exists()) return emptyList()
+        val lines = file.readLines().filter { it.isNotBlank() }
+        if (lines.isEmpty()) return emptyList()
+        val header = lines.first().split(",")
+        return lines.drop(1).map { line ->
+            val cells = line.split(",")
+            header.indices.associate { i -> header[i] to cells.getOrElse(i) { "" } }
+        }
+    }
+
+    private fun tmpFile() = File(file.parentFile, file.name + ".tmp")
+
+    private fun write(rows: List<Map<String, String>>): Boolean {
+        val text = buildString {
+            append(HEADER).append('\n')
+            rows.forEach { append(toLine(it)).append('\n') }
+        }
+        val tmp = tmpFile()
+        return try {
+            tmp.writeText(text)
+            if (!tmp.renameTo(file)) {
+                file.writeText(text)
+                tmp.delete()
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
 
     companion object {
         const val FILE_NAME = "ridedots_sessions.csv"
+        const val SCHEMA = 2
+        private val LOCK = Any()
+
         val COLS = listOf(
-            "session_id", "start_local", "end_local", "duration_s", "condition",
-            "dot_size_dp", "dot_count", "opacity_pct", "sensitivity_pct", "auto_hide",
-            "sensor_source", "samples", "mean_horiz_acc_ms2", "p95_horiz_acc_ms2",
-            "max_horiz_acc_ms2", "moving_fraction",
-            "ride_type", "screen_use", "misc_max", "misc_end", "app_version",
+            "session_id", "start_local", "end_local", "duration_s",
+            "condition", "assignment", "schedule_index", "overlay_ok",
+            "preset", "dot_size_dp", "dot_count", "opacity_pct", "sensitivity_pct", "auto_hide", "cutoff_hz",
+            "settings_changed", "sensor_source", "gyro_guard", "samples",
+            "mean_horiz_acc_ms2", "p95_horiz_acc_ms2", "max_horiz_acc_ms2",
+            "moving_fraction", "visible_fraction", "screen_off_s", "end_reason",
+            "ride_type", "screen_use", "misc_max", "misc_end", "survey_local",
+            "app_version", "schema",
         )
         val HEADER = COLS.joinToString(",")
+
+        /** 값 안의 쉼표·줄바꿈·따옴표를 없애 CSV 를 깨지 않게 한다(우리 값에는 원래 들어가지 않음). */
+        fun clean(v: String?): String = v.orEmpty().replace(Regex("[,\"\\r\\n]"), " ").trim()
+
+        fun toLine(row: Map<String, String>): String = COLS.joinToString(",") { clean(row[it]) }
+
+        fun fromLine(line: String): Map<String, String> {
+            val cells = line.split(",")
+            return COLS.indices.associate { i -> COLS[i] to cells.getOrElse(i) { "" } }
+        }
     }
 }

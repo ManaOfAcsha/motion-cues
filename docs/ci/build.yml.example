@@ -1,13 +1,18 @@
+# 예시 — 사용하려면 .github/workflows/build.yml 로 복사.
+# 여기서 만드는 APK 는 '디버그용'(배포용 아님)이다. 배포 APK 는 저장소 밖 서명 키로 따로 만든다.
 name: build
 on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: gradle/actions/wrapper-validation@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,5 +22,5 @@ jobs:
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: ridedots-debug-apk
+          name: ridedots-DEBUG-not-for-distribution
           path: app/build/outputs/apk/debug/*.apk

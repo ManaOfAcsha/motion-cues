@@ -1,6 +1,7 @@
 package io.github.manaofacsha.ridedots.ui
 
 import android.app.Activity
+import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.RadioGroup
@@ -13,30 +14,40 @@ import io.github.manaofacsha.ridedots.research.SessionLog
 
 /**
  * 탑승 후 설문. 멀미 정도는 MISC(MIsery SCale, Bos 등 2005)의 0~10 단계를 쉬운 말로 옮겨 쓴다.
+ * v0.2.0: 슬라이더를 건드리지 않으면 저장되지 않는다(예전에는 0 으로 저장돼 '괜찮음'과 '안 답함'이 섞였다).
+ * 설문할 탑승이 여러 건이면 오래된 것부터 하나씩 묻는다.
  */
 class SurveyActivity : Activity() {
     private val misc = arrayOf(
         "0 · 아무렇지 않음",
         "1 · 약간 불편하지만 특별한 증상 없음",
-        "2 · 어지러움·더위·두통·속 울렁임 등이 아주 희미함",
+        "2 · 어지러움·더위·두통·배(위) 불편감·식은땀 중 아주 희미한 것",
         "3 · 위 증상이 조금 있음",
         "4 · 위 증상이 중간 정도",
         "5 · 위 증상이 심함 (메스꺼움은 아직 없음)",
         "6 · 약간 메스꺼움",
         "7 · 꽤 메스꺼움",
         "8 · 아주 메스꺼움",
-        "9 · 헛구역질",
+        "9 · (거의) 헛구역질",
         "10 · 구토",
     )
+    private val touched = mutableSetOf<Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_survey)
         val prefs = Prefs(this)
-        val id = prefs.pendingSurveyId
+        val log = SessionLog(this)
+        val id = prefs.pendingSurveyIds.firstOrNull()
         if (id == null) {
             Toast.makeText(this, "설문할 탑승 기록이 없습니다.", Toast.LENGTH_SHORT).show()
             finish(); return
+        }
+        val start = log.startOf(id)
+        val remaining = prefs.pendingSurveyIds.size
+        findViewById<TextView>(R.id.txtWhich).text = buildString {
+            append("탑승 시작: ").append(start?.replace('T', ' ')?.dropLast(5) ?: "알 수 없음")
+            if (remaining > 1) append("  ·  남은 설문 ").append(remaining).append("건")
         }
         bind(R.id.seekMax, R.id.labelMax, "탑승 중 가장 심했을 때")
         bind(R.id.seekEnd, R.id.labelEnd, "지금")
@@ -58,17 +69,28 @@ class SurveyActivity : Activity() {
                 R.id.screenLittle -> "little"
                 else -> ""
             }
+            if (R.id.seekMax !in touched || R.id.seekEnd !in touched || ride.isEmpty() || screen.isEmpty()) {
+                Toast.makeText(this, "멀미 정도 두 개(0도 괜찮아요)와 탈것·화면 사용을 모두 골라 주세요.", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
             val max = findViewById<SeekBar>(R.id.seekMax).progress
             val end = findViewById<SeekBar>(R.id.seekEnd).progress
-            SessionLog(this).fillSurvey(id, ride, screen, max, end)
-            prefs.pendingSurveyId = null
-            Toast.makeText(this, "저장했습니다. 고맙습니다!", Toast.LENGTH_SHORT).show()
-            finish()
+            val ok = log.fillSurvey(id, ride, screen, max, end, System.currentTimeMillis())
+            prefs.removePendingSurvey(id)
+            Toast.makeText(
+                this, if (ok) "저장했습니다. 고맙습니다!" else "해당 탑승 기록을 찾지 못해 저장하지 못했어요.",
+                Toast.LENGTH_SHORT,
+            ).show()
+            next(prefs)
         }
         findViewById<Button>(R.id.btnSkip).setOnClickListener {
-            prefs.pendingSurveyId = null
-            finish()
+            prefs.removePendingSurvey(id)
+            next(prefs)
         }
+    }
+
+    private fun next(prefs: Prefs) {
+        if (prefs.pendingSurveyIds.isNotEmpty()) recreate() else finish()
     }
 
     private fun bind(seekId: Int, labelId: Int, prefix: String) {
@@ -76,10 +98,17 @@ class SurveyActivity : Activity() {
         val label = findViewById<TextView>(labelId)
         seek.max = 10
         seek.progress = 0
-        label.text = "$prefix: ${misc[0]}"
+        label.text = "$prefix: 아직 안 고름 (막대를 움직여 주세요)"
+        if (Build.VERSION.SDK_INT >= 30) seek.stateDescription = "아직 안 고름"
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) { label.text = "$prefix: ${misc[p]}" }
-            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
+                if (fromUser) touched += seekId
+                if (seekId in touched) {
+                    label.text = "$prefix: ${misc[p]}"
+                    if (Build.VERSION.SDK_INT >= 30) s.stateDescription = misc[p]
+                }
+            }
+            override fun onStartTrackingTouch(s: SeekBar) { touched += seekId; onProgressChanged(s, s.progress, false) }
             override fun onStopTrackingTouch(s: SeekBar) {}
         })
     }

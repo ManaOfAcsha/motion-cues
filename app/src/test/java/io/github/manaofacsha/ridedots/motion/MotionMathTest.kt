@@ -79,14 +79,40 @@ class MotionMathTest {
     }
 
     @Test fun landscapeRotationRemapsAxes() {
-        // ROTATION_90(왼쪽으로 눕힘), 평평: 화면 오른쪽 = 기기 +y, 화면 위 = 기기 -x
-        val right = Orientation.toRide(Vec3(0f, 1f, 0f), Vec3(0f, 0f, g), 1)!!
+        // ROTATION_90(반시계로 눕힘, 윗변이 왼쪽), 평평: 화면 오른쪽 = 기기 -y, 화면 위 = 기기 +x
+        // (v0.1.0 은 이 매핑이 반대여서 가로 화면에서 점이 거꾸로 움직였다)
+        val right = Orientation.toRide(Vec3(0f, -1f, 0f), Vec3(0f, 0f, g), 1)!!
         assertEquals(1f, right.lateral, eps)
-        val fwd = Orientation.toRide(Vec3(-1f, 0f, 0f), Vec3(0f, 0f, g), 1)!!
+        val fwd = Orientation.toRide(Vec3(1f, 0f, 0f), Vec3(0f, 0f, g), 1)!!
         assertEquals(1f, fwd.longitudinal, eps)
-        // ROTATION_270
-        val r270 = Orientation.toRide(Vec3(1f, 0f, 0f), Vec3(0f, 0f, g), 3)!!
+        assertEquals(0f, fwd.lateral, eps)
+        // ROTATION_270(시계 방향으로 눕힘): 화면 오른쪽 = 기기 +y, 화면 위 = 기기 -x
+        val r270 = Orientation.toRide(Vec3(-1f, 0f, 0f), Vec3(0f, 0f, g), 3)!!
         assertEquals(1f, r270.longitudinal, eps)
+        val l270 = Orientation.toRide(Vec3(0f, 1f, 0f), Vec3(0f, 0f, g), 3)!!
+        assertEquals(1f, l270.lateral, eps)
+    }
+
+    @Test fun uprightLandscapeForwardIsBackOfPhone() {
+        // ROTATION_90 으로 세워 듦: 기기 +x 가 위(중력 반대), 앞 = 폰 뒷면(-z), 오른쪽 = 기기 -y
+        val r = Orientation.toRide(Vec3(0f, 0f, -2f), Vec3(g, 0f, 0f), 1)!!
+        assertEquals(2f, r.longitudinal, eps)
+        assertEquals(0f, r.lateral, eps)
+        val lat = Orientation.toRide(Vec3(0f, -1f, 0f), Vec3(g, 0f, 0f), 1)!!
+        assertEquals(1f, lat.lateral, eps)
+        // ROTATION_270 으로 세워 듦: 기기 -x 가 위
+        val r270 = Orientation.toRide(Vec3(0f, 0f, -2f), Vec3(-g, 0f, 0f), 3)!!
+        assertEquals(2f, r270.longitudinal, eps)
+    }
+
+    @Test fun forwardDoesNotFlipWhenRollingThroughSideways() {
+        // 세로 고정 폰을 옆으로 세운 채 화면 안에서 굴림(-60°..60°): 앞(폰 뒷면) 부호가 바뀌면 안 된다.
+        for (deg in -60..60 step 5) {
+            val ph = Math.toRadians(deg.toDouble())
+            val up = Vec3(cos(ph).toFloat(), sin(ph).toFloat(), 0f)
+            val r = Orientation.toRide(Vec3(0f, 0f, -2f), up * g, 0)!!
+            assertEquals("roll=$deg", 2f, r.longitudinal, 1e-2f)
+        }
     }
 
     @Test fun degeneratePoseStillWorks() {
@@ -119,8 +145,8 @@ class MotionMathTest {
             off = p.process(Vec3(0f, 1.5f, 0f), Vec3(0f, 0f, g), 0, t)
             t += 20_000_000L
         }
-        // 1.5/3 = 0.5 에서 느린 바이어스 제거(약 16초 시정수)로 2초 뒤 10% 남짓 줄어든다
-        assertTrue("off.y=${off.y}", off.y in 0.4f..0.5f)
+        // 1.5/3 = 0.5. 큰 가속은 영점 학습에서 빠지므로(v0.2.0) 줄어들지 않는다.
+        assertTrue("off.y=${off.y}", off.y in 0.47f..0.5f)
         assertEquals(0f, off.x, eps)
     }
 
@@ -162,5 +188,71 @@ class MotionMathTest {
         assertTrue(h.update(0.5f, 1000))
         assertTrue(h.update(0.1f, 4000))
         assertFalse(h.update(0.1f, 5001))
+    }
+
+    @Test fun longCurveDoesNotLeaveReverseCue() {
+        // v0.1.0 결함: 2 m/s² 커브 20초 뒤 직선으로 돌아오면 점이 반대쪽으로 약 48% 쏠렸다.
+        val p = MotionProcessor()
+        var t = 1L
+        var off = DotOffset(0f, 0f)
+        repeat(1000) { off = p.process(Vec3(2f, 0f, 0f), Vec3(0f, 0f, g), 0, t); t += 20_000_000L }
+        assertEquals("커브 중에는 계속 보여야 함", -2f / 3f, off.x, 0.02f)
+        repeat(100) { off = p.process(Vec3.ZERO, Vec3(0f, 0f, g), 0, t); t += 20_000_000L }
+        assertEquals("직선 복귀 후 반대 쏠림 없음", 0f, off.x, 0.05f)
+    }
+
+    @Test fun biasEstimateIsCapped() {
+        val p = MotionProcessor(biasGate = 10f, biasMax = 0.5f)
+        var t = 1L
+        var off = DotOffset(0f, 0f)
+        repeat(30000) { off = p.process(Vec3(1.5f, 0f, 0f), Vec3(0f, 0f, g), 0, t); t += 20_000_000L }
+        // 영점은 0.5 까지만 빼므로 1.0 m/s² 가 남는다 → -1/3
+        assertEquals(-1f / 3f, off.x, 0.02f)
+    }
+
+    @Test fun handMotionGuardSuppressesThenRecovers() {
+        val gd = HandMotionGuard(gyroThreshold = 1.2f, holdMs = 500, rampMs = 300)
+        assertEquals(1f, gd.update(0), eps)
+        gd.onGyro(0.4f, 10) // 차량 회전 수준: 무시
+        assertEquals(1f, gd.update(20), eps)
+        gd.onGyro(2.5f, 100) // 손으로 폰을 돌림
+        gd.update(100)
+        assertTrue(gd.update(250) < 0.6f)
+        assertEquals(0f, gd.update(450), eps)
+        assertEquals(0f, gd.update(600), eps) // 아직 hold 안
+        gd.update(700)
+        assertEquals(1f, gd.update(1000), eps) // hold(600) + ramp(300) 이후 회복
+    }
+
+    @Test fun faderIsIndependentOfSampleRate() {
+        val a = Fader(0.25f); val b = Fader(0.25f)
+        repeat(25) { a.update(1f, 0.02f) }   // 50 Hz, 0.5초
+        repeat(100) { b.update(1f, 0.005f) } // 200 Hz, 0.5초
+        assertEquals(a.value, b.value, 0.02f)
+        assertTrue(a.value > 0.8f)
+    }
+
+    @Test fun autoHidePokeShowsRightAfterStart() {
+        val h = AutoHide(threshold = 0.3f, holdMs = 30_000)
+        h.poke(0)
+        assertTrue(h.update(0f, 10_000))
+        assertFalse(h.update(0f, 31_000))
+    }
+
+    @Test fun visibleFractionCounted() {
+        val s = SessionStats()
+        repeat(3) { s.add(1f, true) }
+        s.add(1f, false)
+        assertEquals(0.75f, s.visibleFraction, eps)
+    }
+
+    @Test fun conditionBlocksAreBalanced() {
+        repeat(50) { seed ->
+            val b = ConditionSchedule.newBlock(kotlin.random.Random(seed))
+            assertEquals(4, b.size)
+            assertEquals(2, b.count { it })
+            assertEquals(b, ConditionSchedule.decode(ConditionSchedule.encode(b)))
+        }
+        assertTrue(ConditionSchedule.decode(null).isEmpty())
     }
 }

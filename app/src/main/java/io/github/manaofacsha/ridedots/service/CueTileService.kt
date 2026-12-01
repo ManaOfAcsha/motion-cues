@@ -23,6 +23,11 @@ class CueTileService : TileService() {
     }
 
     override fun onClick() {
+        // 잠금화면에서는 잠금을 푼 뒤에만 동작(남이 켜고 끄거나 연구 기록이 오염되지 않게).
+        if (isLocked) unlockAndRun { handleClick() } else handleClick()
+    }
+
+    private fun handleClick() {
         if (CueService.running) {
             CueService.stop(this)
         } else if (!Settings.canDrawOverlays(this)) {

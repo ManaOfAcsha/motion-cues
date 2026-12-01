@@ -34,6 +34,8 @@ class LowPass(var cutoffHz: Float, private val initial: Vec3? = null) {
 
     fun reset() { state = initial }
 
+    fun set(v: Vec3) { state = v }
+
     val value: Vec3 get() = state ?: Vec3.ZERO
 
     fun update(input: Vec3, dtSec: Float): Vec3 {
@@ -62,9 +64,12 @@ object Orientation {
      * 기기 좌표계: x = 세로 화면 기준 오른쪽, y = 위쪽, z = 화면에서 사용자 쪽.
      */
     fun screenAxes(rotation: Int): Pair<Vec3, Vec3> = when (rotation and 3) {
-        1 -> Pair(Vec3.Y, -Vec3.X)    // 왼쪽으로 눕힘(가로)
+        // v0.2.0 수정: v0.1.0 은 1 과 3 이 뒤바뀌어 가로 화면에서 점이 반대로 움직였다.
+        // ROTATION_90 = 기기를 반시계로 눕힘(윗변이 왼쪽): 화면 오른쪽 = 기기 -y, 화면 위 = 기기 +x.
+        // (안드로이드 AccelerometerPlay 예제의 x = -v[1], y = v[0] 과 같은 매핑)
+        1 -> Pair(-Vec3.Y, Vec3.X)
         2 -> Pair(-Vec3.X, -Vec3.Y)   // 거꾸로
-        3 -> Pair(-Vec3.Y, Vec3.X)    // 오른쪽으로 눕힘(가로)
+        3 -> Pair(Vec3.Y, -Vec3.X)    // 시계 방향으로 눕힘(윗변이 오른쪽)
         else -> Pair(Vec3.X, Vec3.Y)  // 세로
     }
 
@@ -86,7 +91,7 @@ object Orientation {
         if (up == Vec3.ZERO) return null
         val (sRight, sUp) = screenAxes(rotation)
         var right = horizontal(sRight, up)
-        val forward: Vec3
+        var forward: Vec3
         if (right.norm() >= 0.3f) {
             right = right.normalized()
             forward = (up cross right).normalized()
@@ -97,6 +102,13 @@ object Orientation {
             forward = (if (back.norm() >= 0.3f) back else horizontal(sUp, up)).normalized()
             if (forward == Vec3.ZERO) return null
             right = (forward cross up).normalized()
+        }
+        // 자세가 특이 구간 경계를 넘나들 때 앞/오른쪽이 180° 뒤집히지 않도록
+        // "화면 뒷면 + 화면 위쪽" 의 수평 성분을 기준 방향으로 삼아 부호를 맞춘다.
+        val ref = horizontal(-Vec3.Z + sUp, up)
+        if (ref.norm() >= 0.2f && (forward dot ref) < 0f) {
+            forward = -forward
+            right = -right
         }
         val h = horizontal(linear, up)
         return RideAccel(lateral = h dot right, longitudinal = h dot forward)
@@ -114,8 +126,15 @@ data class DotOffset(val x: Float, val y: Float)
  *  4) 관성처럼 반대 방향으로 이동: 가속하면 점은 뒤(아래)로, 왼쪽으로 돌면 점은 오른쪽으로.
  */
 class MotionProcessor(
-    var cutoffHz: Float = 1.5f,
+    var cutoffHz: Float = Defaults.CUTOFF_HZ,
     var biasCutoffHz: Float = 0.01f,
+    /**
+     * 영점 오차는 '조용할 때'만 학습한다(v0.2.0). 이 값(m/s²)보다 큰 가속은 실제 차량 움직임으로 보고
+     * 영점 추정에 넣지 않는다 — 긴 커브·긴 제동 뒤에 점이 반대로 쏠리는 현상(v0.1.0 결함) 방지.
+     */
+    var biasGate: Float = 0.4f,
+    /** 영점 추정의 최대 크기(m/s²). 실제 센서 영점 오차는 보통 이보다 작다 [추정]. */
+    var biasMax: Float = 0.5f,
     /** 이 가속도(m/s²)에서 오프셋이 최대(1.0)가 된다. 민감도 1.0 기준. */
     var fullScaleAccel: Float = 3.0f,
     var sensitivity: Float = 1.0f,
@@ -139,8 +158,9 @@ class MotionProcessor(
         val raw = Vec3(ride.lateral, ride.longitudinal, 0f)
         smooth.cutoffHz = cutoffHz
         bias.cutoffHz = biasCutoffHz
-        val b = bias.update(raw, dt)
-        val f = smooth.update(raw - b, dt)
+        val b = if ((raw - bias.value).norm() < biasGate) bias.update(raw, dt) else bias.value
+        if (b.norm() > biasMax) bias.set(b.normalized() * biasMax)
+        val f = smooth.update(raw - bias.value, dt)
         lastRide = RideAccel(f.x, f.y)
         return toOffset(lastRide)
     }
@@ -156,16 +176,18 @@ class MotionProcessor(
 }
 
 /** 기기 안에 남길 세션 요약 통계(원시 센서값은 저장하지 않는다). */
-class SessionStats(private val movingThreshold: Float = 0.4f) {
+class SessionStats(private val movingThreshold: Float = Defaults.MOVING_THRESHOLD) {
     private val bins = IntArray(101) // 0.1 m/s² 간격, 마지막 칸 = 10 이상
     var samples = 0L; private set
     private var sum = 0.0
     var max = 0f; private set
     private var moving = 0L
+    private var visible = 0L
 
-    fun add(horizontalAccel: Float) {
+    fun add(horizontalAccel: Float, cuesVisible: Boolean = false) {
         val a = if (horizontalAccel.isNaN()) 0f else horizontalAccel
         samples++
+        if (cuesVisible) visible++
         sum += a
         if (a > max) max = a
         if (a >= movingThreshold) moving++
@@ -174,6 +196,8 @@ class SessionStats(private val movingThreshold: Float = 0.4f) {
 
     val mean: Float get() = if (samples == 0L) 0f else (sum / samples).toFloat()
     val movingFraction: Float get() = if (samples == 0L) 0f else moving.toFloat() / samples
+    /** 점이 실제로 화면에 보였던 샘플 비율(자동 숨김·손 움직임 억제 반영). */
+    val visibleFraction: Float get() = if (samples == 0L) 0f else visible.toFloat() / samples
 
     fun percentile(p: Float): Float {
         if (samples == 0L) return 0f
@@ -187,11 +211,80 @@ class SessionStats(private val movingThreshold: Float = 0.4f) {
     }
 }
 
-/** '움직일 때만 보이기' 판단: 임계값을 넘으면 보이고, holdMs 동안 조용하면 숨긴다. */
-class AutoHide(var threshold: Float = 0.35f, var holdMs: Long = 4000) {
+/**
+ * '움직일 때만 보이기' 판단: 임계값을 넘으면 보이고, holdMs 동안 조용하면 숨긴다.
+ * v0.2.0: 4초 → 30초. 4초면 신호대기·정속 주행마다 점이 꺼졌다 켜지고, 다시 나타날 때 이미 출발이 시작된 뒤라
+ * 가장 중요한 첫 순간을 놓친다. 애플 '자동' 모드 불만(덜컹거림에 꺼짐)도 참고 [추정: 30초].
+ */
+class AutoHide(var threshold: Float = Defaults.MOVING_THRESHOLD, var holdMs: Long = Defaults.AUTOHIDE_HOLD_MS) {
     private var lastActiveMs = Long.MIN_VALUE / 2
+    /** 켠 직후처럼 '지금 움직였다'고 간주해 holdMs 동안 보이게 한다(켜졌는지 바로 확인할 수 있게). */
+    fun poke(nowMs: Long) { lastActiveMs = nowMs }
     fun update(magnitude: Float, nowMs: Long): Boolean {
         if (magnitude >= threshold) lastActiveMs = nowMs
         return nowMs - lastActiveMs <= holdMs
     }
+}
+
+/** 여러 곳에서 같이 쓰는 기본 상수. 근거는 docs/RESEARCH.md '기본값 검증' 표. */
+object Defaults {
+    /** 저역 필터 차단 주파수. 2 Hz ≈ 지연 80 ms (F-Droid Vehicle Motion Cues 의 τ 0.08 s 와 같은 수준). */
+    const val CUTOFF_HZ = 2.0f
+    /** '움직임'으로 볼 수평 가속(m/s²). 통계와 자동 숨김이 같은 값을 쓴다 [추정]. */
+    const val MOVING_THRESHOLD = 0.3f
+    const val AUTOHIDE_HOLD_MS = 30_000L
+    /** 손으로 폰을 돌리는 것으로 볼 회전 속도(rad/s). 차량 회전은 대개 0.5 rad/s 미만 [추정]. */
+    const val HAND_GYRO_RAD_S = 1.2f
+}
+
+/**
+ * 손 움직임 억제: 자이로가 빠른 회전(폰을 들거나 돌림)을 보이면 점 이동을 잠시 0 쪽으로 줄인다.
+ * 손으로 폰을 움직일 때 생기는 1~5 m/s² 가속이 '차가 움직인 것처럼' 점을 크게 흔드는 것을 막는다.
+ * gain 은 시간 기준으로 부드럽게 바뀐다(갑자기 튀지 않게).
+ */
+class HandMotionGuard(
+    var gyroThreshold: Float = Defaults.HAND_GYRO_RAD_S,
+    var holdMs: Long = 500,
+    /** gain 이 0↔1 로 바뀌는 데 걸리는 시간(ms). */
+    var rampMs: Long = 300,
+) {
+    private var lastFastMs = Long.MIN_VALUE / 2
+    private var lastMs = Long.MIN_VALUE
+    var gain = 1f; private set
+
+    fun onGyro(rateRadS: Float, nowMs: Long) {
+        if (rateRadS >= gyroThreshold) lastFastMs = nowMs
+    }
+
+    fun suppressedAt(nowMs: Long): Boolean = nowMs - lastFastMs <= holdMs
+
+    fun update(nowMs: Long): Float {
+        val target = if (suppressedAt(nowMs)) 0f else 1f
+        val dt = if (lastMs == Long.MIN_VALUE) 0L else (nowMs - lastMs).coerceIn(0L, 1000L)
+        lastMs = nowMs
+        val step = dt.toFloat() / rampMs
+        gain = if (target > gain) minOf(target, gain + step) else maxOf(target, gain - step)
+        return gain
+    }
+}
+
+/** 시간 기준 페이드(센서 주기와 무관하게 같은 속도로 나타나고 사라짐). */
+class Fader(var tauSec: Float = 0.25f) {
+    var value = 0f; private set
+    fun update(target: Float, dtSec: Float): Float {
+        if (dtSec <= 0f) return value
+        val k = 1f - kotlin.math.exp(-dtSec / tauSec)
+        value += (target - value) * k
+        if (kotlin.math.abs(value - target) < 0.01f) value = target
+        return value
+    }
+}
+
+/** 연구 기록: 탑승 조건을 무작위 블록(4회 중 켬 2·끔 2)으로 배정한다. 선택 편향·순서 효과 완화. */
+object ConditionSchedule {
+    /** true = 점 보이기. */
+    fun newBlock(random: kotlin.random.Random): List<Boolean> = listOf(true, true, false, false).shuffled(random)
+
+    fun encode(block: List<Boolean>) = block.joinToString("") { if (it) "1" else "0" }
+    fun decode(s: String?): List<Boolean> = s.orEmpty().filter { it == '0' || it == '1' }.map { it == '1' }
 }

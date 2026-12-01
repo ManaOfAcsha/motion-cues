@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.manaofacsha.ridedots"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -36,6 +36,10 @@ android {
                 keyPassword = signingProps.getProperty("keyPassword")
             }
         }
+    }
+
+    if (signingProps.isEmpty()) {
+        logger.warn("RideDots: 서명 설정($signingPropsFile)이 없어 release APK 가 서명되지 않습니다. 배포하지 마세요.")
     }
 
     buildTypes {

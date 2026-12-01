@@ -27,22 +27,23 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 - 큰 **시작 / 정지** 버튼 하나면 됩니다. 켠 뒤에는 유튜브·웹툰 등 어떤 앱을 써도 가장자리에 점이 보이고, **터치는 그대로 아래 앱으로 전달**됩니다.
 - 빠른 설정(화면 위에서 아래로 쓸기) → 연필(편집) → **멀미 점** 타일을 추가하면 앱을 열지 않고 켜고 끌 수 있습니다.
 - 알림의 **정지** 버튼으로도 끌 수 있습니다.
-- 설정: 점 크기 · 개수 · 진하기 · 민감도, **움직일 때만 보이기**(차가 멈춰 있으면 점을 숨김).
+- **상황별 설정(원터치)**: 기본(추천) · 영상·게임 보기 · 책·글 읽기 · 시내버스 · 고속도로 · 멀미가 심한 편 · 기차·배. 근거는 [docs/RESEARCH.md](docs/RESEARCH.md) 5B·5C.
+- **직접 설정**: 점 크기 · 개수 · 진하기 · 민감도, **움직일 때만 보이기**(30초 넘게 멈춰 있으면 점을 숨김). '기본값(추천)으로 되돌리기' 버튼.
 
 ## 원리 (간단히)
 
 1. 센서: `TYPE_LINEAR_ACCELERATION`(중력이 빠진 가속도) + `TYPE_GRAVITY`(어느 쪽이 위인지). 없는 기기는 가속도계 + 저역 필터로 대신합니다.
 2. **방향 보정**: 휴대폰을 세워 들든 눕혀 들든, 가로로 돌리든 "사용자가 바라보는 쪽 = 앞" 이 되도록 수평면 기준 (좌우, 앞뒤) 가속도로 바꿉니다. 위아래 덜컹거림은 버립니다.
-3. **필터**: 1.5 Hz 저역 통과(손떨림·노면 진동 제거) + 아주 느린(0.01 Hz) 영점 오차 제거.
+3. **필터**: 2 Hz 저역 통과(노면 진동 제거, 지연 약 80 ms) + 아주 느린(0.01 Hz) 영점 오차 제거(차가 조용할 때만 학습 — 긴 커브 뒤 반대 쏠림 방지). 자이로가 빠른 회전을 보이면(손으로 폰을 움직임) 잠시 점 이동을 줄입니다.
 4. **관성 이동**: 가속하면 점은 화면 아래로, 왼쪽으로 돌면 점은 오른쪽으로 — 차 안 물체가 쏠리는 방향과 같습니다.
-5. 오버레이 창은 `FLAG_NOT_TOUCHABLE` 이고, 안드로이드 12+ 의 터치 통과 규칙에 맞추기 위해 창 불투명도를 80% 이하로 제한합니다.
+5. 오버레이는 화면 전체가 아니라 **좌우 가장자리의 좁은 띠 창 2개**(`FLAG_NOT_TOUCHABLE`)라 화면 가운데의 버튼을 가리지 않습니다. 안드로이드 12+ 터치 통과 규칙에 맞춰 창 불투명도는 80% 이하입니다.
 
 핵심 계산은 [`MotionMath.kt`](app/src/main/java/io/github/manaofacsha/ridedots/motion/MotionMath.kt), 단위 테스트는 [`MotionMathTest.kt`](app/src/test/java/io/github/manaofacsha/ridedots/motion/MotionMathTest.kt) 에 있습니다.
 
 ## 연구 참여 방법
 
 1. 앱의 **연구 참여 → 연구 기록 켜기** (켤 때만 기록합니다).
-2. 탑승마다 **점 보이기 / 점 숨기기(비교용)** 를 번갈아 고르고, 내린 뒤 10초짜리 설문(멀미 정도 MISC 0~10, 탈것 종류)을 남깁니다.
+2. 앱이 탑승마다 **점 보이기 / 점 숨기기(비교용)** 를 무작위로 정해 줍니다(4번마다 2:2). 내린 뒤 10초짜리 설문(멀미 정도 MISC 0~10, 탈것 종류)을 남깁니다.
 3. **기록 내보내기 (CSV)** 로 공유 시트에서 원하는 곳에 보냅니다.
 4. 자세한 방법: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md)
 
@@ -59,10 +60,11 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 
 외부 라이브러리 없이(androidx 도 없음) Kotlin 표준 라이브러리와 안드로이드 프레임워크만 씁니다.
 
-## 검증 상태 (v0.1.0)
+## 검증 상태 (v0.2.0)
 
-- ✅ JVM 단위 테스트 17개(필터, 방향 보정 — 평평/세움/기울임/가로/특이 자세, 관성 방향, 영점 제거, 통계, 자동 숨김) 통과
-- ✅ 릴리스 APK 빌드·서명 검증, 권한 목록 확인(인터넷 없음)
+- ✅ 레드팀 점검(5개 관점) 결과와 조치: [docs/REDTEAM.md](docs/REDTEAM.md) — v0.1.0 의 **가로 화면 방향 반대** 결함 등 수정
+- ✅ JVM 단위 테스트 35개(방향 보정 — 세로/가로 90·270/세움/특이 자세 굴림, 긴 커브 뒤 쏠림 없음, 손 움직임 억제, 시간 기준 페이드, 프리셋, 무작위 블록 배정, CSV 열 이전) 통과
+- ✅ 릴리스 APK 빌드·서명 검증(v0.1.0 과 같은 인증서 — 덮어 설치 가능), 권한 목록 확인(인터넷 없음), Android lint 오류 0
 - ❌ **실제 휴대폰·차량에서의 동작 검증은 아직 못 했습니다.** 기기별 센서 품질, 제조사 배터리 최적화에 따른 서비스 종료, 빠른 설정 타일의 백그라운드 시작 제한(안드로이드 14~15) 등은 확인이 필요합니다. 이슈로 제보해 주세요.
 
 ## 관련 프로젝트·참고
@@ -85,10 +87,11 @@ Apache License 2.0 — [LICENSE](LICENSE)
 
 - **Install**: download the APK from [Releases](https://github.com/ManaOfAcsha/motion-cues/releases/latest), allow "install unknown apps", then grant **Display over other apps**. Android 8.0+.
 - **Use**: one big Start/Stop button, a Quick Settings tile, and a Stop action in the notification. Touches pass through the overlay.
-- **How**: linear-acceleration + gravity sensors → projection onto the horizontal plane relative to where the user is looking (works in any holding angle / screen rotation) → 1.5 Hz low-pass + slow bias removal → dots displaced opposite to acceleration.
-- **Research mode (opt-in)**: per-ride summary (duration, acceleration stats, settings) + post-ride survey (MISC 0–10, vehicle type), stored on-device only, exported as CSV via the share sheet. No location, no identifiers, **no INTERNET permission**. Self-experiment protocol (ON/OFF crossover): [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md).
+- **How**: linear-acceleration + gravity sensors → projection onto the horizontal plane relative to where the user is looking (works in any holding angle / screen rotation) → 2 Hz low-pass + gated slow bias removal + gyro-based hand-motion suppression → dots displaced opposite to acceleration, drawn in two narrow edge windows.
+- **Presets** (v0.2.0): default (recommended), video/games, reading, city bus, highway, highly susceptible, train/boat, plus custom. Rationale and evidence table: [docs/RESEARCH.md](docs/RESEARCH.md) §5B–5C. Red-team findings and fixes: [docs/REDTEAM.md](docs/REDTEAM.md).
+- **Research mode (opt-in)**: per-ride summary (duration, acceleration stats, settings, preset) + post-ride survey (MISC 0–10, vehicle type), stored on-device only, exported as CSV via the share sheet. ON/OFF condition is assigned by the app in balanced random blocks. No location, no identifiers, **no INTERNET permission**. Self-experiment protocol: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md).
 - **Evidence**: small-sample studies only; see [docs/RESEARCH.md](docs/RESEARCH.md) (Korean, with sources and evidence ratings).
-- **Disclaimer**: not a medical device; no guaranteed effect. Not tested on real devices yet (v0.1.0) — only JVM unit tests and build verification.
+- **Disclaimer**: not a medical device; no guaranteed effect. Not tested on real devices yet (v0.2.0) — only JVM unit tests, lint and build verification.
 - License: Apache-2.0.
 
 ## CI (예시)

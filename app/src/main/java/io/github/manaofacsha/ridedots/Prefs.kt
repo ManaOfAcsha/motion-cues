@@ -2,48 +2,117 @@ package io.github.manaofacsha.ridedots
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.manaofacsha.ridedots.motion.ConditionSchedule
+import io.github.manaofacsha.ridedots.settings.Preset
+import io.github.manaofacsha.ridedots.settings.Presets
 
-/** 설정 저장소. 값 범위가 작으므로 정수로 저장한다. */
+/** 설정 저장소. 값 범위가 작으므로 정수로 저장한다. 기본값은 '기본(추천)' 프리셋과 같다. */
 class Prefs(context: Context) {
     val sp: SharedPreferences =
         context.applicationContext.getSharedPreferences("ridedots", Context.MODE_PRIVATE)
 
-    /** 점 지름 dp (4..16) */
+    private val d = Presets.DEFAULT
+
+    /** 점 지름 dp */
     var dotSizeDp: Int
-        get() = sp.getInt(K_SIZE, 8)
+        get() = sp.getInt(K_SIZE, d.dotSizeDp).coerceIn(Presets.SIZE_RANGE)
         set(v) = sp.edit().putInt(K_SIZE, v).apply()
 
-    /** 한 줄에 놓이는 점 개수 (4..14) */
+    /** 한 줄에 놓이는 점 개수 */
     var dotCount: Int
-        get() = sp.getInt(K_COUNT, 8)
+        get() = sp.getInt(K_COUNT, d.dotCount).coerceIn(Presets.COUNT_RANGE)
         set(v) = sp.edit().putInt(K_COUNT, v).apply()
 
-    /** 진하기 % (20..80) — 안드로이드 12+ 에서 터치 통과를 위해 창 전체 불투명도는 80% 이하로 제한된다. */
+    /** 진하기 % — 안드로이드 12+ 에서 터치 통과를 위해 창 전체 불투명도는 80% 이하로 제한된다. */
     var opacityPct: Int
-        get() = sp.getInt(K_OPACITY, 60)
+        get() = sp.getInt(K_OPACITY, d.opacityPct).coerceIn(Presets.OPACITY_RANGE)
         set(v) = sp.edit().putInt(K_OPACITY, v).apply()
 
-    /** 민감도 % (50..200) */
+    /** 민감도 % */
     var sensitivityPct: Int
-        get() = sp.getInt(K_SENS, 100)
+        get() = sp.getInt(K_SENS, d.sensitivityPct).coerceIn(Presets.SENS_RANGE)
         set(v) = sp.edit().putInt(K_SENS, v).apply()
 
     var autoHide: Boolean
-        get() = sp.getBoolean(K_AUTOHIDE, true)
+        get() = sp.getBoolean(K_AUTOHIDE, d.autoHide)
         set(v) = sp.edit().putBoolean(K_AUTOHIDE, v).apply()
+
+    /** 저역 필터 차단 주파수 ×10 (프리셋이 정한다. 화면에는 '부드러움'으로 노출하지 않음) */
+    var cutoffDeciHz: Int
+        get() = sp.getInt(K_CUTOFF, d.cutoffDeciHz).coerceIn(Presets.CUTOFF_RANGE)
+        set(v) = sp.edit().putInt(K_CUTOFF, v).apply()
+
+    /** 마지막으로 고른 프리셋 id 또는 'custom'. 값이 직접 바뀌면 currentPresetId() 가 custom 을 돌려준다. */
+    fun currentPresetId(): String =
+        Presets.match(dotSizeDp, dotCount, opacityPct, sensitivityPct, autoHide, cutoffDeciHz)
+
+    fun applyPreset(p: Preset) {
+        sp.edit()
+            .putInt(K_SIZE, p.dotSizeDp).putInt(K_COUNT, p.dotCount)
+            .putInt(K_OPACITY, p.opacityPct).putInt(K_SENS, p.sensitivityPct)
+            .putBoolean(K_AUTOHIDE, p.autoHide).putInt(K_CUTOFF, p.cutoffDeciHz)
+            .apply()
+    }
 
     var researchEnabled: Boolean
         get() = sp.getBoolean(K_RESEARCH, false)
         set(v) = sp.edit().putBoolean(K_RESEARCH, v).apply()
 
-    /** 연구 기록 시 이번 탑승 조건: true = 점 보이기, false = 점 숨김(비교용) */
+    /**
+     * 연구 기록 조건 배정: true = 앱이 무작위 블록으로 정함(권장), false = 직접 고름.
+     */
+    var researchRandomize: Boolean
+        get() = sp.getBoolean(K_RANDOMIZE, true)
+        set(v) = sp.edit().putBoolean(K_RANDOMIZE, v).apply()
+
+    /** 직접 고름 모드의 조건: true = 점 보이기, false = 점 숨김(비교용) */
     var researchCuesOn: Boolean
         get() = sp.getBoolean(K_COND, true)
         set(v) = sp.edit().putBoolean(K_COND, v).apply()
 
-    var pendingSurveyId: String?
-        get() = sp.getString(K_PENDING, null)
-        set(v) = sp.edit().putString(K_PENDING, v).apply()
+    /** 무작위 블록에서 다음 탑승 조건 미리 보기(소비하지 않음). */
+    fun peekNextCondition(): Boolean {
+        val q = ConditionSchedule.decode(sp.getString(K_SCHEDULE, null))
+        return q.firstOrNull() ?: ensureSchedule().first()
+    }
+
+    private fun ensureSchedule(): List<Boolean> {
+        var q = ConditionSchedule.decode(sp.getString(K_SCHEDULE, null))
+        if (q.isEmpty()) {
+            q = ConditionSchedule.newBlock(kotlin.random.Random(System.nanoTime()))
+            sp.edit().putString(K_SCHEDULE, ConditionSchedule.encode(q)).apply()
+        }
+        return q
+    }
+
+    /** 무작위 블록에서 이번 탑승 조건을 꺼낸다. 반환: (조건, 일련번호) */
+    fun takeNextCondition(): Pair<Boolean, Int> {
+        val q = ensureSchedule()
+        val idx = sp.getInt(K_SCHEDULE_IDX, 0) + 1
+        sp.edit().putString(K_SCHEDULE, ConditionSchedule.encode(q.drop(1))).putInt(K_SCHEDULE_IDX, idx).apply()
+        return Pair(q.first(), idx)
+    }
+
+    /** 설문을 기다리는 탑승 id 목록(오래된 것 먼저). v0.1.0 은 1개만 저장해 연속 탑승 시 앞 설문이 사라졌다. */
+    var pendingSurveyIds: List<String>
+        get() {
+            val legacy = sp.getString(K_PENDING_LEGACY, null)
+            val list = sp.getString(K_PENDING, "").orEmpty().split(',').filter { it.isNotBlank() }
+            return if (legacy != null && legacy !in list) listOf(legacy) + list else list
+        }
+        set(v) = sp.edit().putString(K_PENDING, v.distinct().takeLast(20).joinToString(",")).remove(K_PENDING_LEGACY).apply()
+
+    fun addPendingSurvey(id: String) { pendingSurveyIds = pendingSurveyIds + id }
+    fun removePendingSurvey(id: String) { pendingSurveyIds = pendingSurveyIds - id }
+
+    /** 진행 중 탑승의 중간 저장(프로세스가 강제 종료돼도 다음 실행 때 복구). CSV 한 줄(헤더 순서). */
+    var openSessionRow: String?
+        get() = sp.getString(K_OPEN, null)
+        set(v) { sp.edit().apply { if (v == null) remove(K_OPEN) else putString(K_OPEN, v) }.commit() }
+
+    var notifRequested: Boolean
+        get() = sp.getBoolean(K_NOTIF_ASKED, false)
+        set(v) = sp.edit().putBoolean(K_NOTIF_ASKED, v).apply()
 
     companion object {
         const val K_SIZE = "dot_size"
@@ -51,8 +120,18 @@ class Prefs(context: Context) {
         const val K_OPACITY = "opacity"
         const val K_SENS = "sensitivity"
         const val K_AUTOHIDE = "auto_hide"
+        const val K_CUTOFF = "cutoff_dhz"
         const val K_RESEARCH = "research"
+        const val K_RANDOMIZE = "research_randomize"
         const val K_COND = "research_cues_on"
-        const val K_PENDING = "pending_survey"
+        const val K_SCHEDULE = "research_schedule"
+        const val K_SCHEDULE_IDX = "research_schedule_idx"
+        const val K_PENDING_LEGACY = "pending_survey"
+        const val K_PENDING = "pending_surveys"
+        const val K_OPEN = "open_session"
+        const val K_NOTIF_ASKED = "notif_asked"
+
+        /** 바뀌면 실행 중인 점 표시에 바로 반영해야 하는 키 */
+        val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF)
     }
 }

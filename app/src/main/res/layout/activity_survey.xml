@@ -21,12 +21,20 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="멀미 정도를 0(괜찮음)~10(구토)으로 골라 주세요."
+            android:text="멀미 정도를 0(괜찮음)~10(구토)으로 골라 주세요. 메스꺼움은 6부터입니다."
             android:textSize="15sp" />
 
-        <TextView android:id="@+id/labelMax" style="@style/Label" android:layout_marginTop="16dp" />
+        <TextView
+            android:id="@+id/txtWhich"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#555555"
+            android:textSize="14sp" />
+
+        <TextView android:id="@+id/labelMax" style="@style/Label" android:layout_marginTop="16dp" android:labelFor="@+id/seekMax" />
         <SeekBar android:id="@+id/seekMax" style="@style/Seek" />
-        <TextView android:id="@+id/labelEnd" style="@style/Label" />
+        <TextView android:id="@+id/labelEnd" style="@style/Label" android:labelFor="@+id/seekEnd" />
         <SeekBar android:id="@+id/seekEnd" style="@style/Seek" />
 
         <TextView style="@style/Section" android:text="무엇을 탔나요?" />

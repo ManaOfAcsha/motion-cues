@@ -30,6 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_card_warn"
+            android:contentDescription="권한 안내"
             android:focusable="true"
             android:orientation="vertical"
             android:padding="16dp">
@@ -85,25 +86,77 @@
             android:textSize="13sp" />
 
         <TextView
-            style="@style/Section"
-            android:text="보기 설정" />
+            android:id="@+id/txtNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card_warn"
+            android:padding="12dp"
+            android:textSize="14sp"
+            android:visibility="gone" />
 
-        <TextView android:id="@+id/labelSize" style="@style/Label" />
+        <TextView
+            style="@style/Section"
+            android:text="상황별 설정 (한 번 누르면 끝)" />
+
+        <RadioGroup
+            android:id="@+id/rgPreset"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:id="@+id/txtPresetDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#444444"
+            android:textSize="14sp" />
+
+        <TextView
+            style="@style/Section"
+            android:text="직접 설정 (세부 조절)" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="켜 둔 상태에서 바꾸면 바로 보입니다. 값을 바꾸면 '직접 설정'이 됩니다."
+            android:textColor="#555555"
+            android:textSize="13sp" />
+
+        <TextView android:id="@+id/labelSize" style="@style/Label" android:labelFor="@+id/seekSize" />
         <SeekBar android:id="@+id/seekSize" style="@style/Seek" />
-        <TextView android:id="@+id/labelCount" style="@style/Label" />
+        <TextView android:id="@+id/labelCount" style="@style/Label" android:labelFor="@+id/seekCount" />
         <SeekBar android:id="@+id/seekCount" style="@style/Seek" />
-        <TextView android:id="@+id/labelOpacity" style="@style/Label" />
+        <TextView android:id="@+id/labelOpacity" style="@style/Label" android:labelFor="@+id/seekOpacity" />
         <SeekBar android:id="@+id/seekOpacity" style="@style/Seek" />
-        <TextView android:id="@+id/labelSens" style="@style/Label" />
+        <TextView android:id="@+id/labelSens" style="@style/Label" android:labelFor="@+id/seekSens" />
         <SeekBar android:id="@+id/seekSens" style="@style/Seek" />
 
         <Switch
             android:id="@+id/swAutoHide"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:layout_marginTop="12dp"
-            android:text="움직일 때만 보이기 (멈춰 있으면 점을 숨김)"
+            android:text="움직일 때만 보이기 (30초 넘게 멈춰 있으면 점을 숨김)"
             android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btnReset"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="기본값(추천)으로 되돌리기" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="켜 두는 동안 센서를 계속 읽어서 배터리를 조금 더 씁니다. 화면이 꺼지면 센서도 멈춥니다."
+            android:textColor="#555555"
+            android:textSize="13sp" />
 
         <TextView
             style="@style/Section"
@@ -123,14 +176,24 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
+            <Switch
+                android:id="@+id/swRandomize"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:minHeight="48dp"
                 android:layout_marginTop="8dp"
-                android:text="이번 탑승 조건 (비교 실험: 탑승마다 번갈아 바꿔 주세요)"
+                android:text="점 보이기/숨기기를 앱이 무작위로 정하기 (권장)"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/txtCondition"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 android:textSize="14sp" />
 
             <RadioGroup
+                android:id="@+id/rgCondition"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -178,7 +241,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="연구용 실험 앱입니다. 멀미 예방·치료 효과를 보장하지 않으며 의료기기가 아닙니다. 운전 중에는 사용하지 마세요. 증상이 심하면 화면을 끄고 멀리 바깥을 보거나 쉬세요."
-            android:textColor="#888888"
-            android:textSize="12sp" />
+            android:textColor="#555555"
+            android:textSize="13sp" />
     </LinearLayout>
 </ScrollView>
