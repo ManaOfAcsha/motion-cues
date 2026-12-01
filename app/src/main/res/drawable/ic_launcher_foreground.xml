@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 아이콘: 가운데 휴대폰, 양옆에 차의 움직임을 따라 비껴 선 점들 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 휴대폰 -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M44,30h20a5,5 0 0,1 5,5v38a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-38a5,5 0 0,1 5,-5z" />
+    <path android:fillColor="#1F6FEB"
+        android:pathData="M45,36h18v34h-18z" />
+    <!-- 왼쪽 점 (아래로 비껴 감) -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M31,38m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M31,52m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M31,66m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+    <!-- 오른쪽 점 -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M77,38m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M77,52m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M77,66m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+    <!-- 화면 속 점(작게) -->
+    <path android:fillColor="#BFD6FF"
+        android:pathData="M48,46m-1.6,0a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M48,56m-1.6,0a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M60,46m-1.6,0a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0M60,56m-1.6,0a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0" />
+</vector>

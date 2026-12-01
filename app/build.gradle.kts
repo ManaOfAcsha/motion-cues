@@ -1,0 +1,71 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// 서명 정보는 저장소 밖 파일에서만 읽는다 (기본: ~/.config/motion-cues/keystore.properties).
+// 파일이 없으면 release 빌드는 서명되지 않은 APK 로 만들어진다.
+val signingPropsFile = file(
+    System.getenv("RIDEDOTS_SIGNING_PROPS")
+        ?: "${System.getProperty("user.home")}/.config/motion-cues/keystore.properties"
+)
+val signingProps = Properties().apply {
+    if (signingPropsFile.exists()) signingPropsFile.inputStream().use { load(it) }
+}
+
+android {
+    namespace = "io.github.manaofacsha.ridedots"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "io.github.manaofacsha.ridedots"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (signingProps.isNotEmpty()) {
+            create("release") {
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            if (signingProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+
+    buildFeatures { buildConfig = true }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}
