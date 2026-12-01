@@ -115,9 +115,13 @@ DONE=1
 git tag -a "$TAG" -m "RideDots $NAME"
 git push -q origin main "$TAG"
 
-# 7) 업로드 (latest 로 표시 → 고정 주소가 이 릴리스를 가리킴)
-gh release create "$TAG" -R "$REPO" --title "RideDots $NAME" --notes-file "$BODY" --latest \
-  "$OUT/$APK_NAME" "$OUT/latest.json"
+# 7) 업로드: 초안으로 먼저 올리고(고정 주소는 아직 옛 버전), 올라간 APK 지문을 확인한 뒤에 공개·latest 지정.
+#    중간에 실패하면 docs/RELEASE.md '중간에 실패했을 때' 참고(태그는 이미 푸시됨).
+gh release create "$TAG" -R "$REPO" --title "RideDots $NAME" --notes-file "$BODY" --draft \
+  "$OUT/$APK_NAME" "$OUT/latest.json" || die "초안 업로드 실패 — docs/RELEASE.md '중간에 실패했을 때'"
+DRAFT_SHA="$(gh release download "$TAG" -R "$REPO" -p "$APK_NAME" -O - | shasum -a 256 | awk '{print $1}')" || die "초안 APK 를 다시 받지 못했습니다"
+[[ "$DRAFT_SHA" == "$SHA" ]] || die "초안에 올라간 APK sha256 이 다릅니다(공개하지 않음)"
+gh release edit "$TAG" -R "$REPO" --draft=false --latest || die "공개 전환 실패 — gh release edit $TAG --draft=false --latest"
 
 # 8) 고정 주소 확인
 FIXED="https://github.com/$REPO/releases/latest/download/latest.json"
@@ -129,7 +133,7 @@ for i in 1 2 3 4 5 6; do
   [[ $i == 6 ]] && die "고정 주소가 아직 새 버전을 주지 않습니다. 잠시 뒤 직접 확인하세요: $FIXED"
   sleep 10
 done
-DL_SHA="$(curl -fsSL "https://github.com/$REPO/releases/download/$TAG/$APK_NAME" | shasum -a 256 | awk '{print $1}')"
+DL_SHA="$(curl -fsSL "https://github.com/$REPO/releases/download/$TAG/$APK_NAME" | shasum -a 256 | awk '{print $1}')" || die "올라간 APK 를 다시 받지 못했습니다"
 [[ "$DL_SHA" == "$SHA" ]] || die "올라간 APK 의 sha256 이 다릅니다"
 echo "확인: 올라간 APK sha256 일치"
 ./gradlew --stop >/dev/null 2>&1 || true

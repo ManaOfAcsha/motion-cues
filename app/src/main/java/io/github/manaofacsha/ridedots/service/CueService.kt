@@ -19,7 +19,10 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.service.quicksettings.TileService
@@ -30,11 +33,10 @@ import android.view.WindowManager
 import io.github.manaofacsha.ridedots.BuildConfig
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
-import io.github.manaofacsha.ridedots.motion.AutoHide
-import io.github.manaofacsha.ridedots.motion.Fader
-import io.github.manaofacsha.ridedots.motion.HandMotionGuard
+import io.github.manaofacsha.ridedots.motion.CuePipeline
 import io.github.manaofacsha.ridedots.motion.LowPass
-import io.github.manaofacsha.ridedots.motion.MotionProcessor
+import io.github.manaofacsha.ridedots.motion.RateMeter
+import io.github.manaofacsha.ridedots.motion.SensorWatchdog
 import io.github.manaofacsha.ridedots.motion.SessionStats
 import io.github.manaofacsha.ridedots.motion.Vec3
 import io.github.manaofacsha.ridedots.research.SessionLog
@@ -56,11 +58,24 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private val overlays = mutableListOf<DotsOverlayView>()
     private var overlayDensityDpi = 0
 
-    private val processor = MotionProcessor()
-    private val autoHide = AutoHide()
-    private val guard = HandMotionGuard()
-    private val fader = Fader()
+    private val pipeline = CuePipeline()
+    private val processor get() = pipeline.processor
     private var stats = SessionStats()
+    private var watchdog = SensorWatchdog()
+    private val accelRate = RateMeter()
+    private val gyroRate = RateMeter()
+    private val gravityRate = RateMeter()
+    private var autoHidePref = true
+    private var lastFrameAtMs = Long.MIN_VALUE
+    private var lastRecoveredNoticeMs = Long.MIN_VALUE / 2
+    private val handler = Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!running) return
+            onTick()
+            handler.postDelayed(this, 1000)
+        }
+    }
 
     // 센서 상태
     private var gravity: Vec3? = null
@@ -68,7 +83,6 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var hasGyro = false
     private val fallbackGravity = LowPass(0.3f)
     private var lastFallbackNs = 0L
-    private var lastFrameMs = 0L
     private var lastPermCheckMs = 0L
     private var lastCheckpointMs = 0L
     private var screenOn = true
@@ -85,6 +99,14 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var overlayOk = false
     private var settingsChanged = false
     private var presetAtStart = ""
+    /** 시작 시점 설정 스냅샷(연구 기록은 이 값을 쓴다 — v0.2.2, 전에는 끝날 때 값을 썼다). */
+    private var startDotSize = 0
+    private var startDotCount = 0
+    private var startOpacity = 0
+    private var startSens = 0
+    private var startAutoHide = true
+    private var startCutoff = 0f
+    private var takenCondition: Boolean? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -121,16 +143,24 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         sessionId = UUID.randomUUID().toString().substring(0, 8)
         sessionStartMs = System.currentTimeMillis()
         stats = SessionStats()
+        watchdog = SensorWatchdog()
         processor.reset()
         gravity = null
+        lastFrameAtMs = Long.MIN_VALUE
         settingsChanged = false
         screenOn = true; screenOffTotalMs = 0L
         presetAtStart = prefs.currentPresetId()
+        startDotSize = prefs.dotSizeDp; startDotCount = prefs.dotCount; startOpacity = prefs.opacityPct
+        startSens = prefs.sensitivityPct; startAutoHide = prefs.autoHide; startCutoff = prefs.cutoffDeciHz / 10f
+        takenCondition = null
+        // 점 표시 중에는 업데이트 설치 확인 알림을 눌러 앱이 갑자기 꺼지지 않게 치운다(정지하면 다시 알린다).
+        runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(io.github.manaofacsha.ridedots.update.Updater.NOTIF_ID) }
 
         research = prefs.researchEnabled
         if (research && prefs.researchRandomize) {
             val (cond, idx) = prefs.takeNextCondition()
             showCues = cond; assignment = "random_block"; scheduleIndex = idx
+            takenCondition = cond
         } else {
             showCues = !research || prefs.researchCuesOn
             assignment = "manual"; scheduleIndex = 0
@@ -142,6 +172,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             if (!Settings.canDrawOverlays(this) || !addOverlay()) {
                 // 점을 띄울 수 없으면 '켜짐'인 척하지 않고 멈춘 뒤 이유를 알린다.
                 running = false
+                // 시작에 실패한 탑승은 배정을 쓰지 않은 것으로 되돌린다(무작위 균형이 몰래 깨지지 않게).
+                takenCondition?.let { prefs.returnCondition(it) }
                 postProblemNotification("점을 띄우지 못했어요", "'다른 앱 위에 표시' 권한이 꺼져 있습니다. 앱을 열어 권한을 켜 주세요.")
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -151,9 +183,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             overlayOk = true
         }
         val now = SystemClock.elapsedRealtime()
-        autoHide.poke(now) // 켠 직후 30초는 보여서 동작을 확인할 수 있게
-        lastFrameMs = now; lastPermCheckMs = now; lastCheckpointMs = now
+        pipeline.autoHide.poke(now) // 켠 직후 30초는 보여서 동작을 확인할 수 있게
+        lastPermCheckMs = now; lastCheckpointMs = now
+        CueDiagnostics.startedAtMs = now
         registerSensors()
+        watchdog.arm(now)
+        handler.removeCallbacks(tick)
+        handler.postDelayed(tick, 1000)
         registerReceiver(screenReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON)
         })
@@ -164,43 +200,128 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         notifyStateChanged()
     }
 
-    private fun registerSensors() {
+    /** 센서를 붙인다. 하나라도 등록에 실패하면 false(진단 화면에 표시). */
+    private fun registerSensors(): Boolean {
         val linear = sensors.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
         val grav = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)
         val gyro = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
         useFallback = linear == null || grav == null
         hasGyro = gyro != null
+        pipeline.hasGyro = hasGyro
+        var ok = true
         if (!useFallback) {
-            sensors.registerListener(this, linear, SensorManager.SENSOR_DELAY_GAME)
-            sensors.registerListener(this, grav, SensorManager.SENSOR_DELAY_GAME)
+            ok = sensors.registerListener(this, linear, SensorManager.SENSOR_DELAY_GAME) and
+                sensors.registerListener(this, grav, SensorManager.SENSOR_DELAY_GAME)
         } else {
             // 가속도계만 있는 기기: 느린 저역 필터로 중력을 추정해 뺀다(정확도 낮음 — 화면에 '간이 센서'로 표시).
             fallbackGravity.reset(); lastFallbackNs = 0L
-            sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-                sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+            val acc = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            ok = acc != null && sensors.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME)
+        }
+        // 자이로는 1.2 rad/s 넘는 빠른 회전만 보므로 UI 속도(약 16 Hz)면 충분하다(배터리).
+        if (gyro != null && !sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_UI)) {
+            // 자이로만 실패하면 손 억제 없이 계속(점은 움직인다).
+            hasGyro = false; pipeline.hasGyro = false
+        }
+        fallbackMode = useFallback
+        CueDiagnostics.sensorSource = if (useFallback) "가속도계만(간이)" else "선형가속+중력"
+        CueDiagnostics.registerOk = ok
+        return ok
+    }
+
+    /** 센서를 떼었다가 다시 붙인다(감시견). 필터는 초기화, 보임 상태는 유지. */
+    private fun reRegisterSensors(now: Long) {
+        sensors.unregisterListener(this)
+        gravity = null
+        pipeline.resetFilters()
+        registerSensors()
+        watchdog.arm(now)
+    }
+
+    /** 1초마다: 센서 감시견, 권한 확인, 진단 값 갱신. */
+    private fun onTick() {
+        val now = SystemClock.elapsedRealtime()
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        val interactive = pm.isInteractive
+        // 화면 켜짐/꺼짐 방송을 놓쳐도(지연·누락) 1초 안에 상태를 맞춘다 — 놓치면 센서가 꺼진 채 점이 멈춰 있었다.
+        if (interactive != screenOn) onScreen(interactive)
+        // 통화 중 근접 센서로 화면만 꺼진 경우(interactive 는 그대로)에는 감시하지 않는다.
+        @Suppress("DEPRECATION")
+        val displayOn = (overlays.firstOrNull()?.display ?: (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay)
+            ?.state?.let { it == Display.STATE_ON } ?: true
+        val watching = screenOn && interactive && displayOn
+        when (watchdog.check(now, watching)) {
+            SensorWatchdog.Action.REREGISTER -> {
+                // 센서가 멈춘 동안에는 멈춘 점을 '정상'처럼 보여 주지 않도록 숨긴다.
+                for (v in overlays) v.setFade(0f)
+                reRegisterSensors(now)
+            }
+            SensorWatchdog.Action.REPORT_FAILED -> postProblemNotification(
+                "점이 멈췄어요 — 센서 신호가 안 와요",
+                "센서를 다시 켜 봤지만 신호가 오지 않습니다. 계속 다시 시도합니다. 오래가면 '정지' 후 다시 '시작'하거나 휴대폰을 다시 켜 주세요. " +
+                    "앱 설정 > 배터리에서 'RideDots 제한 없음'으로 두면 도움이 될 수 있어요.",
+            )
+            else -> {}
+        }
+        accelRate.roll(now); gyroRate.roll(now); gravityRate.roll(now)
+        val d = CueDiagnostics
+        d.accelPerSec = accelRate.perSec; d.gyroPerSec = gyroRate.perSec; d.gravityPerSec = gravityRate.perSec
+        d.lastFrameAgeMs = if (lastFrameAtMs == Long.MIN_VALUE) -1 else now - lastFrameAtMs
+        d.stalls = watchdog.stalls; d.failures = watchdog.failures; d.recoveries = watchdog.recoveries
+        d.stalledNow = watchdog.stalled
+        d.screenOn = screenOn
+        d.windowsInList = overlays.size
+        d.bias = processor.biasMagnitude
+
+        if (now - lastPermCheckMs > 3000) {
+            lastPermCheckMs = now
+            if (overlayOk && !Settings.canDrawOverlays(this)) {
+                postProblemNotification("점이 꺼졌어요", "'다른 앱 위에 표시' 권한이 꺼져서 멈췄습니다.")
+                stopEverything("overlay_lost")
+                return
             }
         }
-        if (gyro != null) sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME)
-        fallbackMode = useFallback
+        if (research && now - lastCheckpointMs > 60_000) {
+            lastCheckpointMs = now
+            checkpoint()
+        }
+    }
+
+    private fun onFrameRecovered(now: Long) {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        runCatching { nm.cancel(PROBLEM_NOTIF_ID) }
+        // 다시 켜서 살아난 것도 알려 준다(10분에 한 번까지 — 알림 폭탄 방지).
+        if (now - lastRecoveredNoticeMs > 10 * 60_000L) {
+            lastRecoveredNoticeMs = now
+            postProblemNotification("센서가 멈춰 다시 켰어요", "점이 잠깐 멈췄다가 다시 움직입니다. 자주 보이면 설정의 '진단' 화면을 캡처해 보내 주세요.")
+            lastProblem = null
+        }
     }
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
             if (!running) return
             when (i?.action) {
-                Intent.ACTION_SCREEN_OFF -> if (screenOn) {
-                    // 화면이 꺼져 있는 동안은 센서를 멈춘다(배터리 절약, 통계에서 제외).
-                    screenOn = false
-                    screenOffSinceMs = SystemClock.elapsedRealtime()
-                    sensors.unregisterListener(this@CueService)
-                }
-                Intent.ACTION_SCREEN_ON -> if (!screenOn) {
-                    screenOn = true
-                    screenOffTotalMs += SystemClock.elapsedRealtime() - screenOffSinceMs
-                    processor.reset(); gravity = null
-                    registerSensors()
-                }
+                Intent.ACTION_SCREEN_OFF -> onScreen(false)
+                Intent.ACTION_SCREEN_ON -> onScreen(true)
             }
+        }
+    }
+
+    private fun onScreen(on: Boolean) {
+        if (!running || on == screenOn) return
+        val now = SystemClock.elapsedRealtime()
+        if (!on) {
+            // 화면이 꺼져 있는 동안은 센서를 멈춘다(배터리 절약, 통계에서 제외).
+            screenOn = false
+            screenOffSinceMs = now
+            sensors.unregisterListener(this)
+        } else {
+            screenOn = true
+            screenOffTotalMs += now - screenOffSinceMs
+            processor.reset(); gravity = null
+            registerSensors()
+            watchdog.arm(now)
         }
     }
 
@@ -276,6 +397,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private fun applySettings() {
         processor.sensitivity = prefs.sensitivityPct / 100f
         processor.cutoffHz = prefs.cutoffDeciHz / 10f
+        autoHidePref = prefs.autoHide
+        pipeline.autoHideEnabled = autoHidePref
         for (v in overlays) {
             v.dotSizeDp = prefs.dotSizeDp
             v.dotCount = prefs.dotCount
@@ -303,53 +426,49 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     override fun onSensorChanged(e: SensorEvent) {
         val linear: Vec3
         val grav: Vec3
+        val now = SystemClock.elapsedRealtime()
         when (e.sensor.type) {
             Sensor.TYPE_GYROSCOPE -> {
                 val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
-                guard.onGyro(sqrt(x * x + y * y + z * z), SystemClock.elapsedRealtime())
+                val rate = sqrt(x * x + y * y + z * z)
+                pipeline.onGyro(rate, now)
+                gyroRate.tick(now)
+                CueDiagnostics.gyroRate = rate
                 return
             }
-            Sensor.TYPE_GRAVITY -> { gravity = Vec3(e.values[0], e.values[1], e.values[2]); return }
+            Sensor.TYPE_GRAVITY -> {
+                gravity = Vec3(e.values[0], e.values[1], e.values[2])
+                gravityRate.tick(now)
+                return
+            }
             Sensor.TYPE_LINEAR_ACCELERATION -> {
+                accelRate.tick(now)
                 grav = gravity ?: return
                 linear = Vec3(e.values[0], e.values[1], e.values[2])
             }
             Sensor.TYPE_ACCELEROMETER -> {
+                accelRate.tick(now)
                 val raw = Vec3(e.values[0], e.values[1], e.values[2])
-                val dt = if (lastFallbackNs == 0L) 0f else (e.timestamp - lastFallbackNs) / 1e9f
+                val dt = if (lastFallbackNs == 0L) 0f else ((e.timestamp - lastFallbackNs) / 1e9f).coerceIn(0f, 0.5f)
                 lastFallbackNs = e.timestamp
                 grav = fallbackGravity.update(raw, dt)
                 linear = raw - grav
             }
             else -> return
         }
-        val now = SystemClock.elapsedRealtime()
-        val off = processor.process(linear, grav, displayRotation(), e.timestamp)
-        val mag = processor.lastRide.magnitude
-        val g = if (hasGyro) guard.update(now) else 1f
-        val handMoving = g < 0.5f
-        val active = !prefs.autoHide || autoHide.update(if (handMoving) 0f else mag, now)
-        val dt = ((now - lastFrameMs).coerceIn(0L, 500L)) / 1000f
-        lastFrameMs = now
-        val fade = fader.update(if (active) 1f else 0f, dt) * g
+        // 감시견은 '점 계산이 실제로 된 샘플'을 센다(중력이 안 와서 계산을 못 하는 경우도 멈춤으로 잡힌다).
+        lastFrameAtMs = now
+        if (watchdog.onEvent(now) == SensorWatchdog.Action.RECOVERED) onFrameRecovered(now)
+        pipeline.testUntilMs = motionTestUntilMs
+        val f = pipeline.onAccel(linear, grav, displayRotation(), e.timestamp, now)
         for (v in overlays) {
-            v.setOffset(off.x * g, off.y * g)
-            v.setFade(fade)
+            v.setOffset(f.offX, f.offY)
+            v.setFade(f.fade)
         }
-        if (!handMoving) stats.add(mag, overlayOk && fade > 0.5f)
-
-        if (now - lastPermCheckMs > 3000) {
-            lastPermCheckMs = now
-            if (overlayOk && !Settings.canDrawOverlays(this)) {
-                postProblemNotification("점이 꺼졌어요", "'다른 앱 위에 표시' 권한이 꺼져서 멈췄습니다.")
-                stopEverything("overlay_lost")
-                return
-            }
-        }
-        if (research && now - lastCheckpointMs > 60_000) {
-            lastCheckpointMs = now
-            checkpoint()
-        }
+        if (!f.handSuppressed && !f.testing) stats.add(f.accel, overlayOk && f.visible)
+        val d = CueDiagnostics
+        d.accel = f.accel; d.offX = f.offX; d.offY = f.offY; d.guardGain = f.guardGain
+        d.fade = f.fade; d.active = f.active; d.resting = f.resting; d.testing = f.testing
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -366,12 +485,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             },
             assignment = assignment, scheduleIndex = scheduleIndex, overlayOk = overlayOk,
             preset = if (settingsChanged) prefs.currentPresetId() else presetAtStart,
-            dotSizeDp = prefs.dotSizeDp, dotCount = prefs.dotCount,
-            opacityPct = prefs.opacityPct, sensitivityPct = prefs.sensitivityPct,
-            autoHide = prefs.autoHide, cutoffHz = prefs.cutoffDeciHz / 10f,
+            dotSizeDp = startDotSize, dotCount = startDotCount,
+            opacityPct = startOpacity, sensitivityPct = startSens,
+            autoHide = startAutoHide, cutoffHz = startCutoff,
             settingsChanged = settingsChanged,
             sensorSource = if (useFallback) "accel_fallback" else "linear+gravity",
             gyroGuard = hasGyro,
+            sensorStalls = watchdog.stalls, sensorFailures = watchdog.failures, sensorRecoveries = watchdog.recoveries,
             samples = stats.samples, meanAcc = stats.mean, p95Acc = stats.percentile(0.95f),
             maxAcc = stats.max, movingFraction = stats.movingFraction, visibleFraction = stats.visibleFraction,
             screenOffSec = offMs / 1000,
@@ -388,6 +508,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private fun stopEverything(endReason: String) {
         if (running) {
             running = false
+            handler.removeCallbacks(tick)
+            motionTestUntilMs = Long.MIN_VALUE
             sensors.unregisterListener(this)
             runCatching { unregisterReceiver(screenReceiver) }
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
@@ -404,7 +526,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private fun saveSession(endReason: String) {
         val s = snapshot(endReason)
         prefs.openSessionRow = null
-        if (s.endMs - s.startMs < 30_000) return // 30초 미만은 실수로 켠 것으로 보고 저장하지 않음
+        // 30초 미만: 실수로 켠 것일 수 있어 설문은 묻지 않지만, 배정이 몰래 빠지지 않도록 end_reason=short 로 남긴다(v0.2.2).
+        if (s.endMs - s.startMs < 30_000) { SessionLog(this).append(s.copy(endReason = "short")); return }
         SessionLog(this).append(s)
         prefs.addPendingSurvey(s.id)
         postSurveyNotification()
@@ -435,8 +558,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             this, 3, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val n = Notification.Builder(this, CHANNEL_ID)
+        ensureAlertChannel(nm)
+        val n = Notification.Builder(this, ALERT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
+            .setOnlyAlertOnce(true)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
@@ -445,6 +570,18 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             .build()
         runCatching { nm.notify(PROBLEM_NOTIF_ID, n) }
         lastProblem = text
+    }
+
+    /** 문제 알림은 '실행 중' 알림(조용함)과 따로, 보통 중요도로 보낸다(v0.2.2: 같은 조용한 채널이라 놓치기 쉬웠다). */
+    private fun ensureAlertChannel(nm: NotificationManager) {
+        if (nm.getNotificationChannel(ALERT_CHANNEL_ID) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(ALERT_CHANNEL_ID, "점 문제 알림", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "점이 멈추거나 꺼졌을 때 알려 줍니다"
+                    setShowBadge(false)
+                }
+            )
+        }
     }
 
     private fun ensureChannel(nm: NotificationManager) {
@@ -496,6 +633,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     override fun onDestroy() {
         if (running) {
             running = false
+            handler.removeCallbacks(tick)
+            motionTestUntilMs = Long.MIN_VALUE
             sensors.unregisterListener(this)
             runCatching { unregisterReceiver(screenReceiver) }
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
@@ -509,6 +648,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     companion object {
         const val ACTION_STOP = "io.github.manaofacsha.ridedots.STOP"
         private const val CHANNEL_ID = "running"
+        private const val ALERT_CHANNEL_ID = "alerts"
         private const val NOTIF_ID = 1
         private const val SURVEY_NOTIF_ID = 2
         private const val PROBLEM_NOTIF_ID = 3
@@ -523,6 +663,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         /** 가속도계만 있는 기기에서 '간이 센서' 모드로 동작 중인지. */
         @Volatile var fallbackMode = false
             private set
+
+        /** 진단 화면의 '움직임 확인': 이 시각(elapsedRealtime ms)까지 손 억제·자동 숨김을 끈다. */
+        @Volatile var motionTestUntilMs = Long.MIN_VALUE
 
         /** 최근에 서비스가 스스로 멈춘 이유(화면 표시용). */
         @Volatile var lastProblem: String? = null
@@ -551,7 +694,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             val row = SessionLog.fromLine(line)
             val id = row["session_id"].orEmpty()
             val dur = row["duration_s"]?.toLongOrNull() ?: 0L
-            if (id.isEmpty() || dur < 30) return
+            if (id.isEmpty()) return
+            if (dur < 30) { SessionLog(ctx).appendRow(row + ("end_reason" to "short")); return }
             SessionLog(ctx).appendRow(row)
             prefs.addPendingSurvey(id)
         }

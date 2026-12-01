@@ -1,0 +1,32 @@
+package io.github.manaofacsha.ridedots.service
+
+/**
+ * 진단 화면용 실시간 상태(v0.2.2). 서비스가 메인 스레드에서 쓰고, 진단 화면이 메인 스레드에서 읽는다.
+ * 기기 밖으로 보내지 않는다.
+ */
+object CueDiagnostics {
+    @Volatile var accelPerSec = 0f
+    @Volatile var gyroPerSec = 0f
+    @Volatile var gravityPerSec = 0f
+    /** 마지막으로 점을 계산한 뒤 지난 시간(ms). -1 = 아직 없음 */
+    @Volatile var lastFrameAgeMs = -1L
+    @Volatile var accel = 0f
+    @Volatile var bias = 0f
+    @Volatile var offX = 0f
+    @Volatile var offY = 0f
+    @Volatile var guardGain = 1f
+    @Volatile var gyroRate = 0f
+    @Volatile var fade = 0f
+    @Volatile var active = false
+    @Volatile var resting = false
+    @Volatile var testing = false
+    @Volatile var screenOn = true
+    @Volatile var sensorSource = ""
+    @Volatile var registerOk = true
+    @Volatile var stalls = 0
+    @Volatile var failures = 0
+    @Volatile var recoveries = 0
+    @Volatile var stalledNow = false
+    @Volatile var windowsInList = 0
+    @Volatile var startedAtMs = 0L
+}

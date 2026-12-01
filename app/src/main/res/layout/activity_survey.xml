@@ -43,12 +43,12 @@
             android:id="@+id/rgRide"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
-            <RadioButton android:id="@+id/rideCarFront" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="승용차 · 앞자리" />
-            <RadioButton android:id="@+id/rideCarBack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="승용차 · 뒷자리" />
-            <RadioButton android:id="@+id/rideBus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="버스" />
-            <RadioButton android:id="@+id/rideTrain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="기차 · 지하철" />
-            <RadioButton android:id="@+id/rideBoat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="배" />
-            <RadioButton android:id="@+id/rideOther" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="기타" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/rideCarFront" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="승용차 · 앞자리" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/rideCarBack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="승용차 · 뒷자리" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/rideBus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="버스" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/rideTrain" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="기차 · 지하철" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/rideBoat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="배" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/rideOther" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="기타" />
         </RadioGroup>
 
         <TextView style="@style/Section" android:text="화면으로 주로 무엇을 했나요?" />
@@ -57,16 +57,17 @@
             android:id="@+id/rgScreen"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
-            <RadioButton android:id="@+id/screenRead" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="글 읽기 (기사·웹툰·메신저)" />
-            <RadioButton android:id="@+id/screenVideo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="영상 보기" />
-            <RadioButton android:id="@+id/screenMixed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="이것저것 섞어서" />
-            <RadioButton android:id="@+id/screenLittle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="화면을 거의 안 봄" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/screenRead" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="글 읽기 (기사·웹툰·메신저)" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/screenVideo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="영상 보기" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/screenMixed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="이것저것 섞어서" />
+            <RadioButton android:minHeight="48dp" android:id="@+id/screenLittle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="화면을 거의 안 봄" />
         </RadioGroup>
 
         <Button
             android:id="@+id/btnSave"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="wrap_content"
+            android:minHeight="64dp"
             android:layout_marginTop="20dp"
             android:text="저장"
             android:textSize="20sp" />

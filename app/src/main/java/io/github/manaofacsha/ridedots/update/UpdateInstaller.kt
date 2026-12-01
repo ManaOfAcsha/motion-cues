@@ -114,12 +114,16 @@ object UpdateInstaller {
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val name = Updater.ready(ctx)?.name ?: ""
                 Updater.setStatus(ctx, "새 버전 $name — 설치 확인 창에서 '업데이트'를 눌러 주세요")
-                val shown = MainActivity.visible && runCatching { ctx.startActivity(confirm) }.isSuccess
+                val shown = MainActivity.visible && !CueService.running && runCatching { ctx.startActivity(confirm) }.isSuccess
                 if (!shown) {
+                    // v0.2.2: 확인 창을 바로 여는 대신 '지금 설치' 경로로 보낸다 — 점 표시 중이면 먼저 끄고 새 세션으로 설치.
                     Updater.post(
                         ctx, "업데이트 설치 확인 필요 ($name)",
                         "누르면 설치 확인 창이 열립니다. 이 휴대폰에서는 안드로이드 규칙상 한 번 확인이 필요합니다.",
-                        PendingIntent.getActivity(ctx, 22, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+                        PendingIntent.getBroadcast(
+                            ctx, 22, Intent(ctx, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION_INSTALL_NOW),
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                        ),
                     )
                 }
             }

@@ -37,6 +37,10 @@ class SessionLog(val file: File) {
         val settingsChanged: Boolean,
         val sensorSource: String,   // linear+gravity | accel_fallback
         val gyroGuard: Boolean,
+        /** v0.2.2 센서 감시견: 멈춤 감지 횟수 / 재등록으로도 안 살아난 횟수 / 다시 살아난 횟수 */
+        val sensorStalls: Int = 0,
+        val sensorFailures: Int = 0,
+        val sensorRecoveries: Int = 0,
         val samples: Long,
         val meanAcc: Float,
         val p95Acc: Float,
@@ -44,7 +48,10 @@ class SessionLog(val file: File) {
         val movingFraction: Float,
         val visibleFraction: Float,
         val screenOffSec: Long,
-        /** user | interrupted(앱이 강제 종료됨) | overlay_lost(도중에 권한이 꺼짐) | running(중간 저장) */
+        /**
+         * user | interrupted(앱이 강제 종료됨 — 다음 실행 때 복구) | overlay_lost(도중에 권한이 꺼짐)
+         * | system(시스템이 서비스를 끝냄) | short(30초 미만 — 설문 없음, v0.2.2부터 기록)
+         */
         val endReason: String,
         val appVersion: String,
     ) {
@@ -70,6 +77,9 @@ class SessionLog(val file: File) {
                 "settings_changed" to if (settingsChanged) "1" else "0",
                 "sensor_source" to sensorSource,
                 "gyro_guard" to if (gyroGuard) "1" else "0",
+                "sensor_stalls" to sensorStalls.toString(),
+                "sensor_failures" to sensorFailures.toString(),
+                "sensor_recoveries" to sensorRecoveries.toString(),
                 "samples" to samples.toString(),
                 "mean_horiz_acc_ms2" to f3(meanAcc),
                 "p95_horiz_acc_ms2" to f3(p95Acc),
@@ -104,7 +114,10 @@ class SessionLog(val file: File) {
         r["screen_use"] = screenUse
         r["misc_max"] = miscMax.toString()
         r["misc_end"] = miscEnd.toString()
-        r["survey_local"] = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US).format(Date(surveyMs))
+        val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+        r["survey_local"] = fmt.format(Date(surveyMs))
+        // 탑승이 끝나고 몇 초 뒤 답했는지(오래 지난 '끝날 때 멀미' 답은 기억 편향이 크다).
+        r["survey_delay_s"] = runCatching { ((surveyMs - fmt.parse(r["end_local"].orEmpty())!!.time) / 1000).toString() }.getOrDefault("")
         write(rows)
     }
 
@@ -153,17 +166,18 @@ class SessionLog(val file: File) {
 
     companion object {
         const val FILE_NAME = "ridedots_sessions.csv"
-        const val SCHEMA = 2
+        const val SCHEMA = 3
         private val LOCK = Any()
 
         val COLS = listOf(
             "session_id", "start_local", "end_local", "duration_s",
             "condition", "assignment", "schedule_index", "overlay_ok",
             "preset", "dot_size_dp", "dot_count", "opacity_pct", "sensitivity_pct", "auto_hide", "cutoff_hz",
-            "settings_changed", "sensor_source", "gyro_guard", "samples",
+            "settings_changed", "sensor_source", "gyro_guard",
+            "sensor_stalls", "sensor_failures", "sensor_recoveries", "samples",
             "mean_horiz_acc_ms2", "p95_horiz_acc_ms2", "max_horiz_acc_ms2",
             "moving_fraction", "visible_fraction", "screen_off_s", "end_reason",
-            "ride_type", "screen_use", "misc_max", "misc_end", "survey_local",
+            "ride_type", "screen_use", "misc_max", "misc_end", "survey_local", "survey_delay_s",
             "app_version", "schema",
         )
         val HEADER = COLS.joinToString(",")

@@ -30,8 +30,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_card_warn"
-            android:contentDescription="권한 안내"
-            android:focusable="true"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -60,7 +58,8 @@
         <Button
             android:id="@+id/btnToggle"
             android:layout_width="match_parent"
-            android:layout_height="130dp"
+            android:layout_height="wrap_content"
+            android:minHeight="130dp"
             android:layout_marginTop="20dp"
             android:background="@drawable/bg_button_start"
             android:text="시작"
@@ -160,12 +159,31 @@
 
         <TextView
             style="@style/Section"
+            android:accessibilityHeading="true"
+            android:text="점이 멈춘 것 같을 때" />
+
+        <TextView
+            style="@style/Label"
+            android:text="차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상이에요. 이때 점은 절반쯤 옅어집니다(쉼). 진하게 보이는데 안 움직이면 아래 진단 화면을 캡처해서 보내 주세요."
+            android:textColor="#555555"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnDiag"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="진단 · 움직임 확인" />
+
+        <TextView
+            style="@style/Section"
             android:text="연구 참여 (선택)" />
 
         <Switch
             android:id="@+id/swResearch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:text="연구 기록 켜기 (휴대폰 안에만 저장)"
             android:textSize="15sp" />
 
@@ -201,12 +219,14 @@
                     android:id="@+id/rbCuesOn"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:text="점 보이기" />
 
                 <RadioButton
                     android:id="@+id/rbCuesOff"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:text="점 숨기기 (기록만 · 비교용)" />
             </RadioGroup>
 

@@ -25,7 +25,7 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 
 ## 자동 업데이트 (v0.2.1+)
 
-- **언제 확인?** 앱을 열 때(30분에 한 번까지) + 하루 1번(배터리가 부족하지 않을 때). 기본으로 켜져 있고 **와이파이에서만 받기**도 기본으로 켜져 있습니다. 앱의 **앱 업데이트** 칸에서 끌 수 있습니다.
+- **언제 확인?** 앱을 열 때(30분에 한 번까지) + 하루 1번(배터리가 부족하지 않을 때). 기본으로 켜져 있고 **와이파이에서만 받기**(정확히는 '요금이 나가지 않는 네트워크', 보통 와이파이)도 기본으로 켜져 있습니다. 앱의 **앱 업데이트** 칸에서 끌 수 있습니다.
 - **어떻게 설치?** 처음 한 번 RideDots 에 **'이 출처 허용'** 을 켜 두어야 합니다(앱의 '설치 허용 설정 열기' 버튼).
   - 안드로이드 12~16: 대부분 **확인 창 없이** 백그라운드에서 설치됩니다(앱이 '자기 자신을 업데이트'하는 경우라 처음에 파일 앱·브라우저로 설치했어도 해당).
   - 안드로이드 8~11, 17 이상, 또는 제조사가 막는 경우: **설치 확인 창**이 한 번 뜹니다(앱이 열려 있으면 바로, 아니면 "업데이트 설치 확인 필요" 알림).
@@ -55,7 +55,7 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 ## 연구 참여 방법
 
 1. 앱의 **연구 참여 → 연구 기록 켜기** (켤 때만 기록합니다).
-2. 앱이 탑승마다 **점 보이기 / 점 숨기기(비교용)** 를 무작위로 정해 줍니다(4번마다 2:2). 내린 뒤 10초짜리 설문(멀미 정도 MISC 0~10, 탈것 종류)을 남깁니다.
+2. 앱이 탑승마다 **점 보이기 / 점 숨기기(비교용)** 를 무작위로 정해 줍니다(4번 또는 6번마다 반반 — 블록 크기도 무작위). 내린 뒤 10초짜리 설문(멀미 정도 MISC 0~10, 탈것 종류, 화면으로 한 일)을 남깁니다.
 3. **기록 내보내기 (CSV)** 로 공유 시트에서 원하는 곳에 보냅니다.
 4. 자세한 방법: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md)
 
@@ -74,7 +74,17 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 
 외부 라이브러리 없이(androidx 도 없음) Kotlin 표준 라이브러리와 안드로이드 프레임워크만 씁니다.
 
-## 검증 상태 (v0.2.1)
+## 점이 멈춘 것 같을 때 (v0.2.2)
+
+- **정차·일정한 속도에서는 점이 거의 안 움직이는 게 정상**입니다(아이폰의 같은 기능도 마찬가지). 이때 점은 **절반쯤 옅어져 '쉼'** 을 표시합니다.
+  '움직일 때만 보이기'가 켜져 있으면 30초 뒤 사라집니다.
+- **진하게 보이는데 안 움직이면** 앱의 **진단 · 움직임 확인** 화면을 캡처해 보내 주세요. 센서 수신 횟수/초, 마지막 수신 시각, 가속 크기, 점 이동량, 손떨림 억제·숨김 상태, 붙어 있는 점 창 수가 나옵니다.
+  **움직임 확인** 버튼을 누르고 폰을 흔들면 10초 동안 손떨림 억제 없이 점이 따라 움직이는지 볼 수 있습니다.
+- 센서 신호가 2.5초 넘게 끊기면 앱이 센서를 다시 켜고, 그동안 멈춘 점은 숨깁니다. 다시 켜도 안 되면 알림으로 알려 줍니다(연구 기록에 `sensor_stalls` 등으로 남음).
+
+## 검증 상태 (v0.2.2)
+
+- ✅ v0.2.2: '시간이 지나면 점이 고정됨' 제보 대응 — 2시간 주행 JVM 시뮬레이션(정차·출발·커브·고속도로 진동·과속방지턱·화면 꺼짐/켜짐·센서 공백·타임스탬프 점프)과 센서 감시견 테스트 추가, **전체 57개 통과**. 2차 레드팀 결과: [docs/REDTEAM.md](docs/REDTEAM.md) 2차.
 
 - ✅ 레드팀 점검(5개 관점) 결과와 조치: [docs/REDTEAM.md](docs/REDTEAM.md) — v0.1.0 의 **가로 화면 방향 반대** 결함 등 수정
 - ✅ v0.2.1: 자동 업데이트 단위 테스트 13개(버전 비교·다운그레이드 금지·같은 버전 반복 방지, latest.json 파싱·잘못된 주소 거부, sha256 검증, 서명 비교) 추가 — 전체 48개 통과. 릴리스 후 고정 주소의 latest.json 을 curl 로 확인. **실기기에서 업데이트 설치 흐름은 아직 확인하지 못했습니다** (v0.2.2 가 나올 때 처음 실제로 동작합니다).
@@ -105,9 +115,10 @@ Apache License 2.0 — [LICENSE](LICENSE)
 - **How**: linear-acceleration + gravity sensors → projection onto the horizontal plane relative to where the user is looking (works in any holding angle / screen rotation) → 2 Hz low-pass + gated slow bias removal + gyro-based hand-motion suppression → dots displaced opposite to acceleration, drawn in two narrow edge windows.
 - **Presets** (v0.2.0): default (recommended), video/games, reading, city bus, highway, highly susceptible, train/boat, plus custom. Rationale and evidence table: [docs/RESEARCH.md](docs/RESEARCH.md) §5B–5C. Red-team findings and fixes: [docs/REDTEAM.md](docs/REDTEAM.md).
 - **Research mode (opt-in)**: per-ride summary (duration, acceleration stats, settings, preset) + post-ride survey (MISC 0–10, vehicle type), stored on-device only, exported as CSV via the share sheet. ON/OFF condition is assigned by the app in balanced random blocks. No location, no identifiers; nothing is uploaded. Self-experiment protocol: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md).
-- **In-app auto-update** (v0.2.1+): checks `releases/latest/download/latest.json` on app open and once a day (JobScheduler, Wi-Fi only by default, can be turned off). The APK is installed via a PackageInstaller session only if its SHA-256 matches and its signing certificate equals the installed app's; no downgrades. On Android 12–16 self-updates are usually silent (`USER_ACTION_NOT_REQUIRED`) once "install unknown apps" is allowed for RideDots; otherwise a confirmation dialog appears. Installation is deferred while the dots are running. INTERNET permission is used for this only (DownloadManager also requires it). Users of v0.1.0/v0.2.0 must install v0.2.1 manually once.
+- **In-app auto-update** (v0.2.1+): checks `releases/latest/download/latest.json` on app open and once a day (JobScheduler, unmetered network only by default, can be turned off; downloads via HttpURLConnection). The APK is installed via a PackageInstaller session only if its SHA-256 matches and its signing certificate equals the installed app's; no downgrades. On Android 12–16 self-updates are usually silent (`USER_ACTION_NOT_REQUIRED`) once "install unknown apps" is allowed for RideDots; otherwise a confirmation dialog appears. Installation is deferred while the dots are running. INTERNET permission is used for this only (DownloadManager also requires it). Users of v0.1.0/v0.2.0 must install v0.2.1 manually once.
 - **Evidence**: small-sample studies only; see [docs/RESEARCH.md](docs/RESEARCH.md) (Korean, with sources and evidence ratings).
-- **Disclaimer**: not a medical device; no guaranteed effect. Not tested on real devices yet (v0.2.0) — only JVM unit tests, lint and build verification.
+- **Diagnostics** (v0.2.2): a sensor watchdog re-registers sensors after 2.5 s without samples (and hides stale dots); a diagnostics screen shows live sensor rates, dot offset, hand-guard/auto-hide state and attached overlay windows; dots dim to ~50% ("resting") when the vehicle is calm.
+- **Disclaimer**: not a medical device; no guaranteed effect. Not tested on real devices yet (as of v0.2.2) — only JVM unit tests/simulations, lint and build verification.
 - License: Apache-2.0.
 
 ## CI (예시)

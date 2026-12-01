@@ -105,11 +105,12 @@ class MainActivity : Activity() {
             startActivity(Intent(this, SurveyActivity::class.java))
         }
         findViewById<Button>(R.id.btnExport).setOnClickListener { export() }
+        findViewById<Button>(R.id.btnDiag).setOnClickListener { startActivity(Intent(this, DiagnosticsActivity::class.java)) }
         findViewById<Button>(R.id.btnClear).setOnClickListener {
             AlertDialog.Builder(this)
                 .setMessage("기기에 저장된 연구 기록을 모두 지울까요? 되돌릴 수 없습니다.")
                 .setPositiveButton("지우기") { _, _ ->
-                    log.clear(); prefs.pendingSurveyIds = emptyList(); prefs.openSessionRow = null; render()
+                    log.clear(); prefs.pendingSurveyIds = emptyList(); prefs.openSessionRow = null; prefs.resetSchedule(); render()
                 }
                 .setNegativeButton("취소", null)
                 .show()
@@ -216,7 +217,8 @@ class MainActivity : Activity() {
             .setTitle("연구 기록 켜기")
             .setMessage(
                 "켜 두면 탑승할 때마다 아래 내용만 이 휴대폰 안에 저장합니다.\n\n" +
-                    "• 시작·끝 시각, 사용 시간, 화면이 꺼져 있던 시간\n• 흔들림 크기 요약(평균·최대)과 점이 보인 비율\n" +
+                    "• 시작·끝 시각, 사용 시간, 화면이 꺼져 있던 시간\n• 흔들림 크기 요약(평균·상위 5%·최대, 움직인 비율)과 점이 보인 비율\n" +
+                    "• 센서 종류·샘플 수·센서 멈춤 횟수, 앱 버전\n" +
                     "• 점 설정값·상황별 설정 이름, 이번 탑승 조건(점 보이기/숨기기)\n" +
                     "• 탑승 후 설문(멀미 정도 0~10, 탈것 종류, 화면으로 한 일)\n\n" +
                     "멀미 정도는 건강과 관련된 정보입니다. 위치, 이름, 연락처, 기기 번호는 저장하지 않으며 인터넷으로 보내지 않습니다. " +
@@ -294,7 +296,7 @@ class MainActivity : Activity() {
         val randomize = prefs.researchRandomize
         findViewById<View>(R.id.rgCondition).visibility = if (randomize) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.txtCondition).text = if (randomize) {
-            "앱이 4번 탑승마다 '보이기 2번 · 숨기기 2번'을 무작위 순서로 정합니다. 시작할 때 알림에 이번 조건이 나옵니다."
+            "앱이 탑승마다 점 보이기/숨기기를 무작위로 정합니다(길게 보면 반반). 시작할 때 알림에 이번 조건이 나옵니다. 조건을 보고 그만두지 말고 그대로 타 주세요."
         } else {
             "이번 탑승 조건을 직접 고르세요(탑승마다 번갈아). 무작위 배정이 더 공정합니다."
         }

@@ -15,10 +15,10 @@
 3. 평소 멀미가 심한 분, 임신 중이거나 어지럼 관련 질환이 있는 분은 무리하지 마세요.
 
 ## 3. 탑승할 때마다
-1. 조건은 **앱이 무작위로 정합니다**(v0.2.0 기본값: 4번 탑승마다 '보이기 2번·숨기기 2번'을 무작위 순서로). 시작하면 알림에 이번 조건이 나옵니다.
+1. 조건은 **앱이 무작위로 정합니다**(v0.2.2: 4번 또는 6번 탑승마다 보이기·숨기기 반반, 순서와 블록 크기 모두 무작위. **알림에 나온 조건을 보고 그만두지 마세요** — 그대로 타 주세요). 시작하면 알림에 이번 조건이 나옵니다.
    - 직접 고르고 싶으면 '앱이 무작위로 정하기'를 끄세요. 단, 기분이나 도로 사정을 보고 고르면 결과가 치우칩니다(선택 편향). 출근=A·퇴근=B 처럼 고정하는 것도 피하세요.
 2. 큰 **시작** 버튼(또는 빠른 설정 '멀미 점' 타일)을 누릅니다.
-3. 평소처럼 화면을 봅니다. **10분 이상** 탑승을 권장합니다 (30초 미만은 저장 안 됨).
+3. 평소처럼 화면을 봅니다. **10분 이상** 탑승을 권장합니다 (30초 미만은 `end_reason=short` 로만 남고 설문은 묻지 않음).
 4. 내리면 **정지** (알림의 '정지' 버튼도 가능).
 5. 설문이 뜨면 10초만 투자해 주세요(네 가지 모두 골라야 저장됩니다. 괜찮았으면 0 을 고르세요):
    - **탑승 중 가장 심했던 때**와 **지금**의 멀미 정도 (MISC 0~10)
@@ -42,42 +42,46 @@
 
 ## 5. 결과 보기
 1. **기록 내보내기 (CSV)** → 메일·드라이브 등으로 보냅니다.
-2. 스프레드시트에서 `condition` 별로 `misc_max` 의 **중앙값**을 비교합니다. `cues_failed`(점을 못 띄움) 줄과 `settings_changed=1`, `end_reason=interrupted` 줄은 따로 보세요.
+2. 스프레드시트에서 `condition` 별로 `misc_max` 의 **중앙값**을 비교합니다. `settings_changed=1`, `end_reason` 이 `user` 가 아닌 줄(`interrupted`·`overlay_lost`·`system`·`short`), `sensor_failures>0` 줄은 따로 보세요. 배정대로 분석(intention-to-treat)하려면 `short` 줄도 빼지 말고 세어 두세요.
+   - 점을 띄우지 못해 시작이 실패한 탑승은 기록되지 않고, 그 배정은 다음 탑승으로 되돌려집니다(v0.2.2).
+   - `survey_delay_s` 가 큰 줄(예: 2시간 이상)의 `misc_end` 는 기억에 의존한 값이라 신뢰도가 낮습니다.
    - MISC 는 순서 척도이므로 평균보다 중앙값·순위 비교(예: Wilcoxon 부호순위 검정)가 알맞습니다.
 3. 도로 사정 차이를 보려면 `mean_horiz_acc_ms2`, `p95_horiz_acc_ms2`(흔들림 크기)도 함께 보세요.
    흔들림이 큰 날만 한쪽 조건에 몰리면 비교가 왜곡됩니다.
 
-### CSV 열 설명 (schema 2, v0.2.0)
+### CSV 열 설명 (schema 3, v0.2.2)
 v0.1.0 에서 쓰던 파일은 처음 저장할 때 새 열 구조로 자동으로 옮겨집니다(값은 열 이름대로 유지, 새 열은 빈칸).
 
 | 열 | 뜻 |
 |---|---|
 | session_id | 무작위 8자리 (개인 식별 불가) |
 | start_local / end_local / duration_s | 시작·끝 시각(기기 시간대), 사용 시간(초) |
-| condition | `cues_on`(점 보이기) / `cues_off`(점 숨기기) / `cues_failed`(보이려 했지만 권한 문제로 못 띄움) |
+| condition | `cues_on`(점 보이기) / `cues_off`(점 숨기기). (`cues_failed` 는 예전 문서에 있었지만 실제로는 기록되지 않습니다 — 시작 실패는 기록 없이 배정만 되돌림) |
 | assignment / schedule_index | `random_block`(앱 무작위 배정) 또는 `manual`(직접 고름) / 배정 일련번호 |
 | overlay_ok | 점 창이 실제로 떴는지 (1/0) |
 | preset | 상황별 설정 이름(`default`, `video`, `reading`, `citybus`, `highway`, `sensitive`, `trainboat`, `custom`) |
-| dot_size_dp, dot_count, opacity_pct, sensitivity_pct, auto_hide, cutoff_hz | 당시 설정 |
+| dot_size_dp, dot_count, opacity_pct, sensitivity_pct, auto_hide, cutoff_hz | **시작할 때** 설정(v0.2.2부터. 이전 버전은 끝날 때 값) |
 | settings_changed | 탑승 도중 설정을 바꿨는지 (1/0) |
 | sensor_source | `linear+gravity`(정상) / `accel_fallback`(센서 부족 기기, 정확도 낮음) |
 | gyro_guard | 손 움직임 억제(자이로) 사용 여부 |
+| sensor_stalls / sensor_failures / sensor_recoveries | (v0.2.2) 화면이 켜져 있는데 센서 신호가 2.5초 넘게 끊긴 횟수 / 다시 켜도 안 살아난 횟수 / 다시 살아난 횟수 |
 | samples | 센서 샘플 수(손으로 폰을 움직인 구간 제외) |
 | mean/p95/max_horiz_acc_ms2 | 수평 가속도 크기 요약 (m/s², 필터 후) |
 | moving_fraction | 수평 가속도 0.3 m/s² 이상이었던 시간 비율(가속·감속·회전 중인 비율. 정속 주행은 포함 안 됨) |
 | visible_fraction | 점이 실제로 화면에 보였던 비율 |
 | screen_off_s | 화면이 꺼져 있던 시간(초). 이 동안은 센서를 멈춤 |
-| end_reason | `user`(직접 끔) / `interrupted`(앱이 강제 종료돼 중간 저장분으로 복구) / `overlay_lost`(도중에 권한이 꺼짐) / `system` |
+| end_reason | `user`(직접 끔) / `interrupted`(앱이 강제 종료돼 중간 저장분으로 복구) / `overlay_lost`(도중에 권한이 꺼짐) / `system`(시스템이 서비스를 끝냄) / `short`(30초 미만, 설문 없음) |
 | ride_type | car_front, car_back, bus, train_subway, boat, other |
 | screen_use | reading, video, mixed, little |
 | misc_max / misc_end | MISC 0~10 (가장 심할 때 / 설문 시점) |
 | survey_local | 설문에 답한 시각 |
+| survey_delay_s | (v0.2.2) 탑승이 끝나고 설문에 답하기까지 걸린 초 |
 | app_version, schema | 앱 버전, 열 구조 버전 |
 
 ## 6. 공동 연구에 보태고 싶다면
 - **CSV 를 GitHub Issues 같은 공개 장소에 올리지 마세요.** 멀미 증상은 건강과 관련된 정보이고, 탑승 시각이 모이면 출퇴근 패턴이 드러납니다.
 - 여러 사람의 자료를 모으는 연구는 별도의 동의서, 비공개 전달 경로, 윤리 검토(IRB 등)를 먼저 갖춘 뒤에만 진행해야 합니다. 현재 이 프로젝트는 그런 공동 수집을 하고 있지 않습니다.
-- 이 앱은 인터넷 권한이 없어, 스스로 데이터를 어디에도 보내지 않습니다.
+- v0.2.1 부터 인터넷 권한이 있지만 **앱 자동 업데이트 확인에만** 씁니다(GitHub 릴리스 주소 하나). 연구 기록·센서 값은 어디로도 보내지 않으며, 직접 '기록 내보내기'를 눌러야만 파일이 밖으로 나갑니다.
 
 ## 7. 이 실험의 한계
 - 눈가림(blind)이 불가능합니다 — 점이 보이는지 본인이 알기 때문에 기대 효과(위약 효과)가 섞입니다.

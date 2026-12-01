@@ -146,6 +146,8 @@ object Updater {
             return
         }
         setStatus(ctx, "새 버전 확인 중…")
+        // 시도 시각을 먼저 기록: 오프라인일 때 화면을 열 때마다 다시 접속하지 않게(v0.2.2).
+        sp(ctx).edit().putLong(K_LAST_CHECK, System.currentTimeMillis()).apply()
         val json = httpGet(UpdateCore.LATEST_JSON_URL, UpdateCore.MAX_JSON_BYTES.toLong(), null)
         val info = UpdateCore.parse(String(json, Charsets.UTF_8))
         sp(ctx).edit().putLong(K_LAST_CHECK, System.currentTimeMillis())
@@ -154,7 +156,8 @@ object Updater {
         when (UpdateCore.decide(
             info, BuildConfig.VERSION_CODE, Build.VERSION.SDK_INT,
             s.getInt(K_READY_CODE, 0).takeIf { apkFile(ctx, it).isFile } ?: 0,
-            s.getString(K_READY_SHA, null), s.getString(K_BAD, null),
+            // 직접 '확인'을 누르면 예전 검증 실패 기록을 무시하고 한 번 더 받아 본다(일시적 실패로 영구 차단되지 않게).
+            s.getString(K_READY_SHA, null), if (trigger == Trigger.MANUAL) null else s.getString(K_BAD, null),
         )) {
             UpdateCore.Decision.NONE -> { setStatus(ctx, "최신 버전입니다 (${BuildConfig.VERSION_NAME})"); return }
             UpdateCore.Decision.TOO_NEW_ANDROID -> {
@@ -312,7 +315,7 @@ object Updater {
         setStatus(ctx, "새 버전 ${r.name} 준비됨")
         when {
             CueService.running -> postReadyNotification(ctx, r, deferred = true)
-            trigger == Trigger.JOB && !MainActivity.visible -> {
+            trigger == Trigger.JOB && !MainActivity.visible && !io.github.manaofacsha.ridedots.ui.SurveyActivity.visible -> {
                 if (sp(ctx).getInt(K_INSTALL_FAILS, 0) >= MAX_AUTO_INSTALL_FAILS) postReadyNotification(ctx, r, false)
                 else UpdateInstaller.install(ctx, r)
             }

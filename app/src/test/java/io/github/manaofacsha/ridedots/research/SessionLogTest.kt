@@ -31,7 +31,7 @@ class SessionLogTest {
         assertEquals("bus", rows[0]["ride_type"])
         assertEquals("", rows[1]["misc_max"])
         assertEquals("random_block", rows[0]["assignment"])
-        assertEquals("2", rows[0]["schema"])
+        assertEquals("3", rows[0]["schema"])
         assertEquals(SessionLog.HEADER, log.file.readLines().first())
     }
 

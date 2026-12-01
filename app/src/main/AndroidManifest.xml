@@ -46,6 +46,11 @@
             android:launchMode="singleTop"
             android:taskAffinity="" />
 
+        <activity
+            android:name=".ui.DiagnosticsActivity"
+            android:exported="false"
+            android:label="진단" />
+
         <service
             android:name=".service.CueService"
             android:exported="false"

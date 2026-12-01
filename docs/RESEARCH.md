@@ -184,7 +184,7 @@
 - 진동수: 수평 흔들림 멀미는 **0.2 Hz 부근**이 가장 강함(0.1 Hz 8/12명, 0.2 Hz 12/12명, 0.4 Hz 7/12명이 중간 메스꺼움). ISO 2631-1 멀미 대역 0.1–0.5 Hz, 가중 최대 약 0.17 Hz(TNO 는 0.23 Hz 근처).
   https://core.ac.uk/works/8396757 · https://publications.tno.nl/publication/34645611/uTQT32eq/bos-2024-advancing.pdf
   → 저역 필터는 이 대역을 **늦추지 않아야** 한다. 1차 필터 2 Hz 의 위상 지연은 0.2 Hz 에서 약 6°(≈80 ms) 로 작다. 1.5 Hz → 2 Hz 로 올려 지연을 줄였다.
-- 광과민성: WCAG 2.3.1 — 1초에 3번 넘게 번쩍이면 안 됨. 우리 점은 깜빡이지 않고, 나타나고 사라질 때 0.25초 시정수로 서서히 바뀐다(1초 3회 미만). https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
+- 광과민성: WCAG 2.3.1 — 1초에 3번 넘게 번쩍이면 안 됨. 우리 점은 깜빡이지 않고, 나타나고 사라질 때 0.25초 시정수로 서서히 바뀐다(1초 3회 미만). '쉼'(v0.2.2, 조용할 때 절반 진하기)도 같은 페이드를 쓴다. **단, 점의 위치 떨림은 따로 제한하지 않는다**: 2 Hz 1차 필터는 5 Hz 진동을 약 37% 통과시켜, 민감도 200%·1 m/s² 진동이면 세로로 약 ±14dp 떨릴 수 있다. 작은 점이라 번쩍임 면적 기준에는 못 미칠 것으로 보지만 [추정], 거슬리면 민감도를 낮추거나 '영상·게임' 프리셋을 쓰도록 안내한다. https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
 - Sawabe, Miksch, Bubble Margin 의 수치·n: **확인 못함**(유료·원문 미열람).
 
 ## 5B. 기본값 검증표 (v0.1.0 → v0.2.0)

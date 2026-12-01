@@ -133,8 +133,14 @@ class MotionProcessor(
      * 영점 추정에 넣지 않는다 — 긴 커브·긴 제동 뒤에 점이 반대로 쏠리는 현상(v0.1.0 결함) 방지.
      */
     var biasGate: Float = 0.4f,
-    /** 영점 추정의 최대 크기(m/s²). 실제 센서 영점 오차는 보통 이보다 작다 [추정]. */
-    var biasMax: Float = 0.5f,
+    /**
+     * 영점 추정의 최대 크기(m/s²). 실제 센서 영점 오차는 보통 이보다 작다 [추정].
+     * v0.2.2: 0.5 → 0.3. 반드시 biasGate 보다 작아야 한다. v0.2.0~0.2.1 은 0.5 > 0.4 라서, 완만하게 커지는 긴 커브 뒤
+     * 영점이 0.5 근처까지 따라가면 차가 멈춘 뒤(가속 0)에도 |0 - 0.5| > 0.4 라 다시는 학습하지 못했다.
+     * 그 결과 점이 한쪽으로 치우친 채 고정되고, 가속 크기 0.5 가 '움직이는 중'으로 판정돼 자동 숨김도 안 됐다
+     * (JVM 시뮬레이션으로 재현 — StuckDotsSimulationTest).
+     */
+    var biasMax: Float = 0.3f,
     /** 이 가속도(m/s²)에서 오프셋이 최대(1.0)가 된다. 민감도 1.0 기준. */
     var fullScaleAccel: Float = 3.0f,
     var sensitivity: Float = 1.0f,
@@ -146,6 +152,9 @@ class MotionProcessor(
 
     var lastRide: RideAccel = RideAccel(0f, 0f)
         private set
+
+    /** 현재 영점 추정 크기(m/s²). 진단 화면용. */
+    val biasMagnitude: Float get() = bias.value.norm()
 
     fun reset() {
         smooth.reset(); bias.reset(); lastNs = 0L; lastRide = RideAccel(0f, 0f)
@@ -159,7 +168,9 @@ class MotionProcessor(
         smooth.cutoffHz = cutoffHz
         bias.cutoffHz = biasCutoffHz
         val b = if ((raw - bias.value).norm() < biasGate) bias.update(raw, dt) else bias.value
-        if (b.norm() > biasMax) bias.set(b.normalized() * biasMax)
+        // 불변식: 영점 크기 < 게이트. 그래야 '가속 0'(정차·등속)은 언제나 게이트 안이라 영점이 0 쪽으로 돌아온다.
+        val maxB = minOf(biasMax, biasGate * 0.75f)
+        if (b.norm() > maxB) bias.set(b.normalized() * maxB)
         val f = smooth.update(raw - bias.value, dt)
         lastRide = RideAccel(f.x, f.y)
         return toOffset(lastRide)
@@ -280,10 +291,17 @@ class Fader(var tauSec: Float = 0.25f) {
     }
 }
 
-/** 연구 기록: 탑승 조건을 무작위 블록(4회 중 켬 2·끔 2)으로 배정한다. 선택 편향·순서 효과 완화. */
+/**
+ * 연구 기록: 탑승 조건을 무작위 블록으로 배정한다. 선택 편향·순서 효과 완화.
+ * v0.2.2: 블록 크기를 4 또는 6 으로 무작위(반반 균형). 크기가 고정된 4 이면 마지막 칸이 미리 보여 참여자가
+ * '이번엔 숨김이니 안 켜야지' 하고 고를 수 있었다.
+ */
 object ConditionSchedule {
     /** true = 점 보이기. */
-    fun newBlock(random: kotlin.random.Random): List<Boolean> = listOf(true, true, false, false).shuffled(random)
+    fun newBlock(random: kotlin.random.Random): List<Boolean> {
+        val half = if (random.nextBoolean()) 2 else 3
+        return (List(half) { true } + List(half) { false }).shuffled(random)
+    }
 
     fun encode(block: List<Boolean>) = block.joinToString("") { if (it) "1" else "0" }
     fun decode(s: String?): List<Boolean> = s.orEmpty().filter { it == '0' || it == '1' }.map { it == '1' }

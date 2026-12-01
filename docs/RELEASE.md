@@ -64,10 +64,21 @@ RideDots 는 앱 안 자동 업데이트가 `https://github.com/ManaOfAcsha/moti
 - 같은 버전 번호로 파일만 바꿔 올리면, 이미 받은 사람은 sha256 이 달라 다시 받습니다. 혼란을 피하려면 버전을 올리세요.
 - 빌드 후 `./gradlew --stop` 으로 데몬을 끕니다(스크립트가 자동으로 함).
 
+## 중간에 실패했을 때 (v0.2.2)
+
+`release.sh` 는 ① 버전 커밋·태그 푸시 → ② **초안(draft)** 으로 APK·latest.json 업로드 → ③ 초안 APK 지문 확인 → ④ 공개·latest 지정 → ⑤ 고정 주소 확인 순서로 진행합니다.
+초안 상태에서는 고정 주소가 옛 버전을 그대로 가리키므로, 중간에 멈춰도 사용자에게 잘못된 파일이 가지 않습니다.
+
+- ②에서 실패: `build/release/` 에 파일이 남아 있습니다. `gh release create vX.Y.Z -R ManaOfAcsha/motion-cues --draft --notes-file build/release/notes.md build/release/RideDots-X.Y.Z.apk build/release/latest.json`
+- ③·④에서 실패: `gh release view vX.Y.Z` 로 초안을 확인한 뒤 `gh release edit vX.Y.Z -R ManaOfAcsha/motion-cues --draft=false --latest`
+- 빌드가 잘못됐다면 초안을 지우고(`gh release delete vX.Y.Z`) **버전을 하나 더 올려** 다시 실행하세요(이미 푸시한 태그·versionCode 는 다시 쓰지 않습니다).
+
 ## 자동 업데이트 동작 요약 (앱 쪽)
 
 - 확인: 앱을 열 때(30분 간격 제한) + 하루 1회 JobScheduler(배터리 부족 아닐 때, '와이파이에서만'이면 비데이터 요금 네트워크에서만).
-- 받기·검증: sha256 → 패키지 이름 → versionCode(현재보다 커야 함, latest.json 과 같아야 함) → 서명 인증서(현재 앱과 같아야 함). 실패한 파일은 `versionCode:sha256` 으로 기억해 다시 받지 않음.
+- 받기·검증: sha256 → 패키지 이름 → versionCode(현재보다 커야 함, latest.json 과 같아야 함) → 서명 인증서(현재 앱과 같아야 함). 실패한 파일은 `versionCode:sha256` 으로 기억해 자동으로는 다시 받지 않음(v0.2.2: '지금 새 버전 확인'을 직접 누르면 한 번 더 시도). 다운로드는 `HttpURLConnection`(DownloadManager 아님).
 - 설치: PackageInstaller 세션. 안드로이드 12+ 는 `USER_ACTION_NOT_REQUIRED` 요청. 공식 조건: '이 출처 허용' 켜짐 + APK targetSdk 가 기기별 하한 이상(12:29, 13:30, 14:31, 15:33, 16:34, 17:35) + 설치자가 기존 설치자이거나 **자기 자신을 업데이트** + `UPDATE_PACKAGES_WITHOUT_USER_ACTION` 선언.
   RideDots 는 targetSdk 34 라 **안드로이드 17 에서는 확인 창**이 뜹니다(targetSdk 35 상향은 docs/REDTEAM.md H9 참고).
-- 미루기: 점 표시 중이면 설치하지 않고 알림. 앱 화면이 열려 있으면 '지금 설치' 버튼만. 백그라운드 확인에서만 바로 설치. 자동 설치가 3번 실패하면 알림으로만 안내.
+- 미루기: 점 표시 중이면 설치하지 않고 알림. 앱 화면·설문 화면이 열려 있으면 '지금 설치' 버튼만. 백그라운드 확인에서만 바로 설치. 자동 설치가 3번 실패하면 알림으로만 안내.
+  설치 확인 창이 필요한 폰(안드로이드 8~11·17)의 확인 알림도 '지금 설치' 경로를 거쳐, 점 표시 중이면 먼저 끄고 설치합니다(v0.2.2).
+- 서명 키는 **절대 바꾸지 마세요.** 앱은 지금 앱과 서명 인증서가 똑같을 때만 설치합니다(키 교체·로테이션 미지원).

@@ -29,7 +29,11 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
     private var fade = 1f
 
     fun setOffset(x: Float, y: Float) {
-        if (x == offX && y == offY) return
+        // 0.5px 미만 변화는 다시 그리지 않는다(v0.2.2: 센서 잡음 때문에 정차 중에도 초당 50번 다시 그려 배터리를 썼다).
+        val density = resources.displayMetrics.density
+        if (kotlin.math.abs(x - offX) * MAX_SHIFT_X_DP * density < 0.5f &&
+            kotlin.math.abs(y - offY) * MAX_SHIFT_Y_DP * density < 0.5f
+        ) return
         offX = x; offY = y
         if (fade > 0f) postInvalidateOnAnimation()
     }
@@ -37,6 +41,16 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
     fun setFade(value: Float) {
         val v = value.coerceIn(0f, 1f)
         if (v != fade) { fade = v; postInvalidateOnAnimation() }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        attachedCount++
+    }
+
+    override fun onDetachedFromWindow() {
+        attachedCount--
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -72,6 +86,10 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
     }
 
     companion object {
+        /** 지금 화면에 붙어 있는 점 창 수(진단용, 메인 스레드). 정상은 0(꺼짐) 또는 2(켜짐). 그보다 많으면 옛 창이 남은 것. */
+        @Volatile var attachedCount = 0
+            private set
+
         const val INNER_DP = 14f
         const val OUTER_DP = 36f
         /** 좌우 최대 이동. v0.1.0 은 56dp 까지 움직여 한쪽 점이 화면 밖으로 사라지고 반대쪽은 본문을 가렸다. */

@@ -89,6 +89,15 @@ class SurveyActivity : Activity() {
         }
     }
 
+    override fun onResume() { super.onResume(); visible = true }
+    override fun onPause() { visible = false; super.onPause() }
+
+    companion object {
+        /** 설문 화면이 보이는 중인지(자동 업데이트가 답하는 중에 앱을 닫지 않도록). */
+        @Volatile var visible = false
+            private set
+    }
+
     private fun next(prefs: Prefs) {
         if (prefs.pendingSurveyIds.isNotEmpty()) recreate() else finish()
     }

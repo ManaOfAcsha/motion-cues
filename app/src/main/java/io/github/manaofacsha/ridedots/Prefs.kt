@@ -93,6 +93,16 @@ class Prefs(context: Context) {
         return Pair(q.first(), idx)
     }
 
+    /** 시작에 실패한 탑승의 배정을 큐 앞으로 되돌린다. */
+    fun returnCondition(cond: Boolean) {
+        val q = ConditionSchedule.decode(sp.getString(K_SCHEDULE, null))
+        val idx = (sp.getInt(K_SCHEDULE_IDX, 0) - 1).coerceAtLeast(0)
+        sp.edit().putString(K_SCHEDULE, ConditionSchedule.encode(listOf(cond) + q)).putInt(K_SCHEDULE_IDX, idx).apply()
+    }
+
+    /** 연구 기록을 지울 때 배정 순서도 처음부터 다시. */
+    fun resetSchedule() { sp.edit().remove(K_SCHEDULE).remove(K_SCHEDULE_IDX).apply() }
+
     /** 설문을 기다리는 탑승 id 목록(오래된 것 먼저). v0.1.0 은 1개만 저장해 연속 탑승 시 앞 설문이 사라졌다. */
     var pendingSurveyIds: List<String>
         get() {

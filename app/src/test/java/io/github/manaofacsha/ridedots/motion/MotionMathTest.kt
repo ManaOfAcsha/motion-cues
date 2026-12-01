@@ -249,8 +249,8 @@ class MotionMathTest {
     @Test fun conditionBlocksAreBalanced() {
         repeat(50) { seed ->
             val b = ConditionSchedule.newBlock(kotlin.random.Random(seed))
-            assertEquals(4, b.size)
-            assertEquals(2, b.count { it })
+            assertTrue(b.size == 4 || b.size == 6)
+            assertEquals(b.size / 2, b.count { it })
             assertEquals(b, ConditionSchedule.decode(ConditionSchedule.encode(b)))
         }
         assertTrue(ConditionSchedule.decode(null).isEmpty())
