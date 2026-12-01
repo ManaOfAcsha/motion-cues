@@ -99,12 +99,33 @@
         </LinearLayout>
     </ScrollView>
 
-    <Button
-        android:id="@+id/btnSecondary"
+    <!-- 버튼 줄: [‹ 이전][나중에 하기] 다음 줄에 주 버튼(가로 전체, 엄지 쪽). 첫 단계에선 이전을 숨긴다. -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/bd_space_s"
-        android:visibility="gone" />
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnBack"
+            style="@style/Bd.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/bd_space_m"
+            android:contentDescription="이전 단계로"
+            android:drawableStart="@drawable/ic_arrow_back"
+            android:drawablePadding="4dp"
+            android:drawableTint="@color/bd_ink"
+            android:text="이전"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnSecondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <Button
         android:id="@+id/btnPrimary"

@@ -2,4 +2,5 @@
 <resources>
     <style name="Platform.AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar" />
     <style name="Platform.Dialog" parent="@android:style/Theme.Material.Light.Dialog.Alert" />
+    <style name="Platform.DialogBare" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar" />
 </resources>

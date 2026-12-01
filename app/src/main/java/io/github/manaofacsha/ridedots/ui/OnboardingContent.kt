@@ -19,7 +19,7 @@ object OnboardingContent {
 
     fun of(
         step: Step, overlayOk: Boolean, notifOk: Boolean, batteryOk: Boolean, tried: Boolean,
-        notifPermanentlyDenied: Boolean, tileResult: Boolean?, sdk: Int,
+        notifPermanentlyDenied: Boolean, tileResult: Boolean?, sdk: Int, samsung: Boolean = false,
     ): Ui = when (step) {
         Step.INTRO -> Ui(R.drawable.ill_dots, "점이 차의 움직임을 보여 줘요",
             "차가 출발·멈춤·회전하면 화면 양옆 점이 따라 움직여요. 눈과 몸이 느끼는 움직임을 맞춰 멀미를 덜 느끼게 돕는 연구용 앱이에요.\n\n운전하는 사람은 쓰지 마세요.",
@@ -47,24 +47,32 @@ object OnboardingContent {
                 }, ok)
         }
         Step.BATTERY -> {
+            // v0.3.1: 실제 허용 상태로 판정한다. 한 번 눌렀다고 '다음'으로 바꾸지 않는다(설정 안 했으면 계속 '설정하기').
             val ok = batteryOk
-            Ui(R.drawable.ill_battery, "(선택) 배터리 제한 풀기",
-                "일부 휴대폰은 화면을 보는 중에도 센서를 멈춰 점이 굳을 수 있어요.\n\n앱 정보 > 배터리 > '제한 없음'(또는 '최적화 안 함')으로 바꾸면 더 안정적이에요. 배터리를 조금 더 써요.",
-                if (ok || tried) "다음" else "배터리 설정 열기",
-                if (ok || tried) null else "건너뛰기",
-                when { ok -> "이미 제한이 풀려 있어요"; tried -> "바꿨다면 좋아요. 안 바꿔도 대부분 잘 돼요."; else -> null },
-                ok || tried)
+            Ui(R.drawable.ill_battery, "백그라운드 실행을 허용해 주세요",
+                "다른 앱을 보는 동안 휴대폰이 RideDots 를 재우면 점이 굳어요.\n\n'설정하기'를 누르고, 뜨는 창에서 '허용'을 누르면 끝이에요. 배터리를 조금 더 써요(켜 둔 동안만)." +
+                    if (samsung) "\n\n삼성 폰은 설정 탭 > 백그라운드 실행에서 '절전 예외'도 함께 켜 두면 더 좋아요." else "",
+                if (ok) "다음" else if (tried) "다시 설정하기" else "설정하기",
+                if (ok) null else "나중에 하기",
+                when {
+                    ok -> "허용됐어요. 점이 멈추지 않게 계속 돌아요."
+                    tried -> "아직 허용되지 않았어요. '다시 설정하기'를 누르거나, 나중에 설정 탭 맨 위 '백그라운드 실행'에서 켤 수 있어요."
+                    else -> null
+                }, ok)
         }
         Step.TILE -> Ui(R.drawable.ill_tile, "빠른 설정에 '멀미 점' 타일",
-            "화면 위에서 아래로 쓸어 내리면 앱을 열지 않고 켜고 끌 수 있어요.",
+            "화면 위에서 아래로 쓸어 내리면 앱을 열지 않고 켜고 끌 수 있어요.\n\n이 안내는 '정보' 탭 > '시작 안내 다시 보기'로 언제든 다시 볼 수 있어요.",
             when (tileResult) { null -> if (sdk >= 33) "타일 추가" else "방법 보기"; else -> "시작하기" },
             if (tileResult == null) "지금은 건너뛰기" else null,
             when (tileResult) { true -> "타일이 추가됐어요"; false -> SystemActions.TILE_MANUAL_STEPS; null -> null },
             tileResult == true)
     }
 
-    /** 반환: 제목 뷰(초점 이동용) */
-    fun render(root: View, c: Ui, index: Int, n: Int): TextView {
+    /**
+     * 반환: 제목 뷰(초점 이동용).
+     * [onDot] 가 있으면 지나온 단계 점을 눌러 그 단계로 돌아갈 수 있다(이전 버튼이 주 경로, 점은 덤).
+     */
+    fun render(root: View, c: Ui, index: Int, n: Int, onDot: ((Int) -> Unit)? = null): TextView {
         val ctx = root.context
         root.findViewById<TextView>(R.id.txtStep).apply {
             text = "${index + 1} / $n"
@@ -79,6 +87,7 @@ object OnboardingContent {
                 layoutParams = LinearLayout.LayoutParams((if (k == index) 28 * dp else 14 * dp).toInt(), (14 * dp).toInt()).apply {
                     marginEnd = (6 * dp).toInt()
                 }
+                if (onDot != null && k < index) setOnClickListener { onDot(k) }
             })
         }
         root.findViewById<ImageView>(R.id.imgStep).setImageResource(c.ill)
@@ -97,6 +106,8 @@ object OnboardingContent {
             text = c.secondary
         }
         root.findViewById<Button>(R.id.btnSkip).visibility = if (index >= n - 1) View.INVISIBLE else View.VISIBLE
+        // 이전: 첫 단계에선 숨김. 뒤로 가기(제스처 포함)도 같은 동작.
+        root.findViewById<Button>(R.id.btnBack).visibility = if (index == 0) View.GONE else View.VISIBLE
         return title
     }
 }

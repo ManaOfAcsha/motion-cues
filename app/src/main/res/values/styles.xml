@@ -41,6 +41,17 @@
         <item name="android:minHeight">@dimen/bd_touch</item>
     </style>
 
+    <!-- 우리 확인 창(BdDialog) 창 테마: 창 자체는 투명, 카드·버튼은 dialog_bd.xml 이 그린다 -->
+    <style name="Bd.DialogWindow" parent="Platform.DialogBare">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:textColor">@color/bd_ink</item>
+        <item name="android:textColorPrimary">@color/bd_ink</item>
+    </style>
+
     <style name="Bd" />
 
     <!-- 글자 -->

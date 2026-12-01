@@ -16,6 +16,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+      백그라운드 실행 허용(배터리 최적화 제외)을 시스템 '허용' 창 한 번으로 묻기 위해(v0.3.1).
+      없으면 사용자가 앱 정보 > 배터리 > 제한 없음을 직접 찾아야 한다. Play 스토어가 아닌 GitHub 배포라 Play 정책 대상 아님.
+      허용해도 하는 일은 같다: 켜 둔 동안만 센서를 읽고, 끄면 아무것도 돌지 않는다.
+    -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="true" />
 
@@ -41,6 +47,7 @@
 
         <activity
             android:name=".ui.OnboardingActivity"
+            android:enableOnBackInvokedCallback="true"
             android:exported="false"
             android:label="시작 안내" />
 

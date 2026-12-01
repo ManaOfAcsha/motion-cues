@@ -50,7 +50,7 @@
                 android:drawableTint="@color/bd_ink"
                 android:drawablePadding="@dimen/bd_space_m"
                 android:gravity="start|center_vertical"
-                android:text="배터리 제한 풀기 (점이 자주 굳을 때)" />
+                android:text="백그라운드 실행 허용 (점이 자주 굳을 때)" />
             <Button
                 android:id="@+id/btnNotifSettings"
                 android:layout_width="match_parent"
@@ -63,10 +63,11 @@
                 android:text="알림 설정 열기" />
             <Button
                 android:id="@+id/btnOnboarding"
+                style="@style/Bd.Button.Yellow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:text="시작 안내 다시 보기" />
+                android:text="시작 안내 다시 보기 (처음부터)" />
         </LinearLayout>
 
         <LinearLayout style="@style/Bd.Card">

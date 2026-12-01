@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 설정: 점 모양 · 민감도 · 자동 숨김 · 기본값 · 앱 업데이트 -->
+<!-- 설정: 백그라운드 실행(맨 위) · 점 모양 · 민감도 · 자동 숨김 · 기본값 · 앱 업데이트 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tabSettings"
     android:layout_width="match_parent"
@@ -19,6 +19,62 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="켜 둔 상태에서 바꾸면 바로 보여요. 값을 바꾸면 '직접 설정'이 됩니다." />
+
+        <!-- 백그라운드 실행(배터리 최적화 제외): 상태 꼬리표 + 설정하기. 안 됨이면 분홍 카드. -->
+        <LinearLayout
+            android:id="@+id/cardBackground"
+            style="@style/Bd.Card"
+            android:background="@drawable/bd_card_pink">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/txtBgTitle"
+                    style="@style/Bd.Text.Heading"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:drawableStart="@drawable/ic_battery"
+                    android:drawablePadding="@dimen/bd_space_s"
+                    android:drawableTint="@color/bd_on_accent"
+                    android:text="백그라운드 실행" />
+
+                <TextView
+                    android:id="@+id/txtBgBadge"
+                    style="@style/Bd.Tag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/bd_space_s"
+                    android:accessibilityLiveRegion="polite"
+                    android:text="✕ 안 됨" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/txtBgBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_s" />
+
+            <Button
+                android:id="@+id/btnBgSetup"
+                style="@style/Bd.Button.Yellow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="설정하기" />
+
+            <Button
+                android:id="@+id/btnBgSamsung"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="삼성 배터리 설정 열기"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <!-- 지금 쓰는 상황 설정 -->
         <LinearLayout style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">

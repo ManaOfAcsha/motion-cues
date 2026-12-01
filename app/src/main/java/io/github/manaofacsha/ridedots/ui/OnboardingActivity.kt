@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityNodeInfo
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.Button
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
@@ -15,6 +17,7 @@ import io.github.manaofacsha.ridedots.ui.OnboardingContent.Step
 /**
  * 첫 실행 안내(v0.3.0): 원리 → 다른 앱 위에 표시 → 알림 → (선택) 배터리 → 빠른 설정 타일.
  * 한 단계 = 한 화면, 언제든 건너뛰기. 권한을 안 켜도 다음으로 갈 수 있고, 홈의 카드로 나중에 복구한다.
+ * v0.3.1: 화면에 '이전' 버튼, 뒤로 가기(제스처·예측형 포함)=이전 단계, 지나온 단계 점 누르면 그 단계로.
  * 설계와 레드팀 반영: docs/UX.md 4.1
  */
 class OnboardingActivity : Activity() {
@@ -44,7 +47,21 @@ class OnboardingActivity : Activity() {
         findViewById<Button>(R.id.btnSkip).setOnClickListener { finishOnboarding() }
         findViewById<Button>(R.id.btnPrimary).setOnClickListener { primary() }
         findViewById<Button>(R.id.btnSecondary).setOnClickListener { next() }
+        findViewById<Button>(R.id.btnBack).setOnClickListener { back() }
+        // 안드로이드 13+ : 매니페스트에서 enableOnBackInvokedCallback 을 켰으므로 onBackPressed 대신 이 콜백이 불린다.
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = OnBackInvokedCallback { back() }.also {
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
+            }
+        }
         render(announce = savedInstanceState == null)
+    }
+
+    private var backCallback: OnBackInvokedCallback? = null
+
+    override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33) backCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -62,9 +79,18 @@ class OnboardingActivity : Activity() {
 
     override fun onPause() { handler.removeCallbacksAndMessages(null); super.onPause() }
 
+    /** 안드로이드 12 이하의 뒤로 가기 */
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (index > 0) { index--; tried = false; render(announce = true) } else finishOnboarding()
+    override fun onBackPressed() = back()
+
+    /** 이전 단계로. 첫 단계에서 뒤로 가기면 안내를 닫는다(정보 탭에서 다시 볼 수 있음). */
+    private fun back() {
+        if (index > 0) goTo(index - 1) else finishOnboarding()
+    }
+
+    private fun goTo(i: Int) {
+        index = i.coerceIn(0, steps.lastIndex); tried = false
+        render(announce = true)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -91,7 +117,7 @@ class OnboardingActivity : Activity() {
                     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
                 }
             }
-            Step.BATTERY -> if (SystemActions.ignoringBattery(this) || tried) next() else { tried = true; SystemActions.openAppDetails(this) }
+            Step.BATTERY -> if (SystemActions.ignoringBattery(this)) next() else { tried = true; SystemActions.requestIgnoreBattery(this) }
             Step.TILE -> if (tileResult != null) finishOnboarding() else SystemActions.requestAddTile(this) { ok ->
                 tileResult = ok; render(announce = false)
             }
@@ -100,8 +126,7 @@ class OnboardingActivity : Activity() {
 
     private fun next() {
         if (index >= steps.lastIndex) { finishOnboarding(); return }
-        index++; tried = false
-        render(announce = true)
+        goTo(index + 1)
     }
 
     private fun finishOnboarding() {
@@ -113,10 +138,11 @@ class OnboardingActivity : Activity() {
         step, overlayOk = SystemActions.hasOverlay(this), notifOk = SystemActions.notifGranted(this),
         batteryOk = SystemActions.ignoringBattery(this), tried = tried,
         notifPermanentlyDenied = notifPermanentlyDenied, tileResult = tileResult, sdk = Build.VERSION.SDK_INT,
+        samsung = SystemActions.isSamsung(),
     )
 
     private fun render(announce: Boolean) {
-        val title = OnboardingContent.render(findViewById(android.R.id.content), content(), index, steps.size)
+        val title = OnboardingContent.render(findViewById(android.R.id.content), content(), index, steps.size, onDot = ::goTo)
         if (announce) {
             // 단계가 바뀌면 TalkBack 초점을 제목으로(제목부터 읽게)
             title.post { title.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) }

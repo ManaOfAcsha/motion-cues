@@ -19,7 +19,9 @@ import app.cash.paparazzi.Paparazzi
 import com.android.resources.NightMode
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.ui.BdDialog
 import io.github.manaofacsha.ridedots.ui.DiagnosticsActivity
+import io.github.manaofacsha.ridedots.ui.MainActivity
 import io.github.manaofacsha.ridedots.ui.HomeInputs
 import io.github.manaofacsha.ridedots.ui.MainState
 import io.github.manaofacsha.ridedots.ui.MainUi
@@ -35,7 +37,7 @@ import org.junit.Test
 abstract class Base(config: DeviceConfig) {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = config, theme = "AppTheme", maxPercentDifference = 0.0)
 
-    protected val V = "0.3.0"
+    protected val V = "0.3.1"
     protected fun ctx() = PrefsContext(paparazzi.context)
 
     protected fun main(state: MainState, tab: Int = 0, setup: (Prefs) -> Unit = {}): View {
@@ -50,12 +52,23 @@ abstract class Base(config: DeviceConfig) {
         return root
     }
 
-    protected fun onboarding(step: Step, index: Int, n: Int = 5, overlayOk: Boolean = false, tried: Boolean = false, tile: Boolean? = null): View {
+    protected fun onboarding(step: Step, index: Int, n: Int = 5, overlayOk: Boolean = false, tried: Boolean = false, tile: Boolean? = null,
+                             batteryOk: Boolean = false, samsung: Boolean = false): View {
         val root = LayoutInflater.from(paparazzi.context).inflate(R.layout.activity_onboarding, null)
-        val c = OnboardingContent.of(step, overlayOk = overlayOk, notifOk = false, batteryOk = false, tried = tried,
-            notifPermanentlyDenied = false, tileResult = tile, sdk = 34)
+        val c = OnboardingContent.of(step, overlayOk = overlayOk, notifOk = false, batteryOk = batteryOk, tried = tried,
+            notifPermanentlyDenied = false, tileResult = tile, sdk = 34, samsung = samsung)
         OnboardingContent.render(root, c, index, n)
         return root
+    }
+
+    /** 확인 창: 실제 창처럼 어두운 바탕 가운데에 카드 */
+    protected fun dialog(spec: BdDialog.Spec): View {
+        val c = paparazzi.context
+        val v = BdDialog.buildView(c, spec)
+        return FrameLayout(c).apply {
+            setBackgroundColor(Color.parseColor("#77746C"))
+            addView(v.root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
+        }
     }
 
     protected val off = HomeInputs(hasOverlay = true, running = false)
@@ -66,15 +79,30 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
     @Test fun a1_onboarding_intro() = paparazzi.snapshot(onboarding(Step.INTRO, 0))
     @Test fun a2_onboarding_overlay_denied() = paparazzi.snapshot(onboarding(Step.OVERLAY, 1, tried = true))
     @Test fun a3_onboarding_tile_manual() = paparazzi.snapshot(onboarding(Step.TILE, 4, tile = false))
+    @Test fun a4_onboarding_notif() = paparazzi.snapshot(onboarding(Step.NOTIF, 2))
+    @Test fun a5_onboarding_battery() = paparazzi.snapshot(onboarding(Step.BATTERY, 3, samsung = true))
+    @Test fun a6_onboarding_battery_not_yet() = paparazzi.snapshot(onboarding(Step.BATTERY, 3, tried = true))
+    @Test fun a7_onboarding_battery_ok() = paparazzi.snapshot(onboarding(Step.BATTERY, 3, batteryOk = true))
+    @Test fun a8_onboarding_tile() = paparazzi.snapshot(onboarding(Step.TILE, 4))
 
     @Test fun b1_home_off() = paparazzi.snapshot(main(MainState(home = off, versionName = V)))
     @Test fun b2_home_running() = paparazzi.snapshot(main(MainState(home = moving, versionName = V)) { it.applyPreset(io.github.manaofacsha.ridedots.settings.Presets.byId("video")!!) })
     @Test fun b3_home_no_permission() = paparazzi.snapshot(main(MainState(home = off.copy(hasOverlay = false), versionName = V)))
     @Test fun b4_home_update_ready() = paparazzi.snapshot(main(MainState(home = off.copy(updateReadyName = "0.3.1"), versionName = V)))
     @Test fun b5_home_sensor_problem() = paparazzi.snapshot(main(MainState(home = moving.copy(sensorStalled = true), versionName = V)))
+    @Test fun b7_home_battery_off() = paparazzi.snapshot(main(MainState(home = off.copy(batteryRestricted = true), versionName = V)))
     @Test fun b6_home_survey_custom() = paparazzi.snapshot(main(MainState(home = off.copy(pendingSurveys = 2, research = true), versionName = V)) { it.dotSizeDp = 11 })
 
     @Test fun c1_settings() = paparazzi.snapshot(main(MainState(home = off, versionName = V, updateStatus = "최신 버전입니다 (12:30 확인)"), tab = 1))
+    @Test fun c2_settings_battery_off() = paparazzi.snapshot(main(MainState(home = off.copy(batteryRestricted = true), versionName = V, samsung = true), tab = 1))
+
+    @Test fun k1_dialog_clear() = paparazzi.snapshot(dialog(MainActivity.DLG_CLEAR))
+    @Test fun k2_dialog_research() = paparazzi.snapshot(dialog(MainActivity.DLG_RESEARCH))
+    @Test fun k3_dialog_unknown_sources() = paparazzi.snapshot(dialog(MainActivity.DLG_UNKNOWN_SOURCES))
+    @Test fun k4_dialog_stop_install() = paparazzi.snapshot(dialog(MainActivity.DLG_STOP_INSTALL))
+    @Test fun k5_dialog_tile() = paparazzi.snapshot(dialog(MainActivity.DLG_TILE))
+    @Test fun k6_dialog_no_records() = paparazzi.snapshot(dialog(MainActivity.DLG_NO_RECORDS))
+
     @Test fun d1_research_on() = paparazzi.snapshot(main(MainState(home = off.copy(pendingSurveys = 1, research = true), versionName = V,
         researchCount = 12, cuesShownRides = 6, cuesHiddenRides = 6, surveyedRides = 11), tab = 2) { it.researchEnabled = true })
     @Test fun d2_research_off() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = 2))
@@ -113,12 +141,15 @@ class DarkShots : Base(DeviceConfig.PIXEL_5.copy(nightMode = NightMode.NIGHT)) {
     @Test fun h1_home_running_dark() = paparazzi.snapshot(main(MainState(home = moving.copy(resting = true), versionName = V)))
     @Test fun h2_settings_dark() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = 1))
     @Test fun h3_onboarding_dark() = paparazzi.snapshot(onboarding(Step.OVERLAY, 1, overlayOk = true))
+    @Test fun h4_dialog_dark() = paparazzi.snapshot(dialog(MainActivity.DLG_CLEAR))
 }
 
 class BigFontShots : Base(DeviceConfig.PIXEL_5.copy(fontScale = 2.0f)) {
     @Test fun i1_home_font200() = paparazzi.snapshot(main(MainState(home = off, versionName = V)))
     @Test fun i2_settings_font200() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = 1))
     @Test fun i3_onboarding_font200() = paparazzi.snapshot(onboarding(Step.OVERLAY, 1, tried = true))
+    @Test fun i4_dialog_font200() = paparazzi.snapshot(dialog(MainActivity.DLG_UNKNOWN_SOURCES))
+    @Test fun i5_onboarding_battery_font200() = paparazzi.snapshot(onboarding(Step.BATTERY, 3, tried = true))
 }
 
 /** 아이콘 시트: 앱 아이콘(큰/48px/테마 아이콘), 알림·타일 아이콘(24dp 를 밝은/어두운 바탕에) */

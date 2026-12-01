@@ -34,12 +34,28 @@ v0.3.0 부터 한 화면에 몰려 있던 기능을 **첫 실행 안내 + 하단
 - 그 밖의 캡처: [센서 문제](docs/screenshots/home_sensor_problem.png) · [설문 대기·직접 설정](docs/screenshots/home_survey_custom.png) · [연구 꺼짐](docs/screenshots/research_off.png) · [진단](docs/screenshots/diagnostics.png) · [타일 손 안내](docs/screenshots/onboarding_tile_manual.png) · [다크 설정](docs/screenshots/settings_dark.png) · [다크 안내](docs/screenshots/onboarding_dark.png) · [200% 설정](docs/screenshots/settings_font200.png) · [200% 안내](docs/screenshots/onboarding_font200.png)
 - 아이콘(앱 아이콘 48px 포함, 테마 아이콘, 알림·타일): [docs/screenshots/icons.png](docs/screenshots/icons.png)
 
+### v0.3.1 바뀐 화면 (실사용 지적 3가지)
+
+| 백그라운드 실행 (설정 탭 맨 위) | 홈 경고 (허용 안 됐을 때) | 안내: 이전 버튼 · 실제 상태로 판정 | 확인 창 (전 → 후) |
+|---|---|---|---|
+| <img src="docs/screenshots/settings_battery_off.png" width="200" alt="설정 탭 백그라운드 실행 카드"> | <img src="docs/screenshots/home_battery_off.png" width="200" alt="홈 백그라운드 실행 경고"> | <img src="docs/screenshots/onboarding_battery_not_yet.png" width="200" alt="안내 배터리 단계"> | <img src="docs/screenshots/dialog_before_v030.png" width="95" alt="이전 확인 창"> <img src="docs/screenshots/dialog_clear.png" width="95" alt="새 확인 창"> |
+
+- **백그라운드 실행**: '설정하기'를 누르면 시스템 **'허용' 창**이 바로 뜹니다(한 번 누르면 끝). 창이 안 뜨는 기기는 배터리 최적화 목록 → 앱 정보 화면 순서로 엽니다. 상태(✓ 허용됨 / ✕ 안 됨)는 실제 값으로 보여 주고, 안 됐으면 홈에도 분홍 경고 카드가 뜹니다. 삼성 폰은 '절전 예외 앱' 안내와 '삼성 배터리 설정 열기' 버튼이 추가로 보입니다(기기마다 화면 경로가 달라 못 열면 앱 정보 화면).
+- **시작 안내**: 아래에 **‹ 이전** 버튼(1단계 제외), 뒤로 가기(제스처 포함)도 이전 단계, 위의 지나온 단계 점을 눌러도 돌아갑니다. 끝난 뒤에는 **정보 탭 → '시작 안내 다시 보기 (처음부터)'**.
+- **확인 창**: 시스템 창 대신 앱이 그리는 창 하나로 통일 — 취소 왼쪽·확인 오른쪽, 버튼 높이 56dp, 글자는 버튼 가운데, 글자 크게(130% 넘게)면 버튼을 위아래로 쌓음. 캡처: [연구 동의](docs/screenshots/dialog_research.png) · [설치 허용](docs/screenshots/dialog_unknown_sources.png) · [끄고 설치](docs/screenshots/dialog_stop_install.png) · [타일 안내](docs/screenshots/dialog_tile.png) · [기록 없음](docs/screenshots/dialog_no_records.png) · [다크](docs/screenshots/dialog_dark.png) · [글자 200%](docs/screenshots/dialog_font200.png)
+- 안내 단계별: [1 원리](docs/screenshots/onboarding_intro.png) · [2 권한](docs/screenshots/onboarding_overlay_denied.png) · [3 알림](docs/screenshots/onboarding_notif.png) · [4 백그라운드](docs/screenshots/onboarding_battery.png) · [4 허용됨](docs/screenshots/onboarding_battery_ok.png) · [5 타일](docs/screenshots/onboarding_tile.png) · [4 글자 200%](docs/screenshots/onboarding_battery_font200.png)
+
 ## 설치법
 
 1. 휴대폰에서 위 링크를 열어 `RideDots-*.apk` 를 내려받습니다.
 2. 파일을 누르면 "출처를 알 수 없는 앱" 경고가 나옵니다 → **설정 → 이 출처 허용** 을 켜고 설치합니다.
    (Play 프로텍트 경고가 뜨면 "무시하고 설치". 서명 인증서 SHA-256 은 릴리스 노트에 적혀 있습니다.)
-3. 앱을 처음 열면 **시작 안내(5단계)** 가 나옵니다: 원리 → **다른 앱 위에 표시** 켜기(목록에서 RideDots → 스위치) → 알림 허용 → (선택) 배터리 제한 풀기 → 빠른 설정 타일 추가. 언제든 건너뛸 수 있고, 정보 탭에서 다시 볼 수 있습니다.
+3. 앱을 처음 열면 **시작 안내(5단계)** 가 나옵니다: 원리 → **다른 앱 위에 표시** 켜기(목록에서 RideDots → 스위치) → 알림 허용 → **백그라운드 실행 허용**(뜨는 창에서 '허용') → 빠른 설정 타일 추가. 언제든 건너뛰거나 **‹ 이전**으로 돌아갈 수 있고, 정보 탭에서 다시 볼 수 있습니다.
+4. 백그라운드 실행을 건너뛰었다면 나중에 **설정 탭 맨 위 '백그라운드 실행' → 설정하기**에서 켭니다(홈에도 경고 카드가 보입니다).
+
+### 백그라운드 실행 권한(REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)을 쓰는 이유 (v0.3.1+)
+
+휴대폰이 배터리를 아끼려고 RideDots 를 재우면, 다른 앱을 보는 중에도 센서가 멈춰 점이 굳습니다. 예전에는 사용자가 앱 정보 > 배터리 > '제한 없음'을 직접 찾아야 했는데 찾기 어렵다는 지적이 있어, 이 권한으로 **시스템 '허용' 창을 바로 띄웁니다**. 허용 여부는 사용자가 고르며, 거부해도 앱은 그대로 쓸 수 있습니다. 이 앱은 Play 스토어가 아니라 GitHub 에서 배포하므로 Play 의 이 권한 제한 정책 대상이 아닙니다. 허용해도 하는 일은 같습니다 — 켜 둔 동안만 센서를 읽고, 끄면 아무것도 돌지 않습니다.
 
 ## 자동 업데이트 (v0.2.1+)
 
@@ -100,7 +116,8 @@ v0.3.0 부터 한 화면에 몰려 있던 기능을 **첫 실행 안내 + 하단
 ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :app:recordPaparazziDebug
 # 결과: app/src/test/snapshots/images/*.png → docs/screenshots/ 로 복사
 ```
-캡처 코드: [`app/src/screenshotTest`](app/src/screenshotTest/kotlin/io/github/manaofacsha/ridedots/shots/Screens.kt) — 홈 상태 7가지, 탭 4개, 온보딩, 설문, 진단, 다크 모드, 글자 200%, 아이콘.
+캡처 코드: [`app/src/screenshotTest`](app/src/screenshotTest/kotlin/io/github/manaofacsha/ridedots/shots/Screens.kt) — 홈 상태 8가지, 탭 4개, 온보딩 단계별, 확인 창 6종, 설문, 진단, 다크 모드, 글자 200%, 아이콘.
+(`-Pscreenshots` 연결은 `app/build.gradle.kts` 맨 아래. v0.3.0 커밋에서 빠져 있던 것을 v0.3.1 에서 채웠습니다.)
 
 ## 점이 멈춘 것 같을 때 (v0.2.2)
 
@@ -110,7 +127,10 @@ ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :a
   **움직임 확인** 버튼을 누르고 폰을 흔들면 10초 동안 손떨림 억제 없이 점이 따라 움직이는지 볼 수 있습니다.
 - 센서 신호가 2.5초 넘게 끊기면 앱이 센서를 다시 켜고, 그동안 멈춘 점은 숨깁니다. 다시 켜도 안 되면 알림으로 알려 줍니다(연구 기록에 `sensor_stalls` 등으로 남음).
 
-## 검증 상태 (v0.3.0)
+## 검증 상태 (v0.3.1)
+
+- ✅ v0.3.1: 실사용 지적 3가지 수정(백그라운드 실행 설정, 안내 '이전', 확인 창 버튼 처짐). 홈 알림 카드 순서 테스트 추가, **전체 62개 통과**. 확인 창 6종·안내 5단계(이전 버튼 포함)·설정 탭 새 카드·배터리 상태별 홈을 렌더링 캡처로 확인(다크·글자 200% 포함). 이전 확인 창도 같은 도구로 렌더링해 버튼이 카드 아래 테두리에 붙는 것을 재현했습니다.
+- ❌ v0.3.1 도 **실제 휴대폰에서는 확인하지 못했습니다**: 시스템 '허용' 창이 실제로 뜨는지(제조사별), 삼성 배터리 화면 바로가기, 제스처·예측형 뒤로 가기 동작은 기기에서 확인이 필요합니다.
 
 - ✅ v0.3.0: 화면 구조·디자인 전면 개편(기능 로직은 그대로). 홈 상태·알림 카드 판단 로직 JVM 테스트 4개 추가, 기존 테스트 포함 전부 통과. 22장 렌더링 캡처로 브루탈리즘 일관성·글자 잘림(200%)·다크 모드 확인, 대비 16쌍 실측(최저 7.4:1).
 - ❌ v0.3.0 화면도 **실제 휴대폰에서는 아직 확인하지 못했습니다**(TalkBack 낭독·권한 설정에서 돌아오기·타일 추가 창 등). 캡처는 layoutlib 렌더링입니다.
@@ -143,10 +163,11 @@ Apache License 2.0 — [LICENSE](LICENSE)
 
 - **Install**: download the APK from [Releases](https://github.com/ManaOfAcsha/motion-cues/releases/latest), allow "install unknown apps", then grant **Display over other apps**. Android 8.0+.
 - **Use**: one big Start/Stop button, a Quick Settings tile, and a Stop action in the notification. Touches pass through the overlay.
-- **UI (v0.3.0)**: first-run onboarding (principle → overlay permission → notifications → optional battery → QS tile, each skippable with recovery hints) and 4 bottom tabs (Home / Settings / Research / Info), in a neo-brutalist style (3dp black borders, hard 5dp offset shadows, flat yellow/pink/sky/lime, dark mode with light borders). Plain Views, no new runtime dependencies. Screenshots above are layoutlib renders (Paparazzi, test-only). Design: [docs/UX.md](docs/UX.md), [docs/DESIGN.md](docs/DESIGN.md).
+- **UI (v0.3.0)**: first-run onboarding (principle → overlay permission → notifications → background-run permission → QS tile, each skippable with recovery hints; v0.3.1 adds a visible Back button and gesture back = previous step) and 4 bottom tabs (Home / Settings / Research / Info), in a neo-brutalist style (3dp black borders, hard 5dp offset shadows, flat yellow/pink/sky/lime, dark mode with light borders). Plain Views, no new runtime dependencies. Screenshots above are layoutlib renders (Paparazzi, test-only). Design: [docs/UX.md](docs/UX.md), [docs/DESIGN.md](docs/DESIGN.md).
 - **How**: linear-acceleration + gravity sensors → projection onto the horizontal plane relative to where the user is looking (works in any holding angle / screen rotation) → 2 Hz low-pass + gated slow bias removal + gyro-based hand-motion suppression → dots displaced opposite to acceleration, drawn in two narrow edge windows.
 - **Presets** (v0.2.0): default (recommended), video/games, reading, city bus, highway, highly susceptible, train/boat, plus custom. Rationale and evidence table: [docs/RESEARCH.md](docs/RESEARCH.md) §5B–5C. Red-team findings and fixes: [docs/REDTEAM.md](docs/REDTEAM.md).
 - **Research mode (opt-in)**: per-ride summary (duration, acceleration stats, settings, preset) + post-ride survey (MISC 0–10, vehicle type), stored on-device only, exported as CSV via the share sheet. ON/OFF condition is assigned by the app in balanced random blocks. No location, no identifiers; nothing is uploaded. Self-experiment protocol: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md).
+- **Background run** (v0.3.1): uses `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` to show the system "allow" dialog in one tap (falls back to the battery-optimization list, then App info). Sideloaded from GitHub, so Play's policy on this permission does not apply. Status card at the top of Settings, warning card on Home when not allowed, extra hint/deep link on Samsung. All dialogs are now one custom neo-brutalist dialog (Cancel left, OK right, 56dp buttons, stacked at large font scales).
 - **In-app auto-update** (v0.2.1+): checks `releases/latest/download/latest.json` on app open and once a day (JobScheduler, unmetered network only by default, can be turned off; downloads via HttpURLConnection). The APK is installed via a PackageInstaller session only if its SHA-256 matches and its signing certificate equals the installed app's; no downgrades. On Android 12–16 self-updates are usually silent (`USER_ACTION_NOT_REQUIRED`) once "install unknown apps" is allowed for RideDots; otherwise a confirmation dialog appears. Installation is deferred while the dots are running. INTERNET permission is used for this only (DownloadManager also requires it). Users of v0.1.0/v0.2.0 must install v0.2.1 manually once.
 - **Evidence**: small-sample studies only; see [docs/RESEARCH.md](docs/RESEARCH.md) (Korean, with sources and evidence ratings).
 - **Diagnostics** (v0.2.2): a sensor watchdog re-registers sensors after 2.5 s without samples (and hides stale dots); a diagnostics screen shows live sensor rates, dot offset, hand-guard/auto-hide state and attached overlay windows; dots dim to ~50% ("resting") when the vehicle is calm.

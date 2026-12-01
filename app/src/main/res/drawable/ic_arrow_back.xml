@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 이전(왼쪽 꺾쇠). 오른쪽에서 왼쪽 언어에선 뒤집힌다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp"
+    android:autoMirrored="true"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M15,4l-8,8l8,8" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.2"
+        android:strokeLineCap="square" android:strokeLineJoin="miter" />
+</vector>

@@ -73,3 +73,10 @@ android {
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }
+
+// 화면 캡처(Paparazzi): -Pscreenshots 를 줄 때만 플러그인과 캡처 코드(src/screenshotTest)를 붙인다.
+// 평소 빌드·테스트·릴리스 APK 에는 영향 없음. 실행법은 README '화면 캡처 다시 만들기'.
+if (project.hasProperty("screenshots")) {
+    apply(plugin = "app.cash.paparazzi")
+    android.sourceSets.getByName("test").java.srcDir("src/screenshotTest/kotlin")
+}

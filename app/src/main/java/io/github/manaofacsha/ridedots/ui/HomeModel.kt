@@ -15,7 +15,7 @@ enum class HomeStatus(val major: Boolean) {
     MOVING(false),
 }
 
-enum class NoticeKind { PROBLEM, NOTIF_OFF, SURVEY, UPDATE_READY, UPDATE_AFTER_RIDE }
+enum class NoticeKind { PROBLEM, NOTIF_OFF, BATTERY_OFF, SURVEY, UPDATE_READY, UPDATE_AFTER_RIDE }
 
 data class HomeInputs(
     val hasOverlay: Boolean,
@@ -29,6 +29,8 @@ data class HomeInputs(
     /** 서비스가 남긴 마지막 문제(시작 실패 등). 꺼져 있을 때만 카드로 보임 */
     val lastProblem: String? = null,
     val notifBlocked: Boolean = false,
+    /** 백그라운드 실행(배터리 최적화 제외)이 허용되지 않음 → 화면을 보는 중에도 점이 굳을 수 있다 */
+    val batteryRestricted: Boolean = false,
     val pendingSurveys: Int = 0,
     val updateReadyName: String? = null,
 )
@@ -45,13 +47,14 @@ object HomeModel {
     }
 
     /**
-     * 한 번에 하나만: 지난 문제 > 알림 꺼짐 > 설문 대기 > 업데이트.
+     * 한 번에 하나만: 지난 문제 > 알림 꺼짐 > 백그라운드 실행 안 됨 > 설문 대기 > 업데이트.
      * 권한 없음·센서 문제는 상태 카드와 주 버튼이 이미 말하므로 카드를 겹쳐 띄우지 않는다(홈을 스크롤 없이 유지).
      */
     fun notice(i: HomeInputs): NoticeKind? = when {
         !i.hasOverlay && !i.running -> null
         !i.running && i.lastProblem != null -> NoticeKind.PROBLEM
         i.notifBlocked -> NoticeKind.NOTIF_OFF
+        i.batteryRestricted -> NoticeKind.BATTERY_OFF
         !i.running && i.pendingSurveys > 0 -> NoticeKind.SURVEY
         i.updateReadyName != null && i.running -> NoticeKind.UPDATE_AFTER_RIDE
         i.updateReadyName != null -> NoticeKind.UPDATE_READY

@@ -31,11 +31,13 @@ data class MainState(
     val updateChanges: List<String> = emptyList(),
     val canInstall: Boolean = true,
     val installing: Boolean = false,
+    /** 삼성(One UI) → 절전 예외 안내·버튼 추가 */
+    val samsung: Boolean = false,
 )
 
 enum class UiAction {
     TOGGLE, OPEN_OVERLAY, OPEN_DIAG, OPEN_NOTIF_SETTINGS, OPEN_SURVEY, INSTALL_UPDATE, ALLOW_UNKNOWN,
-    CHECK_UPDATE, RESEARCH_ON_REQUEST, EXPORT, CLEAR, ADD_TILE, BATTERY, ONBOARDING,
+    CHECK_UPDATE, RESEARCH_ON_REQUEST, EXPORT, CLEAR, ADD_TILE, BATTERY, BATTERY_SAMSUNG, ONBOARDING,
     LINK_SOURCE, LINK_RESEARCH, LINK_PROTOCOL, LINK_RELEASES, SETTINGS_CHANGED, TAB_CHANGED,
 }
 
@@ -122,6 +124,8 @@ class MainUi(
         v<Button>(R.id.btnReset).setOnClickListener { prefs.applyPreset(Presets.DEFAULT); syncControls(); onAction(UiAction.SETTINGS_CHANGED) }
         v<Switch>(R.id.swAutoUpdate).setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> if (!binding) onAutoUpdate(c) }
         v<Switch>(R.id.swWifiOnly).setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> if (!binding) onWifiOnly(c) }
+        click(R.id.btnBgSetup, UiAction.BATTERY)
+        click(R.id.btnBgSamsung, UiAction.BATTERY_SAMSUNG)
         click(R.id.btnUpdateCheck, UiAction.CHECK_UPDATE)
         click(R.id.btnUpdateAllow, UiAction.ALLOW_UNKNOWN)
         click(R.id.btnUpdateInstall, UiAction.INSTALL_UPDATE)
@@ -282,6 +286,10 @@ class MainUi(
             "끌 때는 이 화면의 '정지'나 빠른 설정 '멀미 점' 타일을 쓰세요." +
                 if (i.research) " 탑승 후 설문은 연구 탭에서 남길 수 있어요." else "",
             "알림 설정 열기", UiAction.OPEN_NOTIF_SETTINGS)
+        NoticeKind.BATTERY_OFF -> Notice(R.drawable.bd_card_pink, R.drawable.ic_battery,
+            "백그라운드 실행이 꺼져 있어요",
+            "다른 앱을 보는 동안 점이 굳을 수 있어요. 누르고 뜨는 창에서 '허용'만 누르면 돼요.",
+            "백그라운드 실행 설정하기", UiAction.BATTERY)
         NoticeKind.SURVEY -> Notice(R.drawable.bd_card_sky, R.drawable.ic_survey,
             "지난 탑승 설문 ${i.pendingSurveys}건",
             "1분이면 돼요. 멀미 정도와 탈것만 골라 주세요.",
@@ -297,6 +305,31 @@ class MainUi(
     }
 
     private fun renderSettings(s: MainState) {
+        // 백그라운드 실행 카드(맨 위): 상태 꼬리표 + 설정하기
+        val bgOk = !s.home.batteryRestricted
+        v<View>(R.id.cardBackground).setBackgroundResource(if (bgOk) R.drawable.bd_card_surface else R.drawable.bd_card_pink)
+        v<TextView>(R.id.txtBgBadge).apply {
+            text = if (bgOk) "✓ 허용됨" else "✕ 안 됨"
+            setBackgroundResource(if (bgOk) R.drawable.bd_card_lime else R.drawable.bd_card_surface)
+            setTextColor(ctx.getColor(if (bgOk) R.color.bd_on_accent else R.color.bd_ink))
+            contentDescription = if (bgOk) "백그라운드 실행 허용됨" else "백그라운드 실행 안 됨"
+        }
+        val onCard = ctx.getColor(if (bgOk) R.color.bd_ink else R.color.bd_on_accent)
+        v<TextView>(R.id.txtBgTitle).apply { setTextColor(onCard); compoundDrawableTintList = android.content.res.ColorStateList.valueOf(onCard) }
+        v<TextView>(R.id.txtBgBody).apply {
+            setTextColor(onCard)
+            text = if (bgOk) "다른 앱을 보는 동안에도 점이 멈추지 않게 허용돼 있어요." +
+                (if (s.samsung) "\n\n${SystemActions.SAMSUNG_STEPS}" else "")
+            else "지금은 휴대폰이 RideDots 를 재울 수 있어 점이 굳을 수 있어요. '설정하기'를 누르고, 뜨는 창에서 '허용'을 누르세요." +
+                (if (s.samsung) "\n\n${SystemActions.SAMSUNG_STEPS}" else "")
+        }
+        v<Button>(R.id.btnBgSetup).apply {
+            text = if (bgOk) "배터리 설정 확인" else "설정하기"
+            setBackgroundResource(if (bgOk) R.drawable.bd_btn_surface else R.drawable.bd_btn_yellow)
+            setTextColor(ctx.getColorStateList(if (bgOk) R.color.bd_text_surface else R.color.bd_text_enabled))
+        }
+        v<View>(R.id.btnBgSamsung).visibility = if (s.samsung) View.VISIBLE else View.GONE
+
         binding = true
         v<TextView>(R.id.txtVersion).text = "지금 버전: ${s.versionName}"
         v<Switch>(R.id.swAutoUpdate).isChecked = s.autoUpdate

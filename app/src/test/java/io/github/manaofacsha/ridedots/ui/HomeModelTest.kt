@@ -32,6 +32,19 @@ class HomeModelTest {
         assertNull(HomeModel.notice(off))
     }
 
+    @Test fun battery_warning_after_notif_before_survey_and_update() {
+        val b = off.copy(batteryRestricted = true, pendingSurveys = 1, updateReadyName = "0.3.1")
+        assertEquals(NoticeKind.BATTERY_OFF, HomeModel.notice(b))
+        assertEquals(NoticeKind.NOTIF_OFF, HomeModel.notice(b.copy(notifBlocked = true)))
+        assertEquals(NoticeKind.PROBLEM, HomeModel.notice(b.copy(lastProblem = "x")))
+        // 켜진 동안에도 보인다(점이 굳는 원인이 될 수 있으므로)
+        assertEquals(NoticeKind.BATTERY_OFF, HomeModel.notice(on.copy(batteryRestricted = true)))
+        // 권한 없음 화면에서는 권한이 먼저
+        assertNull(HomeModel.notice(b.copy(hasOverlay = false)))
+        // 허용되면 사라지고 다음 순서(설문)
+        assertEquals(NoticeKind.SURVEY, HomeModel.notice(b.copy(batteryRestricted = false)))
+    }
+
     @Test fun update_is_not_installable_while_riding() {
         assertEquals(NoticeKind.UPDATE_AFTER_RIDE, HomeModel.notice(on.copy(updateReadyName = "0.3.0")))
         // 탑승 중에는 설문 카드도 띄우지 않음(내린 뒤)

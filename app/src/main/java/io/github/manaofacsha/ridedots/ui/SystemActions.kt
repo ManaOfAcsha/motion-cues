@@ -33,7 +33,43 @@ object SystemActions {
         a.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.packageName))
     }.recoverCatching { openAppDetails(a) }.isSuccess
 
-    /** 앱 정보 화면(배터리 > 제한 없음). 배터리 최적화 '요청' 권한은 쓰지 않는다(정책·권한 추가 없이). */
+    /**
+     * 백그라운드 실행(배터리 최적화 제외) 허용 — 시스템 '허용/거부' 창을 바로 띄운다(한 번 누르면 끝).
+     * REQUEST_IGNORE_BATTERY_OPTIMIZATIONS 권한이 필요하다(사이드로드 배포라 Play 정책 무관, README 참고).
+     * 일부 제조사는 이 창을 막아 두므로 실패하면 → 배터리 최적화 목록 → 앱 정보 화면 순서로 물러선다.
+     * 이미 허용돼 있으면 앱 정보 화면(배터리 항목 확인용)을 연다.
+     */
+    fun requestIgnoreBattery(a: Activity): Boolean {
+        if (ignoringBattery(a)) return openAppDetails(a)
+        return runCatching {
+            a.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${a.packageName}")))
+        }.recoverCatching {
+            a.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }.isSuccess || openAppDetails(a)
+    }
+
+    /** 삼성(One UI)은 '배터리 > 백그라운드 사용 제한(절전 예외 앱·사용하지 않는 앱 절전)'이 따로 있다. */
+    fun isSamsung(): Boolean = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
+    /**
+     * 삼성 '디바이스 케어 > 배터리' 화면을 연다 [기기·One UI 버전마다 다를 수 있음 → 추정 경로].
+     * 없으면 앱 정보 화면으로 물러선다.
+     */
+    fun openSamsungBattery(a: Activity): Boolean {
+        val candidates = listOf(
+            ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+            ComponentName("com.samsung.android.sm", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+            ComponentName("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
+        )
+        for (c in candidates) {
+            if (runCatching { a.startActivity(Intent().setComponent(c)) }.isSuccess) return true
+        }
+        return openAppDetails(a)
+    }
+
+    const val SAMSUNG_STEPS = "삼성 폰은 한 가지 더: 설정 > 배터리 > 백그라운드 사용 제한 → '사용하지 않는 앱을 절전 상태로 전환'을 끄거나, '절전 예외 앱'에 RideDots 를 추가하세요."
+
+    /** 앱 정보 화면(배터리 > 제한 없음). 허용 창이 안 뜨는 기기의 마지막 길. */
     fun openAppDetails(a: Activity) = runCatching {
         a.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.packageName}")))
     }.isSuccess
