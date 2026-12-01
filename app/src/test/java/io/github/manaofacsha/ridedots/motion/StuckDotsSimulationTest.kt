@@ -109,10 +109,10 @@ class StuckDotsSimulationTest {
     }
 
     @Test fun constantHandTremorDoesNotHideForeverOnHighway() {
-        // 차량 진동으로 자이로가 평소 0.5 rad/s 안팎이어도(임계 1.2 미만) 점이 억제되지 않아야 한다.
+        // 차량 진동으로 자이로가 평소 0.5 rad/s 안팎이어도(기준 1.0 미만) 입력 멈춤이 거의 없어야 한다.
         val sim = Sim(CuePipeline(), 3)
         var suppressed = 0; var n = 0
-        sim.drive(300f, vib = 0.8f, gyro = 0.5f, lat = { s -> 1.5f * sin(s / 5f) }) { _, f -> n++; if (f.handSuppressed) suppressed++ }
+        sim.drive(300f, vib = 0.8f, gyro = 0.5f, lat = { s -> 1.5f * sin(s / 5f) }) { _, f -> n++; if (f.handHold) suppressed++ }
         assertTrue("억제 비율 ${suppressed.toFloat() / n}", suppressed.toFloat() / n < 0.05f)
     }
 

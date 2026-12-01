@@ -72,7 +72,7 @@ class DiagnosticsActivity : Activity() {
         val running = CueService.running
         val testLeft = CueService.motionTestUntilMs - now
         val testing = running && testLeft > 0
-        testBtn.text = if (testing) "지금 폰을 좌우로 흔들어 보세요 (${(testLeft + 999) / 1000}초)" else "움직임 확인 (10초 동안 손떨림 억제 끄기)"
+        testBtn.text = if (testing) "지금 폰을 좌우로 흔들어 보세요 (${(testLeft + 999) / 1000}초)" else "움직임 확인 (10초 동안 손 움직임 감지 끄기)"
         testBtn.isEnabled = !testing
         val prefs = Prefs(this)
         val windows = DotsOverlayViewCount.attached()
@@ -87,9 +87,9 @@ class DiagnosticsActivity : Activity() {
             windows > 2 -> "⚠ 점 창이 ${windows}개 붙어 있습니다(정상 2개). 멈춘 옛 창이 남았을 수 있어요. 캡처해 주세요."
             windows < 2 -> "⚠ 점 창이 ${windows}개뿐입니다(정상 2개). 캡처해 주세요."
             testing -> "움직임 확인 중: 흔들면 가장자리 점이 따라 움직여야 정상입니다."
-            d.guardGain < 0.5f -> "손으로 폰을 움직이는 중이라 점을 잠시 숨겼습니다(손떨림 억제)."
             !d.active -> "30초 넘게 조용해서 점을 숨겼습니다(움직일 때만 보이기). 정상입니다."
             d.resting -> "조용한 상태(정차·등속)라 점이 옅게 쉬는 중입니다. 정상입니다."
+            d.handMoving -> "손으로 폰을 움직이는 중이라 점을 제자리에 잡아 두었습니다(점은 계속 보임). 손을 멈추면 바로 다시 따라갑니다."
             else -> "정상: 센서가 들어오고 점이 움직임을 따라가고 있습니다."
         }
         val lines = listOf(
@@ -101,7 +101,7 @@ class DiagnosticsActivity : Activity() {
             "가속 크기: ${f(d.accel)} m/s² (움직임 기준 ${f(Defaults.MOVING_THRESHOLD)})",
             "영점 추정: ${f(d.bias)} m/s²",
             "점 이동: 가로 ${pct(d.offX)} · 세로 ${pct(d.offY)} (최대 ±100%)",
-            "손떨림 억제: ${if (d.guardGain < 0.5f) "켜짐" else "꺼짐"} (계수 ${f(d.guardGain)}) · 회전 ${f(d.gyroRate)} rad/s (기준 ${f(Defaults.HAND_GYRO_RAD_S, 1)})",
+            "손 움직임: ${if (d.handMoving) "감지(점 제자리 유지)" else if (d.handHold) "짧은 회전(잠깐 제자리)" else "없음"} · 회전 ${f(d.gyroRate)} rad/s (기준 ${f(Defaults.HAND_GYRO_RAD_S, 1)} · ${Defaults.HAND_SUSTAIN_MS}ms 연속) · 점은 숨기지 않음",
             "보임: 진하기 ${(d.fade * 100).toInt()}% · ${if (d.resting) "쉼" else if (d.active) "보임" else "숨김"} · 움직일 때만 보이기 ${if (prefs.autoHide) "켬" else "끔"}",
             "점 창: 화면에 ${windows}개 · 서비스 목록 ${d.windowsInList}개 (켜짐일 때 정상 2·2)",
             "센서 멈춤: 감지 ${d.stalls}회 · 재시도 실패 ${d.failures}회 · 회복 ${d.recoveries}회",

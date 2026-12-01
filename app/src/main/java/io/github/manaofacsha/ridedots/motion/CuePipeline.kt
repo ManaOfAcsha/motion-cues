@@ -5,15 +5,17 @@ package io.github.manaofacsha.ridedots.motion
  * 몇 시간짜리 주행도 JVM 시뮬레이션으로 검증할 수 있게 했다(v0.2.2).
  */
 data class CueFrame(
-    /** 점 오프셋(-1..1, 손 움직임 억제 반영) */
+    /** 점 오프셋(-1..1). 손 움직임 중에는 제자리 유지 */
     val offX: Float,
     val offY: Float,
-    /** 0..1 최종 진하기(자동 숨김·쉼·손 억제 반영) */
+    /** 0..1 최종 진하기(자동 숨김·쉼 반영). v0.3.2 부터 손 움직임은 진하기에 영향 없음 */
     val fade: Float,
     /** 필터 후 수평 가속 크기(m/s²) */
     val accel: Float,
-    /** 손 움직임 억제 계수(1 = 억제 없음) */
-    val guardGain: Float,
+    /** 가속 입력을 잠깐 무시하고 점을 제자리에 두는 중(짧은 회전 포함) */
+    val handHold: Boolean,
+    /** 손으로 폰을 움직이는 중으로 확정(기준 이상 회전이 연속) */
+    val handMoving: Boolean,
     /** 자동 숨김 판단상 보여야 하는지 */
     val active: Boolean,
     /** 보이는 중이지만 조용해서 '쉼'(옅게) 상태인지 — 정차·등속에서 점이 거의 안 움직이는 게 정상임을 알려 준다 */
@@ -21,7 +23,6 @@ data class CueFrame(
     /** '움직임 확인' 모드 중인지 */
     val testing: Boolean,
 ) {
-    val handSuppressed: Boolean get() = guardGain < 0.5f
     /** 연구 통계의 '점이 보였다' 기준 */
     val visible: Boolean get() = fade > 0.3f
 }
@@ -39,28 +40,45 @@ class CuePipeline(
     private var lastFrameMs = Long.MIN_VALUE
     private var quietSinceMs = Long.MIN_VALUE
 
-    var last: CueFrame = CueFrame(0f, 0f, 0f, 0f, 1f, false, false, false)
+    var last: CueFrame = CueFrame(0f, 0f, 0f, 0f, false, false, false, false, false)
         private set
 
     fun onGyro(rateRadS: Float, nowMs: Long) = guard.onGyro(rateRadS, nowMs)
 
+    private class Pending(val linear: Vec3, val gravity: Vec3, val rotation: Int, val timestampNs: Long, val atMs: Long)
+    /** 가속 샘플을 INPUT_DELAY_MS 만큼 붙잡아 두는 버퍼(손 회전 시작 직전 샘플을 되돌아가 버리기 위해). */
+    private val pending = ArrayDeque<Pending>()
+
     /** 센서를 다시 붙였을 때(화면 켜짐·감시견 재등록): 필터만 초기화, 보임 상태는 유지. */
-    fun resetFilters() = processor.reset()
+    fun resetFilters() { processor.reset(); pending.clear() }
 
     fun onAccel(linear: Vec3, gravity: Vec3, rotation: Int, timestampNs: Long, nowMs: Long): CueFrame {
-        val off = processor.process(linear, gravity, rotation, timestampNs)
-        val mag = processor.lastRide.magnitude
         val testing = nowMs <= testUntilMs
-        val g = when {
-            testing -> 1f
-            hasGyro -> guard.update(nowMs)
-            else -> 1f
+        val guarded = hasGyro && !testing
+        val handMoving = guarded && guard.handMovingAt(nowMs)
+        // 회전 가짜 가속(접선 성분 r·dω/dt)은 회전 속도보다 먼저 커져, 자이로 기준을 넘었을 땐 이미 몇 샘플이 들어와 있다.
+        // 그래서 가속을 INPUT_DELAY_MS 늦게 반영하고, 그 사이 빠른 회전이 시작되면 붙잡아 둔 샘플까지 버린다.
+        pending.addLast(Pending(linear, gravity, rotation, timestampNs, nowMs))
+        while (pending.size > MAX_PENDING) pending.removeFirst()
+        var hold = false
+        var off = processor.toOffset(processor.lastRide)
+        while (pending.isNotEmpty() && nowMs - pending.first().atMs >= INPUT_DELAY_MS) {
+            val s = pending.removeFirst()
+            hold = guarded && guard.holdingAt(s.atMs)
+            off = if (hold) processor.hold(s.timestampNs, if (guard.handMovingAt(s.atMs)) HAND_RELAX_TAU_SEC else 0f)
+            else processor.process(s.linear, s.gravity, s.rotation, s.timestampNs)
         }
-        val handMoving = g < 0.5f
-        val active = testing || !autoHideEnabled || autoHide.update(if (handMoving) 0f else mag, nowMs)
+        // 지금 이 순간 회전 중이면(버퍼 속 샘플은 곧 버려질 것) 자동 숨김·쉼 판단도 멈춘다.
+        if (guarded && guard.holdingAt(nowMs)) hold = true
+        val mag = processor.lastRide.magnitude
+        // 손 움직임 중에는 가속 값을 믿을 수 없으므로 자동 숨김·쉼 판단을 '그대로 둔다'(켜지지도, 다시 진해지지도 않게).
+        val active = testing || !autoHideEnabled ||
+            (if (hold) autoHide.isActive(nowMs) else autoHide.update(mag, nowMs))
         // 쉼: 보이는 중인데 REST_AFTER_MS 넘게 조용하면 점을 옅게(정상적으로 멈춘 상태라는 표시).
-        if (mag >= autoHide.threshold || handMoving) quietSinceMs = Long.MIN_VALUE
-        else if (quietSinceMs == Long.MIN_VALUE) quietSinceMs = nowMs
+        if (!hold) {
+            if (mag >= autoHide.threshold) quietSinceMs = Long.MIN_VALUE
+            else if (quietSinceMs == Long.MIN_VALUE) quietSinceMs = nowMs
+        }
         val resting = !testing && active && quietSinceMs != Long.MIN_VALUE && nowMs - quietSinceMs >= REST_AFTER_MS
         val target = when {
             !active -> 0f
@@ -69,8 +87,9 @@ class CuePipeline(
         }
         val dt = if (lastFrameMs == Long.MIN_VALUE) 0f else ((nowMs - lastFrameMs).coerceIn(0L, 500L)) / 1000f
         lastFrameMs = nowMs
-        val fade = fader.update(target, dt) * g
-        last = CueFrame(off.x * g, off.y * g, fade, mag, g, active, resting, testing)
+        // v0.3.2: 손 움직임은 진하기에 곱하지 않는다 — 폰을 살짝 기울여도 점이 사라지던 문제(회장 제보 2026-12-01).
+        val fade = fader.update(target, dt)
+        last = CueFrame(off.x, off.y, fade, mag, hold, handMoving, active, resting, testing)
         return last
     }
 
@@ -78,6 +97,14 @@ class CuePipeline(
         const val REST_AFTER_MS = 3_000L
         /** 쉼 상태 진하기(평소 대비). 너무 옅으면 '꺼졌다'로 오해할 수 있어 절반 정도 [추정]. */
         const val REST_LEVEL = 0.5f
+        /** 손 움직임이 길어질 때 점이 가운데로 돌아오는 시간 상수(초). 갑자기 튀지 않을 만큼 느리게 [추정]. */
+        const val HAND_RELAX_TAU_SEC = 1.5f
+        /**
+         * 가속 반영 지연(ms). 저역 필터 지연(약 80 ms)에 더해진다. 흔들기 시작 때 점이 튀는 것과 반응 속도의 절충 [추정]:
+         * 시뮬레이션에서 0 이면 흔들기 시작에 점이 약 34% 튀고, 60 이면 1% 미만.
+         */
+        const val INPUT_DELAY_MS = 60L
+        private const val MAX_PENDING = 64
     }
 }
 

@@ -63,7 +63,7 @@ v0.1.0 에서 쓰던 파일은 처음 저장할 때 새 열 구조로 자동으�
 | dot_size_dp, dot_count, opacity_pct, sensitivity_pct, auto_hide, cutoff_hz | **시작할 때** 설정(v0.2.2부터. 이전 버전은 끝날 때 값) |
 | settings_changed | 탑승 도중 설정을 바꿨는지 (1/0) |
 | sensor_source | `linear+gravity`(정상) / `accel_fallback`(센서 부족 기기, 정확도 낮음) |
-| gyro_guard | 손 움직임 억제(자이로) 사용 여부 |
+| gyro_guard | 손 움직임 감지(자이로) 사용 여부. v0.3.2 부터는 점을 숨기지 않고 가속 입력만 잠깐 멈춤 |
 | sensor_stalls / sensor_failures / sensor_recoveries | (v0.2.2) 화면이 켜져 있는데 센서 신호가 2.5초 넘게 끊긴 횟수 / 다시 켜도 안 살아난 횟수 / 다시 살아난 횟수 |
 | samples | 센서 샘플 수(손으로 폰을 움직인 구간 제외) |
 | mean/p95/max_horiz_acc_ms2 | 수평 가속도 크기 요약 (m/s², 필터 후) |

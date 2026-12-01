@@ -122,7 +122,7 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
     @Test fun g1_diagnostics() {
         val v = DiagnosticsActivity.buildView(paparazzi.context)
         v.verdict.text = "조용한 상태(정차·등속)라 점이 옅게 쉬는 중입니다. 정상입니다."
-        v.testBtn.text = "움직임 확인 (10초 동안 손떨림 억제 끄기)"
+        v.testBtn.text = "움직임 확인 (10초 동안 손 움직임 감지 끄기)"
         v.body.text = listOf(
             "버전 0.3.0 · 안드로이드 14 · Google Pixel 5",
             "상태: 켜짐 (12분째) · 화면 켜짐",

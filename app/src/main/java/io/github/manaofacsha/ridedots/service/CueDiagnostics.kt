@@ -14,7 +14,8 @@ object CueDiagnostics {
     @Volatile var bias = 0f
     @Volatile var offX = 0f
     @Volatile var offY = 0f
-    @Volatile var guardGain = 1f
+    @Volatile var handHold = false
+    @Volatile var handMoving = false
     @Volatile var gyroRate = 0f
     @Volatile var fade = 0f
     @Volatile var active = false

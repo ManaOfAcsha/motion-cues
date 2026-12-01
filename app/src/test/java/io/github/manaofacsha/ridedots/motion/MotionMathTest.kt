@@ -210,18 +210,40 @@ class MotionMathTest {
         assertEquals(-1f / 3f, off.x, 0.02f)
     }
 
-    @Test fun handMotionGuardSuppressesThenRecovers() {
-        val gd = HandMotionGuard(gyroThreshold = 1.2f, holdMs = 500, rampMs = 300)
-        assertEquals(1f, gd.update(0), eps)
-        gd.onGyro(0.4f, 10) // 차량 회전 수준: 무시
-        assertEquals(1f, gd.update(20), eps)
-        gd.onGyro(2.5f, 100) // 손으로 폰을 돌림
-        gd.update(100)
-        assertTrue(gd.update(250) < 0.6f)
-        assertEquals(0f, gd.update(450), eps)
-        assertEquals(0f, gd.update(600), eps) // 아직 hold 안
-        gd.update(700)
-        assertEquals(1f, gd.update(1000), eps) // hold(600) + ramp(300) 이후 회복
+    @Test fun handMotionGuardNeedsSustainedRotationToConfirm() {
+        val gd = HandMotionGuard(gyroThreshold = 1.0f, sustainMs = 120, gapMs = 100, settleMs = 300, holdMs = 500)
+        gd.onGyro(0.4f, 10)                       // 차량 회전 수준: 무시
+        assertTrue(!gd.holdingAt(20) && !gd.handMovingAt(20))
+        gd.onGyro(2.5f, 100)                      // 순간 한 번: 입력만 잠깐 멈춤, 손 움직임 확정은 아님
+        assertTrue(gd.holdingAt(100) && !gd.handMovingAt(100))
+        gd.onGyro(0.3f, 120)
+        assertTrue(gd.holdingAt(390) && !gd.holdingAt(420))   // settle 300 ms 뒤 풀림
+        // 연속 회전 140 ms(20 ms 간격) → 확정
+        var t = 1000L
+        while (t <= 1140L) { gd.onGyro(1.5f, t); t += 20 }
+        assertTrue(gd.handMovingAt(1140))
+        assertTrue(gd.holdingAt(1600) && !gd.holdingAt(1700)) // hold 500 ms
+        // 기준 아래로 한 번 떨어지면 연속이 끊긴다
+        val g2 = HandMotionGuard(gyroThreshold = 1.0f, sustainMs = 120)
+        g2.onGyro(1.5f, 0); g2.onGyro(1.5f, 60); g2.onGyro(0.5f, 80); g2.onGyro(1.5f, 100); g2.onGyro(1.5f, 160)
+        assertTrue(!g2.handMovingAt(160))
+        // 샘플 사이가 gap 보다 벌어져도 끊긴다
+        val g3 = HandMotionGuard(gyroThreshold = 1.0f, sustainMs = 120, gapMs = 100)
+        g3.onGyro(1.5f, 0); g3.onGyro(1.5f, 150)
+        assertTrue(!g3.handMovingAt(150))
+    }
+
+    @Test fun processorHoldKeepsStateAndRelaxes() {
+        val p = MotionProcessor()
+        val g = Vec3(0f, 0f, 9.81f)
+        var t = 1_000_000_000L
+        var o = DotOffset(0f, 0f)
+        repeat(100) { o = p.process(Vec3(1.5f, 0f, 0f), g, 0, t); t += 20_000_000L }
+        val held = p.hold(t); t += 20_000_000L
+        assertEquals(o.x, held.x, 1e-6f)                 // 제자리
+        var r = held
+        repeat(75) { r = p.hold(t, relaxTauSec = 1.5f); t += 20_000_000L }   // 1.5초
+        assertEquals(o.x * kotlin.math.exp(-1f), r.x, 0.02f)
     }
 
     @Test fun faderIsIndependentOfSampleRate() {

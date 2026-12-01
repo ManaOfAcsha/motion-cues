@@ -218,8 +218,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             val acc = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
             ok = acc != null && sensors.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME)
         }
-        // 자이로는 1.2 rad/s 넘는 빠른 회전만 보므로 UI 속도(약 16 Hz)면 충분하다(배터리).
-        if (gyro != null && !sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_UI)) {
+        // v0.3.2: 자이로도 GAME 속도(약 50 Hz). 흔들기 시작을 늦게 알면(UI 속도 ≈60 ms 간격) 그 사이 가속이 들어와 점이 튄다.
+        if (gyro != null && !sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME)) {
             // 자이로만 실패하면 손 억제 없이 계속(점은 움직인다).
             hasGyro = false; pipeline.hasGyro = false
         }
@@ -465,9 +465,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             v.setOffset(f.offX, f.offY)
             v.setFade(f.fade)
         }
-        if (!f.handSuppressed && !f.testing) stats.add(f.accel, overlayOk && f.visible)
+        if (!f.handHold && !f.testing) stats.add(f.accel, overlayOk && f.visible)
         val d = CueDiagnostics
-        d.accel = f.accel; d.offX = f.offX; d.offY = f.offY; d.guardGain = f.guardGain
+        d.accel = f.accel; d.offX = f.offX; d.offY = f.offY; d.handHold = f.handHold; d.handMoving = f.handMoving
         d.fade = f.fade; d.active = f.active; d.resting = f.resting; d.testing = f.testing
     }
 

@@ -176,6 +176,21 @@ class MotionProcessor(
         return toOffset(lastRide)
     }
 
+    /**
+     * 손 움직임 중: 이번 샘플의 가속을 버리고 필터 상태를 유지한다(시계만 넘김 — 끝난 뒤 dt 가 튀지 않게).
+     * relaxTauSec > 0 이면 필터 출력을 그 시간 상수로 천천히 0(가운데) 쪽으로 줄인다.
+     */
+    fun hold(timestampNs: Long, relaxTauSec: Float = 0f): DotOffset {
+        val dt = if (lastNs == 0L) 0f else ((timestampNs - lastNs) / 1e9f).coerceIn(0f, 0.5f)
+        lastNs = timestampNs
+        if (relaxTauSec > 0f && dt > 0f) {
+            val k = kotlin.math.exp(-dt / relaxTauSec)
+            smooth.set(smooth.value * k)
+            lastRide = RideAccel(lastRide.lateral * k, lastRide.longitudinal * k)
+        }
+        return toOffset(lastRide)
+    }
+
     fun toOffset(r: RideAccel): DotOffset {
         val scale = sensitivity / fullScaleAccel
         // 관성: 점은 가속 방향의 반대로. 앞쪽 가속(+longitudinal) → 화면 아래(+y).
@@ -207,7 +222,7 @@ class SessionStats(private val movingThreshold: Float = Defaults.MOVING_THRESHOL
 
     val mean: Float get() = if (samples == 0L) 0f else (sum / samples).toFloat()
     val movingFraction: Float get() = if (samples == 0L) 0f else moving.toFloat() / samples
-    /** 점이 실제로 화면에 보였던 샘플 비율(자동 숨김·손 움직임 억제 반영). */
+    /** 점이 실제로 화면에 보였던 샘플 비율(자동 숨김 반영). */
     val visibleFraction: Float get() = if (samples == 0L) 0f else visible.toFloat() / samples
 
     fun percentile(p: Float): Float {
@@ -233,8 +248,10 @@ class AutoHide(var threshold: Float = Defaults.MOVING_THRESHOLD, var holdMs: Lon
     fun poke(nowMs: Long) { lastActiveMs = nowMs }
     fun update(magnitude: Float, nowMs: Long): Boolean {
         if (magnitude >= threshold) lastActiveMs = nowMs
-        return nowMs - lastActiveMs <= holdMs
+        return isActive(nowMs)
     }
+    /** 판단만 하고 상태는 바꾸지 않는다(손 움직임 중: 가속 값을 믿을 수 없으니 켜지도 꺼지게도 하지 않음). */
+    fun isActive(nowMs: Long): Boolean = nowMs - lastActiveMs <= holdMs
 }
 
 /** 여러 곳에서 같이 쓰는 기본 상수. 근거는 docs/RESEARCH.md '기본값 검증' 표. */
@@ -244,39 +261,58 @@ object Defaults {
     /** '움직임'으로 볼 수평 가속(m/s²). 통계와 자동 숨김이 같은 값을 쓴다 [추정]. */
     const val MOVING_THRESHOLD = 0.3f
     const val AUTOHIDE_HOLD_MS = 30_000L
-    /** 손으로 폰을 돌리는 것으로 볼 회전 속도(rad/s). 차량 회전은 대개 0.5 rad/s 미만 [추정]. */
-    const val HAND_GYRO_RAD_S = 1.2f
+    /**
+     * 손으로 폰을 돌리는 것으로 볼 회전 속도(rad/s ≈ 57°/s, v0.3.1 까지 1.2). 차량 요 회전은 일상 주행에서 이보다 훨씬 작다
+     * (근거: docs/RESEARCH.md '손 움직임 판정'). v0.3.2 부터 넘어도 점을 숨기지 않고 입력만 잠깐 멈춘다.
+     */
+    const val HAND_GYRO_RAD_S = 1.0f
+    /** 기준 이상 회전이 이만큼(ms) 연속이어야 '손 움직임'으로 확정 [추정]. */
+    const val HAND_SUSTAIN_MS = 120L
 }
 
 /**
- * 손 움직임 억제: 자이로가 빠른 회전(폰을 들거나 돌림)을 보이면 점 이동을 잠시 0 쪽으로 줄인다.
- * 손으로 폰을 움직일 때 생기는 1~5 m/s² 가속이 '차가 움직인 것처럼' 점을 크게 흔드는 것을 막는다.
- * gain 은 시간 기준으로 부드럽게 바뀐다(갑자기 튀지 않게).
+ * 손 움직임 감지(v0.3.2 재설계). **점을 숨기지 않는다** — 가속 입력만 잠깐 무시해 점을 제자리에 둔다.
+ *
+ * 폰이 빠르게 돌 때는 회전 때문에 가짜 가속(원심·접선 성분, 센서 융합의 중력 추정 지연)이 생겨,
+ * 그대로 쓰면 차가 움직인 것처럼 점이 튄다. 그래서 두 단계로 나눈다.
+ *  - **입력 멈춤(hold)**: 기준 이상 회전이 한 샘플이라도 보이면 settleMs 동안 가속 입력을 버리고 필터 상태를 그대로 둔다.
+ *    점은 보이는 채로 그 자리에 머문다(멈춤은 보통 0.3~0.5초라 눈에 띄지 않는다). 흔들기 시작하자마자 막아야 튀지 않는다.
+ *  - **손 움직임 확정(handMoving)**: 기준 이상 회전이 sustainMs 넘게 '연속'일 때만. 이때는 holdMs 동안 입력을 계속 버리고,
+ *    오래 만지작거리면 점이 천천히(약 1.5초) 가운데로 돌아온다. 진단 화면의 '손 움직임' 표시도 이 상태만 쓴다.
+ * v0.3.1 까지는 1.2 rad/s 를 한 번만 넘어도 0.8초 동안 점 진하기를 0 으로 내려, 살짝 기울이기만 해도 점이 사라졌다.
  */
 class HandMotionGuard(
     var gyroThreshold: Float = Defaults.HAND_GYRO_RAD_S,
+    /** 이 시간(ms) 넘게 연속으로 기준을 넘으면 '손 움직임'으로 확정. */
+    var sustainMs: Long = Defaults.HAND_SUSTAIN_MS,
+    /** 기준 이상 샘플 사이가 이보다 벌어지면 연속이 아닌 것으로 본다(자이로 16~50 Hz 고려). */
+    var gapMs: Long = 100,
+    /** 짧은 회전 뒤 입력을 버리는 시간(ms). 회전이 멈춘 직후 남는 가짜 가속 대응 [추정]. */
+    var settleMs: Long = 300,
+    /** 손 움직임 확정 뒤 입력을 버리는 시간(ms). */
     var holdMs: Long = 500,
-    /** gain 이 0↔1 로 바뀌는 데 걸리는 시간(ms). */
-    var rampMs: Long = 300,
 ) {
-    private var lastFastMs = Long.MIN_VALUE / 2
-    private var lastMs = Long.MIN_VALUE
-    var gain = 1f; private set
+    private var lastFastMs = NEVER
+    private var runStartMs = NEVER
+    private var lastConfirmedMs = NEVER
 
     fun onGyro(rateRadS: Float, nowMs: Long) {
-        if (rateRadS >= gyroThreshold) lastFastMs = nowMs
+        if (rateRadS < gyroThreshold) { runStartMs = NEVER; return }
+        if (runStartMs == NEVER || nowMs - lastFastMs > gapMs) runStartMs = nowMs
+        lastFastMs = nowMs
+        if (nowMs - runStartMs >= sustainMs) lastConfirmedMs = nowMs
     }
 
-    fun suppressedAt(nowMs: Long): Boolean = nowMs - lastFastMs <= holdMs
+    /** 손 움직임 확정 상태(연속 회전). tMs 가 마지막 확정보다 앞선 시각이어도(지연 버퍼 속 샘플) 참. */
+    fun handMovingAt(tMs: Long): Boolean = tMs - lastConfirmedMs <= holdMs
 
-    fun update(nowMs: Long): Float {
-        val target = if (suppressedAt(nowMs)) 0f else 1f
-        val dt = if (lastMs == Long.MIN_VALUE) 0L else (nowMs - lastMs).coerceIn(0L, 1000L)
-        lastMs = nowMs
-        val step = dt.toFloat() / rampMs
-        gain = if (target > gain) minOf(target, gain + step) else maxOf(target, gain - step)
-        return gain
-    }
+    /**
+     * tMs 에 들어온 가속 샘플을 버리고 점을 제자리에 둘지. 지금까지 받은 자이로로 판단하므로,
+     * 지연 버퍼 속 '조금 전' 샘플도 그 직후에 빠른 회전이 시작됐다면 버린다(흔들기 시작 순간이 새지 않게).
+     */
+    fun holdingAt(tMs: Long): Boolean = tMs - lastFastMs <= settleMs || handMovingAt(tMs)
+
+    private companion object { const val NEVER = Long.MIN_VALUE / 4 }
 }
 
 /** 시간 기준 페이드(센서 주기와 무관하게 같은 속도로 나타나고 사라짐). */

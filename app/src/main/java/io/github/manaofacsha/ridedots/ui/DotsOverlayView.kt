@@ -25,7 +25,7 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
     /** 정규화된 오프셋(-1..1) */
     private var offX = 0f
     private var offY = 0f
-    /** 0..1 (자동 숨김·손 움직임 억제) */
+    /** 0..1 (자동 숨김·쉼) */
     private var fade = 1f
 
     fun setOffset(x: Float, y: Float) {

@@ -80,7 +80,7 @@ v0.3.0 부터 한 화면에 몰려 있던 기능을 **첫 실행 안내 + 하단
 
 1. 센서: `TYPE_LINEAR_ACCELERATION`(중력이 빠진 가속도) + `TYPE_GRAVITY`(어느 쪽이 위인지). 없는 기기는 가속도계 + 저역 필터로 대신합니다.
 2. **방향 보정**: 휴대폰을 세워 들든 눕혀 들든, 가로로 돌리든 "사용자가 바라보는 쪽 = 앞" 이 되도록 수평면 기준 (좌우, 앞뒤) 가속도로 바꿉니다. 위아래 덜컹거림은 버립니다.
-3. **필터**: 2 Hz 저역 통과(노면 진동 제거, 지연 약 80 ms) + 아주 느린(0.01 Hz) 영점 오차 제거(차가 조용할 때만 학습 — 긴 커브 뒤 반대 쏠림 방지). 자이로가 빠른 회전을 보이면(손으로 폰을 움직임) 잠시 점 이동을 줄입니다.
+3. **필터**: 2 Hz 저역 통과(노면 진동 제거, 지연 약 80 ms) + 아주 느린(0.01 Hz) 영점 오차 제거(차가 조용할 때만 학습 — 긴 커브 뒤 반대 쏠림 방지). 자이로가 빠른 회전을 보이면(손으로 폰을 움직임) 그동안 가속을 무시하고 점을 제자리에 둡니다 — 점을 숨기지는 않습니다(v0.3.2).
 4. **관성 이동**: 가속하면 점은 화면 아래로, 왼쪽으로 돌면 점은 오른쪽으로 — 차 안 물체가 쏠리는 방향과 같습니다.
 5. 오버레이는 화면 전체가 아니라 **좌우 가장자리의 좁은 띠 창 2개**(`FLAG_NOT_TOUCHABLE`)라 화면 가운데의 버튼을 가리지 않습니다. 안드로이드 12+ 터치 통과 규칙에 맞춰 창 불투명도는 80% 이하입니다.
 
@@ -123,8 +123,8 @@ ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :a
 
 - **정차·일정한 속도에서는 점이 거의 안 움직이는 게 정상**입니다(아이폰의 같은 기능도 마찬가지). 이때 점은 **절반쯤 옅어져 '쉼'** 을 표시합니다.
   '움직일 때만 보이기'가 켜져 있으면 30초 뒤 사라집니다.
-- **진하게 보이는데 안 움직이면** 앱의 **정보 탭 → 진단 · 움직임 확인** 화면을 캡처해 보내 주세요. 센서 수신 횟수/초, 마지막 수신 시각, 가속 크기, 점 이동량, 손떨림 억제·숨김 상태, 붙어 있는 점 창 수가 나옵니다.
-  **움직임 확인** 버튼을 누르고 폰을 흔들면 10초 동안 손떨림 억제 없이 점이 따라 움직이는지 볼 수 있습니다.
+- **진하게 보이는데 안 움직이면** 앱의 **정보 탭 → 진단 · 움직임 확인** 화면을 캡처해 보내 주세요. 센서 수신 횟수/초, 마지막 수신 시각, 가속 크기, 점 이동량, 손 움직임 감지·숨김 상태, 붙어 있는 점 창 수가 나옵니다.
+  **움직임 확인** 버튼을 누르고 폰을 흔들면 10초 동안 손 움직임 감지 없이 점이 따라 움직이는지 볼 수 있습니다.
 - 센서 신호가 2.5초 넘게 끊기면 앱이 센서를 다시 켜고, 그동안 멈춘 점은 숨깁니다. 다시 켜도 안 되면 알림으로 알려 줍니다(연구 기록에 `sensor_stalls` 등으로 남음).
 
 ## 검증 상태 (v0.3.1)
@@ -132,6 +132,7 @@ ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :a
 - ✅ v0.3.1: 실사용 지적 3가지 수정(백그라운드 실행 설정, 안내 '이전', 확인 창 버튼 처짐). 홈 알림 카드 순서 테스트 추가, **전체 62개 통과**. 확인 창 6종·안내 5단계(이전 버튼 포함)·설정 탭 새 카드·배터리 상태별 홈을 렌더링 캡처로 확인(다크·글자 200% 포함). 이전 확인 창도 같은 도구로 렌더링해 버튼이 카드 아래 테두리에 붙는 것을 재현했습니다.
 - ❌ v0.3.1 도 **실제 휴대폰에서는 확인하지 못했습니다**: 시스템 '허용' 창이 실제로 뜨는지(제조사별), 삼성 배터리 화면 바로가기, 제스처·예측형 뒤로 가기 동작은 기기에서 확인이 필요합니다.
 
+- ✅ v0.3.2: '점이 좀만 움직여도 사라진다' 제보 대응 — 손 움직임 때 점을 숨기지 않고 제자리 유지, 판정은 1.0 rad/s 120 ms 연속, 자동 숨김·쉼은 손 움직임에 영향 안 받게. 손 기울이기·크게 흔들기·오래 만지작거리기 JVM 시뮬레이션 추가, **전체 68개 통과**(2시간 주행 포함). 근거: [docs/RESEARCH.md](docs/RESEARCH.md) 5D. **실제 폰에서는 아직 확인하지 못했습니다.**
 - ✅ v0.3.0: 화면 구조·디자인 전면 개편(기능 로직은 그대로). 홈 상태·알림 카드 판단 로직 JVM 테스트 4개 추가, 기존 테스트 포함 전부 통과. 22장 렌더링 캡처로 브루탈리즘 일관성·글자 잘림(200%)·다크 모드 확인, 대비 16쌍 실측(최저 7.4:1).
 - ❌ v0.3.0 화면도 **실제 휴대폰에서는 아직 확인하지 못했습니다**(TalkBack 낭독·권한 설정에서 돌아오기·타일 추가 창 등). 캡처는 layoutlib 렌더링입니다.
 
@@ -164,7 +165,7 @@ Apache License 2.0 — [LICENSE](LICENSE)
 - **Install**: download the APK from [Releases](https://github.com/ManaOfAcsha/motion-cues/releases/latest), allow "install unknown apps", then grant **Display over other apps**. Android 8.0+.
 - **Use**: one big Start/Stop button, a Quick Settings tile, and a Stop action in the notification. Touches pass through the overlay.
 - **UI (v0.3.0)**: first-run onboarding (principle → overlay permission → notifications → background-run permission → QS tile, each skippable with recovery hints; v0.3.1 adds a visible Back button and gesture back = previous step) and 4 bottom tabs (Home / Settings / Research / Info), in a neo-brutalist style (3dp black borders, hard 5dp offset shadows, flat yellow/pink/sky/lime, dark mode with light borders). Plain Views, no new runtime dependencies. Screenshots above are layoutlib renders (Paparazzi, test-only). Design: [docs/UX.md](docs/UX.md), [docs/DESIGN.md](docs/DESIGN.md).
-- **How**: linear-acceleration + gravity sensors → projection onto the horizontal plane relative to where the user is looking (works in any holding angle / screen rotation) → 2 Hz low-pass + gated slow bias removal + gyro-based hand-motion suppression → dots displaced opposite to acceleration, drawn in two narrow edge windows.
+- **How**: linear-acceleration + gravity sensors → projection onto the horizontal plane relative to where the user is looking (works in any holding angle / screen rotation) → 2 Hz low-pass + gated slow bias removal + gyro-based hand-motion hold (dots stay visible; acceleration input is ignored while the phone is rotated by hand, v0.3.2) → dots displaced opposite to acceleration, drawn in two narrow edge windows.
 - **Presets** (v0.2.0): default (recommended), video/games, reading, city bus, highway, highly susceptible, train/boat, plus custom. Rationale and evidence table: [docs/RESEARCH.md](docs/RESEARCH.md) §5B–5C. Red-team findings and fixes: [docs/REDTEAM.md](docs/REDTEAM.md).
 - **Research mode (opt-in)**: per-ride summary (duration, acceleration stats, settings, preset) + post-ride survey (MISC 0–10, vehicle type), stored on-device only, exported as CSV via the share sheet. ON/OFF condition is assigned by the app in balanced random blocks. No location, no identifiers; nothing is uploaded. Self-experiment protocol: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md).
 - **Background run** (v0.3.1): uses `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` to show the system "allow" dialog in one tap (falls back to the battery-optimization list, then App info). Sideloaded from GitHub, so Play's policy on this permission does not apply. Status card at the top of Settings, warning card on Home when not allowed, extra hint/deep link on Samsung. All dialogs are now one custom neo-brutalist dialog (Cancel left, OK right, 56dp buttons, stacked at large font scales).
