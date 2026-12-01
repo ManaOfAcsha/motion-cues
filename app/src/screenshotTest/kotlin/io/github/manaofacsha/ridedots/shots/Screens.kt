@@ -37,7 +37,7 @@ import org.junit.Test
 abstract class Base(config: DeviceConfig) {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = config, theme = "AppTheme", maxPercentDifference = 0.0)
 
-    protected val V = "0.3.1"
+    protected val V = "0.4.0"
     protected fun ctx() = PrefsContext(paparazzi.context)
 
     protected fun main(state: MainState, tab: Int = 0, setup: (Prefs) -> Unit = {}): View {
@@ -94,6 +94,14 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
     @Test fun b6_home_survey_custom() = paparazzi.snapshot(main(MainState(home = off.copy(pendingSurveys = 2, research = true), versionName = V)) { it.dotSizeDp = 11 })
 
     @Test fun c1_settings() = paparazzi.snapshot(main(MainState(home = off, versionName = V, updateStatus = "최신 버전입니다 (12:30 확인)"), tab = 1))
+    @Test fun c3_settings_display() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = 1) {
+        it.applyPreset(io.github.manaofacsha.ridedots.settings.Presets.byId("trainboat")!!)
+    }.also { r ->
+        // '표시 방식' 카드만 남겨 위로 올린다(움직일 때만 보이기·수평선 스위치 확인용).
+        val card = r.findViewById<View>(R.id.swHorizon).parent as View
+        val list = card.parent as android.view.ViewGroup
+        for (i in 1 until list.childCount) list.getChildAt(i).let { if (it !== card) it.visibility = View.GONE }
+    })
     @Test fun c2_settings_battery_off() = paparazzi.snapshot(main(MainState(home = off.copy(batteryRestricted = true), versionName = V, samsung = true), tab = 1))
 
     @Test fun k1_dialog_clear() = paparazzi.snapshot(dialog(MainActivity.DLG_CLEAR))
@@ -106,6 +114,65 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
     @Test fun d1_research_on() = paparazzi.snapshot(main(MainState(home = off.copy(pendingSurveys = 1, research = true), versionName = V,
         researchCount = 12, cuesShownRides = 6, cuesHiddenRides = 6, surveyedRides = 11), tab = 2) { it.researchEnabled = true })
     @Test fun d2_research_off() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = 2))
+    private fun effectState(rows: List<Map<String, String>>): MainState {
+        val r = io.github.manaofacsha.ridedots.effect.EffectReport.build(rows)
+        return MainState(home = off.copy(research = true), versionName = V, researchCount = rows.size,
+            cuesShownRides = rows.count { it["condition"] == "cues_on" }, cuesHiddenRides = rows.count { it["condition"] == "cues_off" },
+            surveyedRides = rows.size,
+            effectHeadline = io.github.manaofacsha.ridedots.effect.EffectReport.headline(r),
+            effectDetails = io.github.manaofacsha.ridedots.effect.EffectReport.details(r) { id ->
+                io.github.manaofacsha.ridedots.settings.Presets.byId(id)?.label ?: "직접 설정" })
+    }
+    private var seq = 0
+    private fun ride(on: Boolean, misc: Int, preset: String = "default", ride: String = "car_back", day: Int = seq) = mapOf(
+        "session_id" to "s${seq++}", "condition" to if (on) "cues_on" else "cues_off", "assignment" to "random_block",
+        "duration_s" to "1800", "end_reason" to "user", "preset" to preset, "ride_type" to ride, "misc_max" to misc.toString(),
+        "start_local" to "2026-12-%02dT08:00:00+0900".format(1 + day % 28))
+
+    @Test fun d3_effect_early() = paparazzi.snapshot(main(effectState(
+        listOf(ride(true, 2), ride(false, 5), ride(false, 4), ride(true, 3), ride(true, 2), ride(false, 6))), tab = 2) { it.researchEnabled = true })
+    @Test fun d4_effect_result() {
+        val on = listOf(2, 1, 3, 2, 1, 2, 2, 1); val off = listOf(5, 4, 6, 4, 5, 3, 5, 4)
+        val rows = on.indices.flatMap { i ->
+            listOf(ride(true, on[i], preset = if (i % 2 == 0) "default" else "sensitive", ride = if (i % 3 == 0) "bus" else "car_back"),
+                ride(false, off[i], ride = if (i % 3 == 0) "bus" else "car_back"))
+        }
+        paparazzi.snapshot(main(effectState(rows), tab = 2) { it.researchEnabled = true })
+    }
+    @Test fun d5_effect_none() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = 2))
+
+    @Test fun e2_breath() {
+        val c = paparazzi.context
+        val root = LayoutInflater.from(c).inflate(R.layout.activity_breath, null)
+        root.findViewById<FrameLayout>(R.id.breathBox).addView(io.github.manaofacsha.ridedots.ui.BreathCircle(c).apply { size = 0.65f },
+            FrameLayout.LayoutParams(-1, -1))
+        root.findViewById<TextView>(R.id.txtBreathPhase).text = "들이쉬기 · 2"
+        root.findViewById<TextView>(R.id.txtBreathCount).text = "3번 · 0분 32초"
+        paparazzi.snapshot(root)
+    }
+
+    /** 다른 앱 위에 뜬 점 + 수평선(폰이 시계 방향으로 6° 기울어 있고 배가 살짝 들림) */
+    @Test fun e3_overlay_horizon() {
+        val c = paparazzi.context
+        val d = c.resources.displayMetrics.density
+        val screen = FrameLayout(c).apply { setBackgroundColor(Color.parseColor("#F2F2F2")) }
+        screen.addView(TextView(c).apply {
+            text = "다른 앱 화면(예: 글 읽기)\n\n" + "가장자리 점은 차의 움직임을, 양옆의 짧은 선은 진짜 수평을 보여 줘요. ".repeat(12)
+            textSize = 16f; setTextColor(Color.parseColor("#333333")); setPadding((80 * d).toInt(), (40 * d).toInt(), (80 * d).toInt(), 0)
+        }, FrameLayout.LayoutParams(-1, -1))
+        val w = (io.github.manaofacsha.ridedots.ui.DotsOverlayView.STRIP_WIDTH_DP * d).toInt()
+        val screenW = 1080f
+        for (right in listOf(false, true)) {
+            val v = io.github.manaofacsha.ridedots.ui.DotsOverlayView(c, right)
+            v.setScreenGeometry(screenW, if (right) screenW - w else 0f)
+            v.setOffset(-0.4f, 0.2f)
+            v.setHorizon(true, 6f * Math.PI.toFloat() / 180f, -0.02f)
+            screen.addView(v, FrameLayout.LayoutParams(w, -1, if (right) android.view.Gravity.END else android.view.Gravity.START))
+            v.alpha = 0.7f
+        }
+        paparazzi.snapshot(screen)
+    }
+
     @Test fun e1_info() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = 3))
 
     @Test fun f1_survey() {
@@ -121,7 +188,7 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
 
     @Test fun g1_diagnostics() {
         val v = DiagnosticsActivity.buildView(paparazzi.context)
-        v.verdict.text = "조용한 상태(정차·등속)라 점이 옅게 쉬는 중입니다. 정상입니다."
+        v.verdict.text = "조용한 상태(정차·등속)라 점이 거의 안 움직입니다. 정상입니다."
         v.testBtn.text = "움직임 확인 (10초 동안 손 움직임 감지 끄기)"
         v.body.text = listOf(
             "버전 0.3.0 · 안드로이드 14 · Google Pixel 5",

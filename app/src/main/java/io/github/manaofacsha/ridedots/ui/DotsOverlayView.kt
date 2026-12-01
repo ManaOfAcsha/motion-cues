@@ -38,6 +38,59 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
         if (fade > 0f) postInvalidateOnAnimation()
     }
 
+    // ---- 인공 수평선(v0.4.0). 두 띠의 짧은 선을 이은 가상의 선이 지구 수평과 나란하게 ----
+    private val horizonInk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 40); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val horizonHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private var horizonOn = false
+    private var hRoll = 0f
+    private var hPitch = 0f
+    private var screenW = 0f
+    private var screenX = 0f
+    private val loc = IntArray(2)
+
+    /** on=false 또는 자세를 알 수 없으면(평평하게 눕힘 등) 선을 숨긴다. roll·pitchDev 는 HorizonTracker 값(rad). */
+    fun setHorizon(on: Boolean, roll: Float, pitchDev: Float) {
+        val density = resources.displayMetrics.density
+        val changed = on != horizonOn ||
+            kotlin.math.abs(roll - hRoll) * (screenW / 2f) >= 0.5f ||
+            kotlin.math.abs(pitchDev - hPitch) * pxPerRad() >= 0.5f * density
+        if (!changed) return
+        horizonOn = on; hRoll = roll; hPitch = pitchDev
+        if (fade > 0f) postInvalidateOnAnimation()
+    }
+
+    /** 피치 1 rad 당 화면 이동(px): 눈과 화면 거리 약 25 cm 로 보고 실제 각도와 맞춘다 [추정]. */
+    private fun pxPerRad(): Float = resources.displayMetrics.ydpi / 0.0254f * 0.25f
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (fixedGeometry) return
+        // 화면 회전 때마다(띠 높이가 바뀜) 화면 너비와 이 띠의 위치를 다시 잰다.
+        screenW = runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                (context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).currentWindowMetrics.bounds.width().toFloat()
+            } else resources.displayMetrics.widthPixels.toFloat()
+        }.getOrNull()?.takeIf { it > 0f } ?: resources.displayMetrics.widthPixels.toFloat()
+        post { getLocationOnScreen(loc); screenX = loc[0].toFloat() }
+    }
+
+    /** 화면 너비·이 띠의 화면 x 위치를 직접 정한다(캡처 테스트용 — 실제로는 onSizeChanged 가 잰다). */
+    fun setScreenGeometry(widthPx: Float, xPx: Float) { screenW = widthPx; screenX = xPx; fixedGeometry = true; invalidate() }
+    private var fixedGeometry = false
+
+    private fun drawHorizon(canvas: Canvas, density: Float, alpha: Int) {
+        if (!horizonOn || screenW <= 0f) return
+        val h = height.toFloat()
+        val cy = (h / 2f - hPitch * pxPerRad()).coerceIn(h * 0.15f, h * 0.85f)
+        val x0 = 3f * density; val x1 = width - 3f * density
+        val y0 = io.github.manaofacsha.ridedots.motion.Horizon.yAt(screenX + x0, screenW / 2f, cy, hRoll)
+        val y1 = io.github.manaofacsha.ridedots.motion.Horizon.yAt(screenX + x1, screenW / 2f, cy, hRoll)
+        horizonHalo.strokeWidth = 6f * density; horizonInk.strokeWidth = 3f * density
+        horizonHalo.alpha = alpha; horizonInk.alpha = alpha
+        canvas.drawLine(x0, y0, x1, y1, horizonHalo)
+        canvas.drawLine(x0, y0, x1, y1, horizonInk)
+    }
+
     fun setFade(value: Float) {
         val v = value.coerceIn(0f, 1f)
         if (v != fade) { fade = v; postInvalidateOnAnimation() }
@@ -71,6 +124,7 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
         ring.strokeWidth = maxOf(1f, r * 0.25f)
         val inner = INNER_DP * density
         val outer = OUTER_DP * density
+        drawHorizon(canvas, density, alpha)
         val columns = if (rightSide) floatArrayOf(w - inner, w - outer) else floatArrayOf(inner, outer)
         for ((ci, cx) in columns.withIndex()) {
             val stagger = if (ci % 2 == 1) spacing / 2f else 0f

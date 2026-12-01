@@ -18,7 +18,7 @@ data class CueFrame(
     val handMoving: Boolean,
     /** 자동 숨김 판단상 보여야 하는지 */
     val active: Boolean,
-    /** 보이는 중이지만 조용해서 '쉼'(옅게) 상태인지 — 정차·등속에서 점이 거의 안 움직이는 게 정상임을 알려 준다 */
+    /** 보이는 중이지만 조용한 '쉼' 상태인지 — 정차·등속에서 점이 거의 안 움직이는 게 정상임을 화면 문구로 알려 준다(점 진하기는 그대로, v0.4.0) */
     val resting: Boolean,
     /** '움직임 확인' 모드 중인지 */
     val testing: Boolean,
@@ -71,20 +71,21 @@ class CuePipeline(
         // 지금 이 순간 회전 중이면(버퍼 속 샘플은 곧 버려질 것) 자동 숨김·쉼 판단도 멈춘다.
         if (guarded && guard.holdingAt(nowMs)) hold = true
         val mag = processor.lastRide.magnitude
-        // 손 움직임 중에는 가속 값을 믿을 수 없으므로 자동 숨김·쉼 판단을 '그대로 둔다'(켜지지도, 다시 진해지지도 않게).
+        // v0.4.0: '움직일 때만 보이기'를 켠 경우, 사람이 폰을 손에 들고 움직이면(손 움직임 확정) 점을 보이게 깨운다.
+        // 전에는 숨김 중 폰을 흔들어도 가속을 버리느라 점이 안 떠서 '흔들면 사라지고 가만히 두면 뜬다'처럼 보였다.
+        if (autoHideEnabled && handMoving) autoHide.poke(nowMs)
+        // 손 움직임 중에는 가속 값을 믿을 수 없으므로 자동 숨김 판단을 '그대로 둔다'(꺼지게 하지 않음).
         val active = testing || !autoHideEnabled ||
             (if (hold) autoHide.isActive(nowMs) else autoHide.update(mag, nowMs))
-        // 쉼: 보이는 중인데 REST_AFTER_MS 넘게 조용하면 점을 옅게(정상적으로 멈춘 상태라는 표시).
+        // 쉼: 보이는 중인데 REST_AFTER_MS 넘게 조용함 — 화면 상태 문구에만 쓴다. v0.4.0 부터 점을 옅게 하지 않는다
+        // (회장 제보 2026-12-01: 점이 옅어지거나 사라지면 '꺼졌다'로 보이고, '계속 떠 있는 게 좋다').
         if (!hold) {
             if (mag >= autoHide.threshold) quietSinceMs = Long.MIN_VALUE
             else if (quietSinceMs == Long.MIN_VALUE) quietSinceMs = nowMs
         }
         val resting = !testing && active && quietSinceMs != Long.MIN_VALUE && nowMs - quietSinceMs >= REST_AFTER_MS
-        val target = when {
-            !active -> 0f
-            resting -> REST_LEVEL
-            else -> 1f
-        }
+        // 진하기가 0 이 되는 유일한 경우 = 사용자가 고른 '움직일 때만 보이기'가 조용함 30초를 보고 숨길 때.
+        val target = if (active) 1f else 0f
         val dt = if (lastFrameMs == Long.MIN_VALUE) 0f else ((nowMs - lastFrameMs).coerceIn(0L, 500L)) / 1000f
         lastFrameMs = nowMs
         // v0.3.2: 손 움직임은 진하기에 곱하지 않는다 — 폰을 살짝 기울여도 점이 사라지던 문제(회장 제보 2026-12-01).
@@ -95,8 +96,6 @@ class CuePipeline(
 
     companion object {
         const val REST_AFTER_MS = 3_000L
-        /** 쉼 상태 진하기(평소 대비). 너무 옅으면 '꺼졌다'로 오해할 수 있어 절반 정도 [추정]. */
-        const val REST_LEVEL = 0.5f
         /** 손 움직임이 길어질 때 점이 가운데로 돌아오는 시간 상수(초). 갑자기 튀지 않을 만큼 느리게 [추정]. */
         const val HAND_RELAX_TAU_SEC = 1.5f
         /**

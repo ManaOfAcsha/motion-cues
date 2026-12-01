@@ -122,7 +122,7 @@
         </LinearLayout>
 
         <LinearLayout style="@style/Bd.Card">
-            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="자동 숨김" />
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="표시 방식" />
             <Switch
                 android:id="@+id/swAutoHide"
                 android:layout_width="match_parent"
@@ -132,7 +132,18 @@
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="30초 넘게 멈춰 있으면 점을 숨겨요. 켜 두는 동안 센서를 계속 읽어 배터리를 조금 더 씁니다(화면이 꺼지면 센서도 멈춤)." />
+                android:text="꺼 두면(기본) 점이 항상 보여요. 켜면 30초 넘게 멈춰 있을 때 점을 숨기고, 움직이거나 폰을 집어 들면 다시 보여요." />
+            <Switch
+                android:id="@+id/swHorizon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="수평선 표시 (배·기차용)" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="화면 양옆에 짧은 선을 그려, 두 선을 이으면 대체로 수평이 되게 해요(커브·가감속 중엔 조금 어긋날 수 있음). 배에서 큰 인공 수평선으로 한 실험이 있어요(근거: 약함~보통). 폰 화면의 짧은 선 효과는 아직 확인되지 않았어요." />
         </LinearLayout>
 
         <!-- 앱 업데이트 -->

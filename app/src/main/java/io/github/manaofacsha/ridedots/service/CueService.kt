@@ -34,6 +34,7 @@ import io.github.manaofacsha.ridedots.BuildConfig
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
 import io.github.manaofacsha.ridedots.motion.CuePipeline
+import io.github.manaofacsha.ridedots.motion.HorizonTracker
 import io.github.manaofacsha.ridedots.motion.LowPass
 import io.github.manaofacsha.ridedots.motion.RateMeter
 import io.github.manaofacsha.ridedots.motion.SensorWatchdog
@@ -66,6 +67,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private val gyroRate = RateMeter()
     private val gravityRate = RateMeter()
     private var autoHidePref = true
+    private var horizonPref = false
+    private val horizon = HorizonTracker()
     private var lastFrameAtMs = Long.MIN_VALUE
     private var lastRecoveredNoticeMs = Long.MIN_VALUE / 2
     private val handler = Handler(Looper.getMainLooper())
@@ -106,6 +109,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var startSens = 0
     private var startAutoHide = true
     private var startCutoff = 0f
+    private var startHorizon = false
     private var takenCondition: Boolean? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -113,6 +117,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
+        prefs.migrate()
         sensors = getSystemService(SENSOR_SERVICE) as SensorManager
     }
 
@@ -152,6 +157,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         presetAtStart = prefs.currentPresetId()
         startDotSize = prefs.dotSizeDp; startDotCount = prefs.dotCount; startOpacity = prefs.opacityPct
         startSens = prefs.sensitivityPct; startAutoHide = prefs.autoHide; startCutoff = prefs.cutoffDeciHz / 10f
+        startHorizon = prefs.horizon
+        horizon.reset()
         takenCondition = null
         // 점 표시 중에는 업데이트 설치 확인 알림을 눌러 앱이 갑자기 꺼지지 않게 치운다(정지하면 다시 알린다).
         runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(io.github.manaofacsha.ridedots.update.Updater.NOTIF_ID) }
@@ -234,6 +241,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         sensors.unregisterListener(this)
         gravity = null
         pipeline.resetFilters()
+        horizon.reset()
         registerSensors()
         watchdog.arm(now)
     }
@@ -319,7 +327,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         } else {
             screenOn = true
             screenOffTotalMs += now - screenOffSinceMs
-            processor.reset(); gravity = null
+            processor.reset(); gravity = null; horizon.reset()
             registerSensors()
             watchdog.arm(now)
         }
@@ -399,6 +407,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         processor.cutoffHz = prefs.cutoffDeciHz / 10f
         autoHidePref = prefs.autoHide
         pipeline.autoHideEnabled = autoHidePref
+        horizonPref = prefs.horizon
         for (v in overlays) {
             v.dotSizeDp = prefs.dotSizeDp
             v.dotCount = prefs.dotCount
@@ -460,9 +469,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         lastFrameAtMs = now
         if (watchdog.onEvent(now) == SensorWatchdog.Action.RECOVERED) onFrameRecovered(now)
         pipeline.testUntilMs = motionTestUntilMs
-        val f = pipeline.onAccel(linear, grav, displayRotation(), e.timestamp, now)
+        val rotation = displayRotation()
+        val f = pipeline.onAccel(linear, grav, rotation, e.timestamp, now)
+        if (horizonPref) horizon.update(grav, rotation, e.timestamp)
+        val showHorizon = horizonPref && horizon.valid
         for (v in overlays) {
             v.setOffset(f.offX, f.offY)
+            v.setHorizon(showHorizon, horizon.roll, horizon.pitchDev)
             v.setFade(f.fade)
         }
         if (!f.handHold && !f.testing) stats.add(f.accel, overlayOk && f.visible)
@@ -487,7 +500,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             preset = if (settingsChanged) prefs.currentPresetId() else presetAtStart,
             dotSizeDp = startDotSize, dotCount = startDotCount,
             opacityPct = startOpacity, sensitivityPct = startSens,
-            autoHide = startAutoHide, cutoffHz = startCutoff,
+            autoHide = startAutoHide, cutoffHz = startCutoff, horizon = startHorizon,
             settingsChanged = settingsChanged,
             sensorSource = if (useFallback) "accel_fallback" else "linear+gravity",
             gyroGuard = hasGyro,
@@ -619,6 +632,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, "정지", stop).build())
+            .addAction(Notification.Action.Builder(null, "호흡 도우미", PendingIntent.getActivity(
+                this, 4, Intent(this, io.github.manaofacsha.ridedots.ui.BreathActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )).build())
             .build()
     }
 

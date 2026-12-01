@@ -1,0 +1,102 @@
+package io.github.manaofacsha.ridedots.ui
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.TextView
+import io.github.manaofacsha.ridedots.R
+
+/**
+ * 호흡 도우미(v0.4.0): 원이 커질 때 들이쉬고(4초) 작아질 때 내쉰다(6초) — 분당 6회. 소리 없음.
+ * 진동 박자(기본 켬): 화면을 계속 보지 않고 눈을 감고 따라 할 수 있게(레드팀: 차 안에서 화면 응시는 멀미에 불리 — Bos 2005).
+ * 진동 권한(VIBRATE)은 설치 때 자동 허용되는 일반 권한이다.
+ * 탑승 중에는 '실행 중' 알림의 '호흡 도우미' 버튼, 평소에는 정보 탭에서 연다.
+ */
+class BreathActivity : Activity() {
+    private var startMs = 0L
+    private lateinit var circle: BreathCircle
+    private lateinit var phaseText: TextView
+    private var lastInhale: Boolean? = null
+    private var cycles = 0
+    private lateinit var vibe: android.widget.Switch
+
+    private fun pulse(pattern: LongArray) = runCatching {
+        @Suppress("DEPRECATION")
+        val v = if (android.os.Build.VERSION.SDK_INT >= 31) {
+            getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+        } else getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator
+        v?.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1))
+    }
+
+    private val frame = object : Runnable {
+        override fun run() {
+            val el = SystemClock.elapsedRealtime() - startMs
+            val p = BreathPacer.at(el)
+            circle.size = p.size
+            if (p.inhale != lastInhale) {
+                if (p.inhale && lastInhale == false) cycles++
+                lastInhale = p.inhale
+                if (vibe.isChecked) pulse(if (p.inhale) longArrayOf(0, 60) else longArrayOf(0, 60, 120, 60))
+            }
+            phaseText.text = (if (p.inhale) "들이쉬기" else "내쉬기") + " · ${p.secondsLeft}"
+            circle.contentDescription = if (p.inhale) "들이쉬기" else "내쉬기"
+            findViewById<TextView>(R.id.txtBreathCount).text = "${cycles}번 · ${el / 60000}분 ${(el / 1000) % 60}초"
+            circle.postOnAnimation(this)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_breath)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        circle = BreathCircle(this)
+        findViewById<FrameLayout>(R.id.breathBox).addView(circle, FrameLayout.LayoutParams(-1, -1))
+        phaseText = findViewById(R.id.txtBreathPhase)
+        findViewById<Button>(R.id.btnBreathDone).setOnClickListener { finish() }
+        vibe = findViewById(R.id.swBreathVibe)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        startMs = SystemClock.elapsedRealtime(); cycles = 0; lastInhale = null
+        circle.postOnAnimation(frame)
+    }
+
+    override fun onPause() {
+        circle.removeCallbacks(frame)
+        super.onPause()
+    }
+}
+
+/** 네오 브루탈리즘 원: 노랑 면 + 두꺼운 검정 테두리 + 오른쪽 아래 그림자. 가장 작을 때 40%, 가장 클 때 100%. */
+class BreathCircle(context: Context) : View(context) {
+    private val d = resources.displayMetrics.density
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.bd_yellow) }
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.bd_ink); style = Paint.Style.STROKE; strokeWidth = 3f * d }
+    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.bd_shadow) }
+    private val guide = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getColor(R.color.bd_ink); style = Paint.Style.STROKE; strokeWidth = 2f * d
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(6f * d, 6f * d), 0f)
+    }
+    var size = 0f
+        set(v) { if (v != field) { field = v; invalidate() } }
+
+    init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES }
+
+    override fun onDraw(canvas: Canvas) {
+        val cx = width / 2f; val cy = height / 2f
+        val maxR = minOf(width, height) / 2f - 8f * d
+        val r = maxR * (0.4f + 0.6f * size)
+        canvas.drawCircle(cx, cy, maxR, guide)
+        canvas.drawCircle(cx + 4f * d, cy + 4f * d, r, shadow)
+        canvas.drawCircle(cx, cy, r, fill)
+        canvas.drawCircle(cx, cy, r, ink)
+    }
+}

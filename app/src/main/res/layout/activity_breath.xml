@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 호흡 도우미: 원이 커지면 들이쉬고 작아지면 내쉬기(분당 6회) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bd_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:padding="@dimen/bd_space_l">
+
+    <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="호흡 도우미" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/breath_intro" />
+
+    <FrameLayout
+        android:id="@+id/breathBox"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/bd_space_m"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/txtBreathPhase"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:fontFamily="sans-serif-black"
+        android:gravity="center"
+        android:textSize="@dimen/bd_text_title"
+        android:textStyle="bold"
+        android:text="들이쉬기" />
+    <TextView
+        android:id="@+id/txtBreathCount"
+        style="@style/Bd.Text.Muted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center" />
+
+    <TextView
+        style="@style/Bd.Text.Muted"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/bd_space_m"
+        android:text="근거: 약함~보통. 느린 호흡이 흔들림 멀미를 늦추거나 줄였다는 작은 실험들이 있어요(12~60명, 일부는 VR). 어지러우면 멈추고 평소처럼 숨 쉬세요." />
+
+    <Switch
+        android:id="@+id/swBreathVibe"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/bd_space_m"
+        android:checked="true"
+        android:text="진동으로 박자 알림 (들이쉴 때 한 번, 내쉴 때 두 번)" />
+
+    <Button
+        android:id="@+id/btnBreathDone"
+        style="@style/Bd.Button.Yellow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/bd_space_m"
+        android:text="그만하기" />
+</LinearLayout>

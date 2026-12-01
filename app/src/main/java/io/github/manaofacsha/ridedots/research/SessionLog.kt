@@ -34,6 +34,8 @@ class SessionLog(val file: File) {
         val sensitivityPct: Int,
         val autoHide: Boolean,
         val cutoffHz: Float,
+        /** 인공 수평선 켬(v0.4.0, schema 4) */
+        val horizon: Boolean = false,
         val settingsChanged: Boolean,
         val sensorSource: String,   // linear+gravity | accel_fallback
         val gyroGuard: Boolean,
@@ -74,6 +76,7 @@ class SessionLog(val file: File) {
                 "sensitivity_pct" to sensitivityPct.toString(),
                 "auto_hide" to if (autoHide) "1" else "0",
                 "cutoff_hz" to "%.1f".format(Locale.US, cutoffHz),
+                "horizon" to if (horizon) "1" else "0",
                 "settings_changed" to if (settingsChanged) "1" else "0",
                 "sensor_source" to sensorSource,
                 "gyro_guard" to if (gyroGuard) "1" else "0",
@@ -166,7 +169,7 @@ class SessionLog(val file: File) {
 
     companion object {
         const val FILE_NAME = "ridedots_sessions.csv"
-        const val SCHEMA = 3
+        const val SCHEMA = 4
         private val LOCK = Any()
 
         val COLS = listOf(
@@ -179,6 +182,8 @@ class SessionLog(val file: File) {
             "moving_fraction", "visible_fraction", "screen_off_s", "end_reason",
             "ride_type", "screen_use", "misc_max", "misc_end", "survey_local", "survey_delay_s",
             "app_version", "schema",
+            // v0.4.0(schema 4): 새 열은 맨 끝에만 붙인다 — 옛 버전이 중간 저장한 줄(openSessionRow)을 위치로 읽어도 밀리지 않게.
+            "horizon",
         )
         val HEADER = COLS.joinToString(",")
 

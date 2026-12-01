@@ -88,7 +88,7 @@ class DiagnosticsActivity : Activity() {
             windows < 2 -> "⚠ 점 창이 ${windows}개뿐입니다(정상 2개). 캡처해 주세요."
             testing -> "움직임 확인 중: 흔들면 가장자리 점이 따라 움직여야 정상입니다."
             !d.active -> "30초 넘게 조용해서 점을 숨겼습니다(움직일 때만 보이기). 정상입니다."
-            d.resting -> "조용한 상태(정차·등속)라 점이 옅게 쉬는 중입니다. 정상입니다."
+            d.resting -> "조용한 상태(정차·등속)라 점이 거의 안 움직입니다. 정상입니다."
             d.handMoving -> "손으로 폰을 움직이는 중이라 점을 제자리에 잡아 두었습니다(점은 계속 보임). 손을 멈추면 바로 다시 따라갑니다."
             else -> "정상: 센서가 들어오고 점이 움직임을 따라가고 있습니다."
         }
@@ -148,7 +148,7 @@ class DiagnosticsActivity : Activity() {
             }
             col.addView(body); card(body, R.drawable.bd_card_surface)
             col.addView(TextView(ctx).apply {
-                text = "도움말\n• 차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상입니다. 이때 점은 절반쯤 옅어집니다(쉼).\n" +
+                text = "도움말\n• 차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상입니다. 점은 그대로 보입니다(쉼).\n" +
                     "• '움직임 확인'을 누르고 폰을 좌우로 흔들었을 때 가장자리 점이 따라 움직이면 센서와 점은 정상입니다.\n" +
                     "• 센서 멈춤이 자주 보이면 아래 버튼으로 앱 정보 > 배터리에서 'RideDots'를 '제한 없음'으로 바꿔 보세요."
                 textSize = 14f; setTextColor(ctx.getColor(R.color.bd_ink_muted)); setPadding(0, pad, 0, 0)

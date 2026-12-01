@@ -33,12 +33,17 @@ data class MainState(
     val installing: Boolean = false,
     /** 삼성(One UI) → 절전 예외 안내·버튼 추가 */
     val samsung: Boolean = false,
+    /** '나에게 효과가 있나' 한 문장·자세히(v0.4.0) */
+    val effectHeadline: String = "",
+    val effectDetails: List<String> = emptyList(),
+    val effectGood: Boolean = false,
 )
 
 enum class UiAction {
     TOGGLE, OPEN_OVERLAY, OPEN_DIAG, OPEN_NOTIF_SETTINGS, OPEN_SURVEY, INSTALL_UPDATE, ALLOW_UNKNOWN,
     CHECK_UPDATE, RESEARCH_ON_REQUEST, EXPORT, CLEAR, ADD_TILE, BATTERY, BATTERY_SAMSUNG, ONBOARDING,
     LINK_SOURCE, LINK_RESEARCH, LINK_PROTOCOL, LINK_RELEASES, SETTINGS_CHANGED, TAB_CHANGED,
+    OPEN_BREATH, LINK_EFFICACY,
 }
 
 class MainUi(
@@ -61,7 +66,7 @@ class MainUi(
     // ---------- 탭 ----------
     private val tabs = listOf(R.id.navHome, R.id.navSettings, R.id.navResearch, R.id.navInfo).map { v<TextView>(it) }
     private val pages = listOf(R.id.tabHome, R.id.tabSettings, R.id.tabResearch, R.id.tabInfo).map { v<View>(it) }
-    private val tabNames = listOf("홈", "설정", "연구", "정보")
+    private val tabNames = listOf("홈", "설정", "효과", "정보")
     var tab = 0
         private set
 
@@ -121,6 +126,9 @@ class MainUi(
         v<Switch>(R.id.swAutoHide).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.autoHide = c; syncControls(); onAction(UiAction.SETTINGS_CHANGED) }
         }
+        v<Switch>(R.id.swHorizon).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.horizon = c; syncControls(); onAction(UiAction.SETTINGS_CHANGED) }
+        }
         v<Button>(R.id.btnReset).setOnClickListener { prefs.applyPreset(Presets.DEFAULT); syncControls(); onAction(UiAction.SETTINGS_CHANGED) }
         v<Switch>(R.id.swAutoUpdate).setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> if (!binding) onAutoUpdate(c) }
         v<Switch>(R.id.swWifiOnly).setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> if (!binding) onWifiOnly(c) }
@@ -145,6 +153,7 @@ class MainUi(
         click(R.id.btnExport, UiAction.EXPORT)
         click(R.id.btnClear, UiAction.CLEAR)
         click(R.id.btnProtocol, UiAction.LINK_PROTOCOL)
+        click(R.id.btnEffectStart, UiAction.RESEARCH_ON_REQUEST)
 
         // ---------- 정보 ----------
         click(R.id.btnDiag, UiAction.OPEN_DIAG)
@@ -154,6 +163,8 @@ class MainUi(
         click(R.id.btnOnboarding, UiAction.ONBOARDING)
         click(R.id.btnLinkSource, UiAction.LINK_SOURCE)
         click(R.id.btnLinkResearch, UiAction.LINK_RESEARCH)
+        click(R.id.btnLinkEfficacy, UiAction.LINK_EFFICACY)
+        click(R.id.btnBreath, UiAction.OPEN_BREATH)
         click(R.id.btnLinkProtocol, UiAction.LINK_PROTOCOL)
         click(R.id.btnLinkReleases, UiAction.LINK_RELEASES)
 
@@ -182,6 +193,7 @@ class MainUi(
         setSeek(seekOpacity, Presets.OPACITY_RANGE, prefs.opacityPct)
         setSeek(seekSens, Presets.SENS_RANGE, prefs.sensitivityPct)
         v<Switch>(R.id.swAutoHide).isChecked = prefs.autoHide
+        v<Switch>(R.id.swHorizon).isChecked = prefs.horizon
         val cur = prefs.currentPresetId()
         for ((id, rb) in presetButtons) {
             rb.isChecked = id == cur
@@ -216,7 +228,7 @@ class MainUi(
             HomeStatus.SENSOR_PROBLEM -> Quad(R.drawable.bd_card_pink, R.drawable.ic_st_warn, "센서 신호가 멈췄어요", "다시 켜는 중이에요. 오래가면 정보 탭의 진단을 열어 주세요.")
             HomeStatus.HIDDEN_COMPARISON -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_hidden, "기록 중 · 이번엔 점 숨김", "비교용 탑승이라 점이 안 보이는 게 정상이에요. 그대로 타 주세요.")
             HomeStatus.AUTO_HIDDEN -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_hidden, "켜짐 · 조용해서 숨김", "30초 넘게 흔들림이 없어 점을 숨겼어요. 움직이면 다시 보여요.")
-            HomeStatus.RESTING -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_rest, "켜짐 · 쉬는 중", "정차·등속이라 점이 옅게 쉬어요. 정상이에요.")
+            HomeStatus.RESTING -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_rest, "켜짐 · 쉬는 중", "정차·등속이라 점이 거의 안 움직여요. 정상이에요.")
             HomeStatus.MOVING -> Quad(R.drawable.bd_card_lime, R.drawable.ic_st_moving, "켜짐 · 움직임 따라가는 중", "다른 앱을 써도 화면 가장자리에 점이 보여요.")
         }
         val body = if (i.running && s.fallback) "$body0\n간이 센서 모드: 이 폰은 센서가 부족해 정확도가 낮아요." else body0
@@ -352,6 +364,15 @@ class MainUi(
 
     private fun renderResearch(s: MainState) {
         val research = prefs.researchEnabled
+        v<View>(R.id.cardEffect).setBackgroundResource(if (s.effectGood) R.drawable.bd_card_lime else R.drawable.bd_card_yellow)
+        v<TextView>(R.id.txtEffectHeadline).text = s.effectHeadline.ifBlank {
+            "아직 기록이 없어요. 아래 버튼으로 시작하면 탑승마다 점 켬/끔을 앱이 무작위로 정하고, 내릴 때 멀미 정도를 물어요."
+        }
+        v<TextView>(R.id.txtEffectDetails).apply {
+            text = s.effectDetails.joinToString("\n") { "• $it" }
+            visibility = if (s.effectDetails.isEmpty()) View.GONE else View.VISIBLE
+        }
+        v<View>(R.id.btnEffectStart).visibility = if (research) View.GONE else View.VISIBLE
         binding = true
         v<Switch>(R.id.swResearch).isChecked = research
         v<Switch>(R.id.swRandomize).isChecked = prefs.researchRandomize
@@ -380,8 +401,8 @@ class MainUi(
             visibility = if (pending > 0) View.VISIBLE else View.GONE
             text = if (pending > 1) "지난 탑승 설문 남기기 (${pending}건)" else "지난 탑승 설문 남기기"
         }
-        tabs[2].text = if (pending > 0) "연구 ●" else "연구"
-        tabs[2].contentDescription = if (pending > 0) "연구, 설문 ${pending}건 대기" else null
+        tabs[2].text = if (pending > 0) "효과 ●" else "효과"
+        tabs[2].contentDescription = if (pending > 0) "효과, 설문 ${pending}건 대기" else null
         tabs[1].text = if (s.home.updateReadyName != null) "설정 ●" else "설정"
         tabs[1].contentDescription = if (s.home.updateReadyName != null) "설정, 새 버전 준비됨" else null
     }

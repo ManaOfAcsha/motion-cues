@@ -11,6 +11,8 @@ import android.os.Looper
 import android.widget.Toast
 import io.github.manaofacsha.ridedots.BuildConfig
 import io.github.manaofacsha.ridedots.Prefs
+import io.github.manaofacsha.ridedots.effect.EffectReport
+import io.github.manaofacsha.ridedots.settings.Presets
 import io.github.manaofacsha.ridedots.R
 import io.github.manaofacsha.ridedots.research.CsvProvider
 import io.github.manaofacsha.ridedots.research.SessionLog
@@ -41,6 +43,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
+        prefs.migrate()
         log = SessionLog(this)
         ui = MainUi(
             root = findViewById(R.id.mainRoot),
@@ -99,6 +102,7 @@ class MainActivity : Activity() {
         val running = CueService.running
         val ready = Updater.ready(this)
         val rows = runCatching { log.readRows() }.getOrDefault(emptyList())
+        val effect = if (rows.isEmpty()) null else EffectReport.build(rows)
         val notifBlocked = Build.VERSION.SDK_INT >= 33 && prefs.notifRequested && !SystemActions.notifGranted(this)
         return MainState(
             home = HomeInputs(
@@ -122,6 +126,9 @@ class MainActivity : Activity() {
             cuesShownRides = rows.count { it["condition"] == "cues_on" },
             cuesHiddenRides = rows.count { it["condition"] == "cues_off" },
             surveyedRides = rows.count { !it["misc_max"].isNullOrBlank() },
+            effectHeadline = effect?.let { EffectReport.headline(it) }.orEmpty(),
+            effectDetails = effect?.let { r -> EffectReport.details(r) { id -> Presets.byId(id)?.label ?: "직접 설정" } }.orEmpty(),
+            // 레드팀(연구통계): 초록 강조는 '증명됨'처럼 읽힌다 → 결과와 상관없이 같은 노랑 카드.
             autoUpdate = Updater.isAuto(this),
             wifiOnly = Updater.isWifiOnly(this),
             updateStatus = Updater.status(this),
@@ -159,6 +166,8 @@ class MainActivity : Activity() {
             UiAction.BATTERY_SAMSUNG -> SystemActions.openSamsungBattery(this)
             UiAction.ONBOARDING -> startActivity(Intent(this, OnboardingActivity::class.java))
             UiAction.LINK_SOURCE -> SystemActions.openUrl(this, MainUi.REPO_URL)
+            UiAction.LINK_EFFICACY -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/EFFICACY.md")
+            UiAction.OPEN_BREATH -> startActivity(Intent(this, BreathActivity::class.java))
             UiAction.LINK_RESEARCH -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/RESEARCH.md")
             UiAction.LINK_PROTOCOL -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/STUDY_PROTOCOL.md")
             UiAction.LINK_RELEASES -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/releases")

@@ -42,16 +42,35 @@ class Prefs(context: Context) {
         get() = sp.getInt(K_CUTOFF, d.cutoffDeciHz).coerceIn(Presets.CUTOFF_RANGE)
         set(v) = sp.edit().putInt(K_CUTOFF, v).apply()
 
+    /** 인공 수평선 표시(v0.4.0, 기차·배 프리셋에서 켬) */
+    var horizon: Boolean
+        get() = sp.getBoolean(K_HORIZON, d.horizon)
+        set(v) = sp.edit().putBoolean(K_HORIZON, v).apply()
+
     /** 마지막으로 고른 프리셋 id 또는 'custom'. 값이 직접 바뀌면 currentPresetId() 가 custom 을 돌려준다. */
     fun currentPresetId(): String =
-        Presets.match(dotSizeDp, dotCount, opacityPct, sensitivityPct, autoHide, cutoffDeciHz)
+        Presets.match(dotSizeDp, dotCount, opacityPct, sensitivityPct, autoHide, cutoffDeciHz, horizon)
 
     fun applyPreset(p: Preset) {
         sp.edit()
             .putInt(K_SIZE, p.dotSizeDp).putInt(K_COUNT, p.dotCount)
             .putInt(K_OPACITY, p.opacityPct).putInt(K_SENS, p.sensitivityPct)
             .putBoolean(K_AUTOHIDE, p.autoHide).putInt(K_CUTOFF, p.cutoffDeciHz)
+            .putBoolean(K_HORIZON, p.horizon)
             .apply()
+    }
+
+    /**
+     * v0.4.0 업데이트 한 번만: v0.3.x 의 '움직일 때만 보이기' 프리셋(기본·영상·고속도로)을 그대로 쓰던 사람은 '항상 보임'으로 옮긴다.
+     * 사용자가 직접 바꾼 값(직접 설정)은 건드리지 않는다.
+     */
+    fun migrate() {
+        if (sp.getBoolean(K_MIGRATED_040, false)) return
+        val e = sp.edit().putBoolean(K_MIGRATED_040, true)
+        if (sp.contains(K_AUTOHIDE) && autoHide &&
+            listOf(dotSizeDp, dotCount, opacityPct, sensitivityPct, cutoffDeciHz) in Presets.OLD_AUTOHIDE_PRESETS
+        ) e.putBoolean(K_AUTOHIDE, false)
+        e.apply()
     }
 
     var researchEnabled: Boolean
@@ -146,8 +165,10 @@ class Prefs(context: Context) {
         const val K_OPEN = "open_session"
         const val K_NOTIF_ASKED = "notif_asked"
         const val K_ONBOARDED = "onboarding_done"
+        const val K_HORIZON = "horizon"
+        const val K_MIGRATED_040 = "migrated_040"
 
         /** 바뀌면 실행 중인 점 표시에 바로 반영해야 하는 키 */
-        val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF)
+        val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF, K_HORIZON)
     }
 }

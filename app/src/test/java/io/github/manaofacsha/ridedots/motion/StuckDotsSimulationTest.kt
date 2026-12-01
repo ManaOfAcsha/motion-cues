@@ -66,7 +66,7 @@ class StuckDotsSimulationTest {
         assertTrue("$label: 정차 후 점이 제자리(오프셋 ${frame.offX},${frame.offY})", abs(frame.offX) < 0.04f && abs(frame.offY) < 0.04f)
         assertTrue("$label: 정차 후 가속 크기 ${frame.accel} < 임계값", frame.accel < Defaults.MOVING_THRESHOLD)
         if (p.autoHideEnabled) assertEquals("$label: 자동 숨김", 0f, frame.fade, 0.01f)
-        else assertTrue("$label: 항상 보임 모드에서 정차는 '쉼' 표시", frame.resting && frame.fade in 0.3f..0.7f)
+        else assertTrue("$label: 항상 보임 모드에서 정차는 '쉼' 표시, 점은 그대로 또렷 (v0.4.0)", frame.resting && frame.fade > 0.95f)
     }
 
     @Test fun gentleRampThenStop() {

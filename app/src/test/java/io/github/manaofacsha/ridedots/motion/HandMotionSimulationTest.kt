@@ -71,16 +71,13 @@ class HandMotionSimulationTest {
             sim.tilt(w, d, baseLat = 1.2f) { _, f -> minFade = min(minFade, f.fade) }
             assertTrue("기울이기 W=$w D=$d: 진하기가 떨어지면 안 됨 (최저 $minFade)", minFade > 0.95f)
 
-            // 정차 '쉼'(옅게) 중: 쉼 진하기 그대로, 쉼이 풀려 깜빡이지도 않게
+            // 정차 '쉼' 중(v0.4.0 부터 쉼도 또렷): 기울여도 진하기 그대로
             val rest = Sim(CuePipeline().apply { autoHideEnabled = false }, 12)
             rest.run(10f)
             assertTrue(rest.frame.resting)
-            var lo = 1f; var hi = 0f
-            rest.tilt(w, d) { _, f -> lo = min(lo, f.fade); hi = max(hi, f.fade) }
-            assertTrue("쉼 중 기울이기 W=$w D=$d: 진하기가 떨어지면 안 됨 ($lo)", lo > 0.45f)
-            // 빠르고 짧은 기울이기(기준을 넉넉히 넘고 0.3초 이하)는 가짜 가속을 버리므로 '쉼'이 풀리지도 않아야 한다.
-            // 느린 기울이기는 회전이 기준에 닿기 전 가짜 가속이 들어와 잠깐 또렷해질 수 있다(숨김은 아님) — 한계로 기록.
-            if (w > 1.2f && d <= 0.3f) assertTrue("쉼 중 기울이기 W=$w D=$d: 쉼 유지 ($hi)", hi < 0.55f)
+            var lo = 1f
+            rest.tilt(w, d) { _, f -> lo = min(lo, f.fade) }
+            assertTrue("쉼 중 기울이기 W=$w D=$d: 진하기가 떨어지면 안 됨 ($lo)", lo > 0.95f)
         }
     }
 
@@ -158,15 +155,15 @@ class HandMotionSimulationTest {
         assertTrue(!sim.frame.handMoving && !sim.frame.handHold)
     }
 
-    // 자동 숨김 상태는 손 움직임으로 바뀌지 않는다: 숨김 중 폰을 집어 들어도 점이 '움직임'으로 켜지지 않고,
-    // 보이는 중에는 손 움직임이 자동 숨김 시계를 앞당기지도 않는다.
+    // v0.4.0: '움직일 때만 보이기'로 숨긴 중에 폰을 손에 들고 움직이면 점이 다시 뜬다(전에는 가속을 버리느라 안 떠서
+    // '흔들면 사라지고 가만히 두면 뜬다'처럼 보였다 — 회장 제보 2026-12-01). 보이는 중 손 움직임이 '쉼'을 만들지도 않는다.
     @Test fun autoHideAndRestingUnaffectedByHand() {
         val hidden = Sim(CuePipeline(), 41)
         hidden.run(40f)                                    // 30초 넘게 조용 → 숨김
         assertEquals(0f, hidden.frame.fade, 0.01f)
         var maxFade = 0f
         hidden.run(2f, gyro = { 2.5f }, lat = { s -> 4f * sin(10f * s) }, lon = { 2f }) { _, f -> maxFade = max(maxFade, f.fade) }
-        assertTrue("숨김 중 폰을 집어도 켜지지 않음 ($maxFade)", maxFade < 0.05f)
+        assertTrue("숨김 중 폰을 집어 들면 점이 뜸 ($maxFade)", maxFade > 0.95f)
 
         val moving = Sim(CuePipeline(), 42)
         moving.run(5f, lat = { 1.2f })

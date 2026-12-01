@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 연구: 기록 켜기 · 내 기록 요약 · 설문 · 조건 · 내보내기 · 자가 실험 안내 · 지우기 -->
+<!-- 효과(v0.4.0, 전 '연구'): 나에게 효과가 있나 · 기록 켜기 · 내 기록 요약 · 설문 · 조건 · 내보내기 · 자가 실험 안내 · 지우기 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tabResearch"
     android:layout_width="match_parent"
@@ -12,13 +12,46 @@
         android:orientation="vertical"
         android:padding="@dimen/bd_space_l">
 
-        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="연구 참여" />
+        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="효과 확인" />
         <TextView
             style="@style/Bd.Text.Muted"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="선택 사항이에요. 점이 정말 멀미를 줄이는지 스스로 확인해 볼 수 있어요." />
+            android:text="점이 보이는 것보다 멀미가 줄어드는 게 중요해요. 점을 켠 탑승과 끈 탑승의 멀미를 비교해 나에게 맞는지 확인해요." />
+
+        <LinearLayout android:id="@+id/cardEffect" style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_heading"
+                android:textStyle="bold"
+                android:text="나에게 효과가 있나?" />
+            <TextView
+                android:id="@+id/txtEffectHeadline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans-serif-black"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_body"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/txtEffectDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_small" />
+            <Button
+                android:id="@+id/btnEffectStart"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="효과 확인 시작 (기록 켜기)" />
+        </LinearLayout>
 
         <LinearLayout android:id="@+id/cardResearchToggle" style="@style/Bd.Card" android:background="@drawable/bd_card_sky">
             <Switch
@@ -117,7 +150,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="@color/bd_on_accent"
-                android:text="1. 연구 기록을 켜고 무작위 배정을 그대로 둬요.\n2. 평소처럼 타고, 내리면 설문(1분)을 남겨요.\n3. 점 보임·숨김 각각 5번 이상(총 10번+) 모이면 CSV 를 내보내 비교해요.\n속이 안 좋으면 언제든 그만두세요." />
+                android:text="@string/self_experiment_steps" />
             <Button
                 android:id="@+id/btnProtocol"
                 style="@style/Bd.Button.Link"
