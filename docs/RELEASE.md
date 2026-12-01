@@ -1,0 +1,73 @@
+# 릴리스 절차 (배포자용)
+
+RideDots 는 앱 안 자동 업데이트가 `https://github.com/ManaOfAcsha/motion-cues/releases/latest/download/latest.json`
+(**가장 최근 'Latest' 릴리스**의 `latest.json`)을 읽습니다. 그래서 릴리스마다 **APK 와 latest.json 을 함께** 올려야 합니다.
+아래 스크립트가 전부 해 줍니다.
+
+## 준비 (한 번만)
+
+- JDK 17, Android SDK (platforms;android-34, build-tools 34+), `gh` 로그인(`gh auth status`)
+- 서명 설정: 저장소 밖 `~/.config/motion-cues/keystore.properties` (storeFile, storePassword, keyAlias, keyPassword)
+  - **키를 잃어버리거나 바꾸면 기존 사용자는 자동 업데이트를 못 받습니다**(서명이 다르면 앱이 설치를 거부). 키 파일은 따로 안전하게 백업하세요.
+  - 스크립트는 서명 인증서 SHA-256 이 `7933b385…2dd5f6` 과 다르면 멈춥니다.
+
+## 매번 하는 일
+
+1. 변경 내역을 쉬운 한국어로 한 줄에 하나씩 적습니다(앱의 '바뀐 점'과 업데이트 알림에 그대로 보입니다. 최대 20줄).
+   ```
+   echo "점이 더 부드럽게 움직여요" >  /tmp/changes.txt
+   echo "알림 문구를 고쳤어요"       >> /tmp/changes.txt
+   ```
+2. (선택) GitHub 릴리스 본문을 `notes.md` 로 따로 씁니다. 없으면 변경 내역으로 만듭니다.
+3. 먼저 연습 실행(커밋·업로드 안 함):
+   ```
+   DRY_RUN=1 scripts/release.sh 0.2.2 /tmp/changes.txt
+   ```
+4. 실제 실행:
+   ```
+   scripts/release.sh 0.2.2 /tmp/changes.txt [notes.md]
+   ```
+
+스크립트가 하는 일:
+
+| 단계 | 내용 |
+|---|---|
+| 점검 | main 브랜치, 커밋 안 된 변경 없음, origin 과 같음, 태그·릴리스 중복 없음, 서명 설정 있음 |
+| 버전 | `app/build.gradle.kts` 의 versionCode +1, versionName = 인자 |
+| 빌드 | 단위 테스트 + 서명된 release APK |
+| 서명 확인 | `apksigner verify`, 인증서 SHA-256 이 기존과 같은지 |
+| latest.json | versionCode, versionName, apkUrl, sha256, size, minSdk, changes |
+| 커밋·푸시 | `app/build.gradle.kts` 만 커밋 → 태그 `vX.Y.Z` → push |
+| 업로드 | `gh release create --latest` 로 `RideDots-X.Y.Z.apk` + `latest.json` |
+| 사후 확인 | 고정 주소의 latest.json 이 새 versionCode·sha256 을 주는지 curl 로 확인, 올라간 APK sha256 재확인 |
+
+## latest.json 예시
+
+```json
+{
+  "versionCode": 3,
+  "versionName": "0.2.1",
+  "apkUrl": "https://github.com/ManaOfAcsha/motion-cues/releases/download/v0.2.1/RideDots-0.2.1.apk",
+  "sha256": "…64자…",
+  "size": 90000,
+  "minSdk": 26,
+  "changes": ["앱 안 자동 업데이트가 생겼어요"]
+}
+```
+
+앱은 `apkUrl` 이 `https://github.com/ManaOfAcsha/motion-cues/releases/download/` 로 시작하지 않으면 무시합니다.
+
+## 주의
+
+- **사전 출시(pre-release)나 초안으로 올리면 고정 주소가 바뀌지 않아** 아무도 업데이트를 받지 않습니다. 시험판은 latest.json 을 빼고 올리세요.
+- 잘못된 버전을 올렸다면 **되돌리지 말고 더 높은 버전으로 고쳐서** 다시 올리세요. 앱은 다운그레이드를 하지 않습니다.
+- 같은 버전 번호로 파일만 바꿔 올리면, 이미 받은 사람은 sha256 이 달라 다시 받습니다. 혼란을 피하려면 버전을 올리세요.
+- 빌드 후 `./gradlew --stop` 으로 데몬을 끕니다(스크립트가 자동으로 함).
+
+## 자동 업데이트 동작 요약 (앱 쪽)
+
+- 확인: 앱을 열 때(30분 간격 제한) + 하루 1회 JobScheduler(배터리 부족 아닐 때, '와이파이에서만'이면 비데이터 요금 네트워크에서만).
+- 받기·검증: sha256 → 패키지 이름 → versionCode(현재보다 커야 함, latest.json 과 같아야 함) → 서명 인증서(현재 앱과 같아야 함). 실패한 파일은 `versionCode:sha256` 으로 기억해 다시 받지 않음.
+- 설치: PackageInstaller 세션. 안드로이드 12+ 는 `USER_ACTION_NOT_REQUIRED` 요청. 공식 조건: '이 출처 허용' 켜짐 + APK targetSdk 가 기기별 하한 이상(12:29, 13:30, 14:31, 15:33, 16:34, 17:35) + 설치자가 기존 설치자이거나 **자기 자신을 업데이트** + `UPDATE_PACKAGES_WITHOUT_USER_ACTION` 선언.
+  RideDots 는 targetSdk 34 라 **안드로이드 17 에서는 확인 창**이 뜹니다(targetSdk 35 상향은 docs/REDTEAM.md H9 참고).
+- 미루기: 점 표시 중이면 설치하지 않고 알림. 앱 화면이 열려 있으면 '지금 설치' 버튼만. 백그라운드 확인에서만 바로 설치. 자동 설치가 3번 실패하면 알림으로만 안내.

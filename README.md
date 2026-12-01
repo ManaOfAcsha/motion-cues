@@ -12,7 +12,8 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 ## 다운로드
 
 - **[최신 APK 받기 (GitHub Releases)](https://github.com/ManaOfAcsha/motion-cues/releases/latest)**
-- 안드로이드 8.0(API 26) 이상. 인터넷 권한 없음.
+- 안드로이드 8.0(API 26) 이상.
+- **v0.2.1 부터 앱 안 자동 업데이트**가 있습니다. **v0.1.0 · v0.2.0 을 쓰는 분은 이번 한 번만** 위 링크에서 손으로 받아 덮어 설치해 주세요(그 버전들엔 업데이트 기능이 없습니다).
 
 ## 설치법
 
@@ -21,6 +22,17 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
    (Play 프로텍트 경고가 뜨면 "무시하고 설치". 서명 인증서 SHA-256 은 릴리스 노트에 적혀 있습니다.)
 3. 앱을 열고 **권한 설정 열기** → 목록에서 **RideDots** → **다른 앱 위에 표시** 를 켭니다.
 4. 알림 권한을 물으면 허용해 주세요(켜져 있는 동안 알림에서 바로 끌 수 있도록).
+
+## 자동 업데이트 (v0.2.1+)
+
+- **언제 확인?** 앱을 열 때(30분에 한 번까지) + 하루 1번(배터리가 부족하지 않을 때). 기본으로 켜져 있고 **와이파이에서만 받기**도 기본으로 켜져 있습니다. 앱의 **앱 업데이트** 칸에서 끌 수 있습니다.
+- **어떻게 설치?** 처음 한 번 RideDots 에 **'이 출처 허용'** 을 켜 두어야 합니다(앱의 '설치 허용 설정 열기' 버튼).
+  - 안드로이드 12~16: 대부분 **확인 창 없이** 백그라운드에서 설치됩니다(앱이 '자기 자신을 업데이트'하는 경우라 처음에 파일 앱·브라우저로 설치했어도 해당).
+  - 안드로이드 8~11, 17 이상, 또는 제조사가 막는 경우: **설치 확인 창**이 한 번 뜹니다(앱이 열려 있으면 바로, 아니면 "업데이트 설치 확인 필요" 알림).
+  - 앱 화면을 보고 있을 때는 갑자기 꺼지지 않도록 자동 설치하지 않고 **'지금 설치'** 버튼만 보여 줍니다.
+  - **점이 켜져 있는 동안에는 설치하지 않습니다.** "업데이트 준비됨 — 누르면 설치" 알림을 띄우고, 누르면 점을 끄고(기록 저장) 설치합니다.
+- **안전장치**: 받은 APK 는 ① 지문(sha256)이 latest.json 과 같고 ② 패키지 이름·버전 번호가 맞고 ③ **서명 인증서가 지금 앱과 같을 때만** 설치합니다. 예전 버전으로 되돌리는(다운그레이드) 설치는 하지 않고, 검증에 실패한 파일은 다시 받지 않습니다. 어떤 실패에도 앱은 꺼지지 않고 다음에 다시 시도합니다.
+- 배포자용 절차: [docs/RELEASE.md](docs/RELEASE.md)
 
 ## 사용법
 
@@ -47,7 +59,9 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 3. **기록 내보내기 (CSV)** 로 공유 시트에서 원하는 곳에 보냅니다.
 4. 자세한 방법: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md)
 
-**개인정보**: 위치·이름·연락처·기기 ID 를 수집하지 않습니다. 원시 센서값도 저장하지 않고 탑승별 요약(평균·최대 흔들림)만 휴대폰 안에 남깁니다. 앱에 인터넷 권한이 없습니다.
+**개인정보**: 위치·이름·연락처·기기 ID 를 수집하지 않습니다. 원시 센서값도 저장하지 않고 탑승별 요약(평균·최대 흔들림)만 휴대폰 안에 남깁니다.
+**인터넷**: v0.2.1 부터 인터넷 권한이 있지만 **자동 업데이트 확인에만** 씁니다. 접속하는 곳은 이 저장소의 GitHub 릴리스 주소(`releases/latest/download/latest.json` 과 그 안의 APK, GitHub 다운로드 서버로의 연결 전환 포함)뿐이며, 코드에서 주소를 고정·검사하고 http(암호화 안 된 통신)는 막았습니다. 기록·센서 값·기기 정보는 보내지 않습니다(GitHub 은 다른 웹사이트처럼 접속 IP 를 볼 수 있습니다). 설정에서 자동 업데이트를 끄면 직접 '지금 새 버전 확인'을 누를 때 말고는 통신하지 않습니다.
+처음엔 인터넷 권한 없이 시스템 다운로드 관리자(DownloadManager)로 받는 방법을 검토했지만, 그 기능도 앱에 INTERNET 권한을 요구해서([공식 문서](https://developer.android.com/reference/android/app/DownloadManager), AOSP `DownloadProvider.insert`의 권한 검사) 쓸 수 없었습니다.
 
 ## 직접 빌드
 
@@ -60,11 +74,12 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 
 외부 라이브러리 없이(androidx 도 없음) Kotlin 표준 라이브러리와 안드로이드 프레임워크만 씁니다.
 
-## 검증 상태 (v0.2.0)
+## 검증 상태 (v0.2.1)
 
 - ✅ 레드팀 점검(5개 관점) 결과와 조치: [docs/REDTEAM.md](docs/REDTEAM.md) — v0.1.0 의 **가로 화면 방향 반대** 결함 등 수정
+- ✅ v0.2.1: 자동 업데이트 단위 테스트 13개(버전 비교·다운그레이드 금지·같은 버전 반복 방지, latest.json 파싱·잘못된 주소 거부, sha256 검증, 서명 비교) 추가 — 전체 48개 통과. 릴리스 후 고정 주소의 latest.json 을 curl 로 확인. **실기기에서 업데이트 설치 흐름은 아직 확인하지 못했습니다** (v0.2.2 가 나올 때 처음 실제로 동작합니다).
 - ✅ JVM 단위 테스트 35개(방향 보정 — 세로/가로 90·270/세움/특이 자세 굴림, 긴 커브 뒤 쏠림 없음, 손 움직임 억제, 시간 기준 페이드, 프리셋, 무작위 블록 배정, CSV 열 이전) 통과
-- ✅ 릴리스 APK 빌드·서명 검증(v0.1.0 과 같은 인증서 — 덮어 설치 가능), 권한 목록 확인(인터넷 없음), Android lint 오류 0
+- ✅ 릴리스 APK 빌드·서명 검증(v0.1.0 과 같은 인증서 — 덮어 설치 가능), 권한 목록 확인, Android lint 오류 0
 - ❌ **실제 휴대폰·차량에서의 동작 검증은 아직 못 했습니다.** 기기별 센서 품질, 제조사 배터리 최적화에 따른 서비스 종료, 빠른 설정 타일의 백그라운드 시작 제한(안드로이드 14~15) 등은 확인이 필요합니다. 이슈로 제보해 주세요.
 
 ## 관련 프로젝트·참고
@@ -89,7 +104,8 @@ Apache License 2.0 — [LICENSE](LICENSE)
 - **Use**: one big Start/Stop button, a Quick Settings tile, and a Stop action in the notification. Touches pass through the overlay.
 - **How**: linear-acceleration + gravity sensors → projection onto the horizontal plane relative to where the user is looking (works in any holding angle / screen rotation) → 2 Hz low-pass + gated slow bias removal + gyro-based hand-motion suppression → dots displaced opposite to acceleration, drawn in two narrow edge windows.
 - **Presets** (v0.2.0): default (recommended), video/games, reading, city bus, highway, highly susceptible, train/boat, plus custom. Rationale and evidence table: [docs/RESEARCH.md](docs/RESEARCH.md) §5B–5C. Red-team findings and fixes: [docs/REDTEAM.md](docs/REDTEAM.md).
-- **Research mode (opt-in)**: per-ride summary (duration, acceleration stats, settings, preset) + post-ride survey (MISC 0–10, vehicle type), stored on-device only, exported as CSV via the share sheet. ON/OFF condition is assigned by the app in balanced random blocks. No location, no identifiers, **no INTERNET permission**. Self-experiment protocol: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md).
+- **Research mode (opt-in)**: per-ride summary (duration, acceleration stats, settings, preset) + post-ride survey (MISC 0–10, vehicle type), stored on-device only, exported as CSV via the share sheet. ON/OFF condition is assigned by the app in balanced random blocks. No location, no identifiers; nothing is uploaded. Self-experiment protocol: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md).
+- **In-app auto-update** (v0.2.1+): checks `releases/latest/download/latest.json` on app open and once a day (JobScheduler, Wi-Fi only by default, can be turned off). The APK is installed via a PackageInstaller session only if its SHA-256 matches and its signing certificate equals the installed app's; no downgrades. On Android 12–16 self-updates are usually silent (`USER_ACTION_NOT_REQUIRED`) once "install unknown apps" is allowed for RideDots; otherwise a confirmation dialog appears. Installation is deferred while the dots are running. INTERNET permission is used for this only (DownloadManager also requires it). Users of v0.1.0/v0.2.0 must install v0.2.1 manually once.
 - **Evidence**: small-sample studies only; see [docs/RESEARCH.md](docs/RESEARCH.md) (Korean, with sources and evidence ratings).
 - **Disclaimer**: not a medical device; no guaranteed effect. Not tested on real devices yet (v0.2.0) — only JVM unit tests, lint and build verification.
 - License: Apache-2.0.

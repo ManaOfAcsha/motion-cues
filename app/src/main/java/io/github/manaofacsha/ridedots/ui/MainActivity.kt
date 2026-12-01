@@ -24,6 +24,9 @@ import io.github.manaofacsha.ridedots.research.CsvProvider
 import io.github.manaofacsha.ridedots.research.SessionLog
 import io.github.manaofacsha.ridedots.service.CueService
 import io.github.manaofacsha.ridedots.settings.Presets
+import io.github.manaofacsha.ridedots.update.UpdateInstaller
+import io.github.manaofacsha.ridedots.update.Updater
+import io.github.manaofacsha.ridedots.BuildConfig
 
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
@@ -111,20 +114,68 @@ class MainActivity : Activity() {
                 .setNegativeButton("취소", null)
                 .show()
         }
+        // 앱 업데이트
+        findViewById<Switch>(R.id.swAutoUpdate).apply {
+            isChecked = Updater.isAuto(this@MainActivity)
+            setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> Updater.setAuto(this@MainActivity, c); render() }
+        }
+        findViewById<Switch>(R.id.swWifiOnly).apply {
+            isChecked = Updater.isWifiOnly(this@MainActivity)
+            setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> Updater.setWifiOnly(this@MainActivity, c) }
+        }
+        findViewById<Button>(R.id.btnUpdateCheck).setOnClickListener {
+            Updater.checkAsync(this, Updater.Trigger.MANUAL)
+        }
+        findViewById<Button>(R.id.btnUpdateAllow).setOnClickListener {
+            runCatching { startActivity(UpdateInstaller.unknownSourcesSettings(this)) }
+        }
+        findViewById<Button>(R.id.btnUpdateInstall).setOnClickListener { installNow() }
         syncControls()
     }
 
     override fun onResume() {
         super.onResume()
+        visible = true
         if (!CueService.running) CueService.recoverOpenSession(this)
         CueService.listeners += refresh
+        Updater.listeners += refresh
+        Updater.schedule(this)
+        Updater.cleanupOld(this)
+        Updater.checkAsync(this, Updater.Trigger.APP_OPEN)
         syncControls()
         render()
     }
 
     override fun onPause() {
+        visible = false
         CueService.listeners -= refresh
+        Updater.listeners -= refresh
         super.onPause()
+    }
+
+    private fun installNow() {
+        val r = Updater.ready(this) ?: return
+        if (!UpdateInstaller.canInstall(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("설치 허용이 한 번 필요해요")
+                .setMessage("1. 아래 '설정 열기'를 누르세요.\n2. 'RideDots' 의 '이 출처 허용'을 켜세요.\n3. 뒤로 가기로 돌아와 '지금 설치'를 다시 누르세요.\n\n한 번만 켜 두면, 안드로이드 12 이상에서는 다음부터 대부분 확인 창 없이 자동으로 업데이트됩니다.")
+                .setPositiveButton("설정 열기") { _, _ -> runCatching { startActivity(UpdateInstaller.unknownSourcesSettings(this)) } }
+                .setNegativeButton("나중에", null)
+                .show()
+            return
+        }
+        if (CueService.running) {
+            AlertDialog.Builder(this)
+                .setMessage("점 표시를 끄고 설치할까요? 설치하는 동안 앱이 잠깐 닫혔다 열립니다.")
+                .setPositiveButton("끄고 설치") { _, _ ->
+                    CueService.stop(this)
+                    window.decorView.postDelayed({ UpdateInstaller.install(this, r) }, 1500)
+                }
+                .setNegativeButton("나중에", null)
+                .show()
+            return
+        }
+        UpdateInstaller.install(this, r)
     }
 
     private fun openOverlaySettings() {
@@ -254,6 +305,25 @@ class MainActivity : Activity() {
         }
         findViewById<TextView>(R.id.txtCount).text = "저장된 탑승 기록: ${log.count()}건"
 
+        // 앱 업데이트
+        findViewById<TextView>(R.id.txtVersion).text = "지금 버전: ${BuildConfig.VERSION_NAME}"
+        findViewById<View>(R.id.swWifiOnly).isEnabled = Updater.isAuto(this)
+        val ready = Updater.ready(this)
+        val canInstall = UpdateInstaller.canInstall(this)
+        findViewById<TextView>(R.id.txtUpdateStatus).apply {
+            val st = Updater.status(this@MainActivity)
+            val changes = ready?.changes?.takeIf { it.isNotEmpty() }?.joinToString("\n") { "• $it" }
+            text = listOfNotNull(st.ifBlank { null }, changes?.let { "바뀐 점:\n$it" }).joinToString("\n")
+            visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+        findViewById<Button>(R.id.btnUpdateInstall).apply {
+            visibility = if (ready != null) View.VISIBLE else View.GONE
+            text = if (ready != null) "지금 설치 (${ready.name})" else "지금 설치"
+            isEnabled = !UpdateInstaller.installing
+        }
+        findViewById<View>(R.id.btnUpdateAllow).visibility =
+            if (!canInstall && (ready != null || Updater.isAuto(this))) View.VISIBLE else View.GONE
+
         // 이 화면에서 정지를 눌렀고 기록이 남았다면 바로 설문을 띄운다.
         if (!running && stopRequestedHere) {
             stopRequestedHere = false
@@ -288,5 +358,9 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQ_NOTIF = 1
+
+        /** 이 화면이 사용자에게 보이는 중인지(업데이트가 쓰는 중에 앱을 닫지 않도록). */
+        @Volatile var visible = false
+            private set
     }
 }

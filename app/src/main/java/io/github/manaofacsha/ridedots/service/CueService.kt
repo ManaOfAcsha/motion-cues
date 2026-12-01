@@ -397,6 +397,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         notifyStateChanged()
+        // 점 표시 중에 미뤄 둔 업데이트가 있으면 알림으로 알려 준다.
+        io.github.manaofacsha.ridedots.update.Updater.onCueStopped(this)
     }
 
     private fun saveSession(endReason: String) {

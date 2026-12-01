@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="다른 앱(유튜브, 웹툰 등)을 보는 동안에도 점을 보여 주려면 '다른 앱 위에 표시' 권한이 필요합니다.\n\n1. 아래 버튼을 누르세요.\n2. 목록에서 RideDots 를 찾아 스위치를 켜세요.\n3. 뒤로 가기를 눌러 이 화면으로 돌아오세요.\n\n점은 터치를 막지 않으며, 이 앱은 인터넷을 쓰지 않습니다."
+                android:text="다른 앱(유튜브, 웹툰 등)을 보는 동안에도 점을 보여 주려면 '다른 앱 위에 표시' 권한이 필요합니다.\n\n1. 아래 버튼을 누르세요.\n2. 목록에서 RideDots 를 찾아 스위치를 켜세요.\n3. 뒤로 가기를 눌러 이 화면으로 돌아오세요.\n\n점은 터치를 막지 않습니다. 인터넷은 앱 업데이트 확인에만 씁니다."
                 android:textSize="15sp" />
 
             <Button
@@ -235,6 +235,60 @@
                 android:layout_height="wrap_content"
                 android:text="기록 모두 지우기" />
         </LinearLayout>
+
+        <TextView
+            style="@style/Section"
+            android:text="앱 업데이트" />
+
+        <TextView
+            android:id="@+id/txtVersion"
+            style="@style/Label" />
+
+        <Switch
+            android:id="@+id/swAutoUpdate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="자동 업데이트 (앱을 열 때 + 하루 1번 확인)"
+            android:textSize="15sp" />
+
+        <Switch
+            android:id="@+id/swWifiOnly"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="와이파이에서만 받기"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/txtUpdateStatus"
+            style="@style/Label" />
+
+        <Button
+            android:id="@+id/btnUpdateAllow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="설치 허용 설정 열기 ('이 출처 허용')"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnUpdateInstall"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="지금 설치"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnUpdateCheck"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="지금 새 버전 확인" />
+
+        <TextView
+            style="@style/Label"
+            android:text="인터넷은 이 업데이트 확인에만 씁니다. 접속하는 곳은 GitHub 의 RideDots 릴리스 주소 하나뿐이고, 기록·센서 값은 보내지 않습니다. 자동 업데이트를 끄면 직접 '확인'을 누를 때 말고는 통신하지 않습니다. 받은 파일은 지문(sha256)과 서명이 지금 앱과 같을 때만 설치합니다."
+            android:textColor="#555555"
+            android:textSize="13sp" />
 
         <TextView
             android:layout_width="match_parent"
