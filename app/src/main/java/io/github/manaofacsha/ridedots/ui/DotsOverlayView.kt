@@ -35,7 +35,31 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
             kotlin.math.abs(y - offY) * MAX_SHIFT_Y_DP * density < 0.5f
         ) return
         offX = x; offY = y
-        if (fade > 0f) postInvalidateOnAnimation()
+        if (fade > 0f) requestDraw()
+    }
+
+    // ---- v0.6.2 그리기 감시: 다시 그리기를 요청했는데 실제 onDraw 가 오지 않는지 서비스가 본다 ----
+    /** 그리기를 요청했지만 아직 안 그려진 첫 요청 시각(elapsedRealtime ms). 없으면 Long.MIN_VALUE. */
+    var pendingDrawSinceMs = Long.MIN_VALUE
+        private set
+    /** onDraw 가 불릴 때마다(서비스의 초당 그리기 수·감시용). */
+    var onDrawn: (() -> Unit)? = null
+    /** 이 창이 '보이는' 상태인지(시스템이 창을 숨기면 그리지 않는 게 정상이라 감시에서 뺀다). */
+    var windowVisible = true
+        private set
+    val currentFade: Float get() = fade
+
+    private fun requestDraw() {
+        if (pendingDrawSinceMs == Long.MIN_VALUE) pendingDrawSinceMs = android.os.SystemClock.elapsedRealtime()
+        postInvalidateOnAnimation()
+    }
+
+    /** 1초마다(서비스): 점이 보이는 상태면 한 번 다시 그려, 그리기가 멈췄는지 확인할 수 있게 한다. */
+    fun heartbeat() { if (fade > 0f) requestDraw() }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        windowVisible = visibility == VISIBLE
     }
 
     // ---- 인공 수평선(v0.4.0). 두 띠의 짧은 선을 이은 가상의 선이 지구 수평과 나란하게 ----
@@ -56,7 +80,7 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
             kotlin.math.abs(pitchDev - hPitch) * pxPerRad() >= 0.5f * density
         if (!changed) return
         horizonOn = on; hRoll = roll; hPitch = pitchDev
-        if (fade > 0f) postInvalidateOnAnimation()
+        if (fade > 0f) requestDraw()
     }
 
     /** 피치 1 rad 당 화면 이동(px): 눈과 화면 거리 약 25 cm 로 보고 실제 각도와 맞춘다 [추정]. */
@@ -93,7 +117,7 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
 
     fun setFade(value: Float) {
         val v = value.coerceIn(0f, 1f)
-        if (v != fade) { fade = v; postInvalidateOnAnimation() }
+        if (v != fade) { fade = v; requestDraw() }
     }
 
     override fun onAttachedToWindow() {
@@ -107,6 +131,8 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
     }
 
     override fun onDraw(canvas: Canvas) {
+        pendingDrawSinceMs = Long.MIN_VALUE
+        onDrawn?.invoke()
         if (fade <= 0f) return
         // 접이식 기기에서 화면이 바뀌면 밀도도 바뀌므로 매번 읽는다.
         val density = resources.displayMetrics.density

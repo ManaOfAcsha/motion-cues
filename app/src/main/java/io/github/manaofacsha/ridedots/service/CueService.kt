@@ -43,6 +43,7 @@ import io.github.manaofacsha.ridedots.motion.CuePipeline
 import io.github.manaofacsha.ridedots.motion.HorizonTracker
 import io.github.manaofacsha.ridedots.motion.LowPass
 import io.github.manaofacsha.ridedots.motion.RateMeter
+import io.github.manaofacsha.ridedots.motion.RecoveryPlanner
 import io.github.manaofacsha.ridedots.motion.SensorWatchdog
 import io.github.manaofacsha.ridedots.motion.SessionStats
 import io.github.manaofacsha.ridedots.motion.Vec3
@@ -77,6 +78,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private val horizon = HorizonTracker()
     private var lastFrameAtMs = Long.MIN_VALUE
     private var lastRecoveredNoticeMs = Long.MIN_VALUE / 2
+    // v0.6.2 화면 켜짐 회복·그리기 감시·진단 기록
+    private var planner = RecoveryPlanner()
+    private val drawRate = RateMeter()
+    private var displayListener: DisplayManager.DisplayListener? = null
+    private var lastDisplayState = Display.STATE_UNKNOWN
+    private var lastRateLogMs = 0L
+    private var altSensorDelay = false
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
@@ -156,6 +164,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         }
         // startForegroundService 로 시작된 경우 항상 startForeground 를 먼저 불러야 한다(빠른 두 번 누름 대비).
         startInForeground()
+        if (intent?.action == ACTION_RESTART) {
+            if (running) { manualRestart(); return START_NOT_STICKY }
+            diag("알림 '다시 시작' 누름(꺼져 있었음) → 새로 시작")
+        }
         if (running) return START_NOT_STICKY
         begin()
         return START_NOT_STICKY
@@ -177,6 +189,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         sessionStartMs = System.currentTimeMillis()
         stats = SessionStats()
         watchdog = SensorWatchdog()
+        planner = RecoveryPlanner()
         processor.reset()
         gravity = null
         lastFrameAtMs = Long.MIN_VALUE
@@ -228,13 +241,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         pipeline.autoHide.poke(now) // 켠 직후 30초는 보여서 동작을 확인할 수 있게
         lastPermCheckMs = now; lastCheckpointMs = now
         CueDiagnostics.startedAtMs = now
+        altSensorDelay = false
         registerSensors()
         watchdog.arm(now)
         handler.removeCallbacks(tick)
         handler.postDelayed(tick, 1000)
-        registerReceiver(screenReceiver, IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON)
-        })
+        diag("시작 v${BuildConfig.VERSION_NAME} · 점 ${if (showCues) "표시" else "숨김(비교)"} · 센서 ${CueDiagnostics.sensorSource}")
+        registerScreenSignals()
         prefs.sp.registerOnSharedPreferenceChangeListener(this)
         // 알림 문구가 이번 탑승 조건을 반영하도록 다시 붙인다
         startInForeground()
@@ -244,6 +257,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
     /** 센서를 붙인다. 하나라도 등록에 실패하면 false(진단 화면에 표시). */
     private fun registerSensors(): Boolean {
+        // v0.6.2: 감시견 2단계에서는 다른 지연값(UI, 약 16 Hz)으로 붙여 본다(같은 값으로는 계속 안 오는 기기 대비 [추정]).
+        val delay = if (altSensorDelay) SensorManager.SENSOR_DELAY_UI else SensorManager.SENSOR_DELAY_GAME
         val linear = sensors.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
         val grav = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)
         val gyro = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
@@ -252,13 +267,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         pipeline.hasGyro = hasGyro
         var ok = true
         if (!useFallback) {
-            ok = sensors.registerListener(this, linear, SensorManager.SENSOR_DELAY_GAME) and
-                sensors.registerListener(this, grav, SensorManager.SENSOR_DELAY_GAME)
+            ok = sensors.registerListener(this, linear, delay) and
+                sensors.registerListener(this, grav, delay)
         } else {
             // 가속도계만 있는 기기: 느린 저역 필터로 중력을 추정해 뺀다(정확도 낮음 — 화면에 '간이 센서'로 표시).
             fallbackGravity.reset(); lastFallbackNs = 0L
             val acc = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-            ok = acc != null && sensors.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME)
+            ok = acc != null && sensors.registerListener(this, acc, delay)
         }
         // v0.3.2: 자이로도 GAME 속도(약 50 Hz). 흔들기 시작을 늦게 알면(UI 속도 ≈60 ms 간격) 그 사이 가속이 들어와 점이 튄다.
         // v0.6.0 상황 인식: 자기장 세기(교류 전철의 전류가 만드는 출렁임). 권한 필요 없음.
@@ -275,7 +290,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     }
 
     /** 센서를 떼었다가 다시 붙인다(감시견). 필터는 초기화, 보임 상태는 유지. */
-    private fun reRegisterSensors(now: Long) {
+    private fun reRegisterSensors(now: Long, alt: Boolean = false) {
+        altSensorDelay = alt
         sensors.unregisterListener(this)
         gravity = null
         pipeline.resetFilters()
@@ -284,31 +300,66 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         watchdog.arm(now)
     }
 
-    /** 1초마다: 센서 감시견, 권한 확인, 진단 값 갱신. */
+    /** 1초마다: 화면 상태 확인(보조), 센서 감시견, 그리기 감시, 권한 확인, 진단 값·기록 갱신. */
     private fun onTick() {
         val now = SystemClock.elapsedRealtime()
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         val interactive = pm.isInteractive
-        // 화면 켜짐/꺼짐 방송을 놓쳐도(지연·누락) 1초 안에 상태를 맞춘다 — 놓치면 센서가 꺼진 채 점이 멈춰 있었다.
-        if (interactive != screenOn) onScreen(interactive)
-        // 통화 중 근접 센서로 화면만 꺼진 경우(interactive 는 그대로)에는 감시하지 않는다.
-        @Suppress("DEPRECATION")
-        val displayOn = (overlays.firstOrNull()?.display ?: (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay)
-            ?.state?.let { it == Display.STATE_ON } ?: true
-        val watching = screenOn && interactive && displayOn
+        // 디스플레이 상태(통화 중 근접 센서로 화면만 꺼진 경우도 '꺼짐')
+        val displayOn = isOnState(defaultDisplayState())
+        val wantOn = interactive && displayOn
+        // 방송·디스플레이 신호를 놓쳐도 1초 점검이 상태를 맞춘다(주 경로는 신호 — v0.6.2).
+        if (wantOn != screenOn) { if (wantOn) onWake("1초 점검") else onScreenOff("1초 점검") }
+        val locked = (getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked
+        val watching = screenOn && wantOn
         when (watchdog.check(now, watching)) {
             SensorWatchdog.Action.REREGISTER -> {
                 // 센서가 멈춘 동안에는 멈춘 점을 '정상'처럼 보여 주지 않도록 숨긴다.
                 for (v in overlays) v.setFade(0f)
+                diag("센서 멈춤 ${watchdog.lastEventAgeMs(now) / 1000}초 → 1단계: 센서 다시 등록")
                 reRegisterSensors(now)
             }
-            SensorWatchdog.Action.REPORT_FAILED -> postProblemNotification(
-                "점이 멈췄어요 — 센서 신호가 안 와요",
-                "센서를 다시 켜 봤지만 신호가 오지 않습니다. 계속 다시 시도합니다. 오래가면 '정지' 후 다시 '시작'하거나 휴대폰을 다시 켜 주세요. " +
-                    "앱 설정 > 배터리에서 'RideDots 제한 없음'으로 두면 도움이 될 수 있어요.",
-            )
+            SensorWatchdog.Action.REREGISTER_ALT -> {
+                for (v in overlays) v.setFade(0f)
+                diag("센서 계속 안 옴 → 2단계: 포그라운드 다시 알림 + 다른 속도(UI)로 재등록")
+                runCatching { startInForeground() }.onFailure { diag("startForeground 실패: ${it.javaClass.simpleName}") }
+                reRegisterSensors(now, alt = true)
+            }
+            SensorWatchdog.Action.REPORT_FAILED -> {
+                for (v in overlays) v.setFade(0f)
+                diag("센서 회복 실패 → 3단계: '누르면 다시 시작' 알림 + 재등록")
+                postRestartNotification(
+                    "점이 멈췄어요 — 누르면 다시 시작",
+                    "센서 신호가 오지 않습니다. 이 알림을 누르면 점을 다시 시작합니다(앱 화면은 안 열려요). " +
+                        "자주 그러면 진단 > '진단 기록 공유'로 보내 주세요.",
+                )
+                reRegisterSensors(now)
+            }
             else -> {}
         }
+        // 그리기 감시(v0.6.2): 센서는 오는데 실제 그리기가 2초 넘게 없으면 점 창을 다시 만든다.
+        if (overlays.isNotEmpty()) {
+            val visible = overlays.any { it.currentFade > 0f && it.windowVisible }
+            if (watching && !locked) for (v in overlays) v.heartbeat()
+            val pendingAge = overlays.maxOf { if (it.pendingDrawSinceMs == Long.MIN_VALUE) -1L else now - it.pendingDrawSinceMs }
+            val sensorAge = if (lastFrameAtMs == Long.MIN_VALUE) -1L else now - lastFrameAtMs
+            when (planner.checkDraw(now, watching && !locked, visible, sensorAge, pendingAge)) {
+                RecoveryPlanner.Act.RECREATE_WINDOWS -> {
+                    diag("그리기 멈춤 ${pendingAge / 1000f}초(센서는 수신 중) → 점 창 다시 만들기")
+                    recreateWindows()
+                }
+                RecoveryPlanner.Act.NOTIFY_STUCK -> {
+                    diag("점 창을 다시 만들어도 그려지지 않음 → '누르면 다시 시작' 알림")
+                    postRestartNotification(
+                        "점이 멈췄어요 — 누르면 다시 시작",
+                        "점 그림이 멈췄습니다. 이 알림을 누르면 점을 다시 시작합니다(앱 화면은 안 열려요). " +
+                            "자주 그러면 진단 > '진단 기록 공유'로 보내 주세요.",
+                    )
+                }
+                else -> {}
+            }
+        }
+        drawRate.roll(now)
         accelRate.roll(now); gyroRate.roll(now); gravityRate.roll(now)
         val d = CueDiagnostics
         d.accelPerSec = accelRate.perSec; d.gyroPerSec = gyroRate.perSec; d.gravityPerSec = gravityRate.perSec
@@ -317,6 +368,17 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         d.stalledNow = watchdog.stalled
         d.screenOn = screenOn
         d.windowsInList = overlays.size
+        d.drawPerSec = drawRate.perSec
+        d.wakes = planner.wakes; d.drawStalls = planner.drawStalls; d.recreates = planner.recreates
+        d.altSensorDelay = altSensorDelay
+        // 진단 기록: 화면 켜짐 동안 5초마다 센서·그리기 초당 횟수(화면 꺼짐 중엔 쉼)
+        if (screenOn && now - lastRateLogMs >= 5_000L) {
+            lastRateLogMs = now
+            diag("수신/초 가속 ${accelRate.perSec.toInt()} 중력 ${gravityRate.perSec.toInt()} 자이로 ${gyroRate.perSec.toInt()} · 그리기/초 ${drawRate.perSec.toInt()}" +
+                " · 진하기 ${((overlays.firstOrNull()?.currentFade ?: 0f) * 100).toInt()}%" +
+                " · 마지막 계산 ${if (lastFrameAtMs == Long.MIN_VALUE) "없음" else "${(now - lastFrameAtMs) / 1000f}초 전"}" +
+                (if (locked) " · 잠금화면" else "") + (if (watchdog.stalled) " · 센서멈춤" else ""))
+        }
         d.bias = processor.biasMagnitude
 
         if (now - lastPermCheckMs > 3000) {
@@ -471,12 +533,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     )
 
     private fun onFrameRecovered(now: Long) {
+        diag("센서 다시 들어옴(회복)${if (altSensorDelay) " · 2단계 다른 속도로 회복" else ""}")
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         runCatching { nm.cancel(PROBLEM_NOTIF_ID) }
         // 다시 켜서 살아난 것도 알려 준다(10분에 한 번까지 — 알림 폭탄 방지).
         if (now - lastRecoveredNoticeMs > 10 * 60_000L) {
             lastRecoveredNoticeMs = now
-            postProblemNotification("센서가 멈춰 다시 켰어요", "점이 잠깐 멈췄다가 다시 움직입니다. 자주 보이면 설정의 '진단' 화면을 캡처해 보내 주세요.")
+            postProblemNotification("센서가 멈춰 다시 켰어요", "점이 잠깐 멈췄다가 다시 움직입니다. 자주 보이면 진단 > '진단 기록 공유'로 보내 주세요.")
             lastProblem = null
         }
     }
@@ -485,27 +548,116 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         override fun onReceive(c: Context?, i: Intent?) {
             if (!running) return
             when (i?.action) {
-                Intent.ACTION_SCREEN_OFF -> onScreen(false)
-                Intent.ACTION_SCREEN_ON -> onScreen(true)
+                Intent.ACTION_SCREEN_OFF -> onScreenOff("SCREEN_OFF")
+                Intent.ACTION_SCREEN_ON -> onWake("SCREEN_ON")
+                Intent.ACTION_USER_PRESENT -> onWake("USER_PRESENT(잠금 해제)")
             }
         }
     }
 
-    private fun onScreen(on: Boolean) {
-        if (!running || on == screenOn) return
+    private fun defaultDisplayState(): Int = runCatching {
+        getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.state
+    }.getOrNull() ?: Display.STATE_UNKNOWN
+
+    private fun isOnState(st: Int) = st == Display.STATE_ON || st == Display.STATE_VR || st == Display.STATE_UNKNOWN
+
+    /**
+     * v0.6.2: 화면 상태 신호 세 갈래(디스플레이 STATE_ON · SCREEN_ON/OFF 방송 · USER_PRESENT)를 모두 받는다.
+     * 1초 타이머는 보조(긴 화면 꺼짐 뒤 깨어날 때 늦을 수 있다).
+     */
+    private fun registerScreenSignals() {
+        registerReceiver(screenReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT)
+        })
+        lastDisplayState = defaultDisplayState()
+        val dm = getSystemService(DisplayManager::class.java) ?: return
+        val l = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {}
+            override fun onDisplayRemoved(displayId: Int) {}
+            override fun onDisplayChanged(displayId: Int) {
+                if (!running || displayId != Display.DEFAULT_DISPLAY) return
+                val st = defaultDisplayState()
+                // 주사율 변경 등으로도 불리므로 '상태'가 바뀐 경우만 본다.
+                if (st == lastDisplayState) return
+                lastDisplayState = st
+                if (isOnState(st)) onWake("디스플레이 켜짐") else onScreenOff("디스플레이 상태 $st")
+            }
+        }
+        runCatching { dm.registerDisplayListener(l, handler); displayListener = l }
+    }
+
+    private fun unregisterScreenSignals() {
+        runCatching { unregisterReceiver(screenReceiver) }
+        displayListener?.let { l -> runCatching { getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(l) } }
+        displayListener = null
+    }
+
+    private fun onScreenOff(source: String) {
+        if (!running) return
+        if (!screenOn) { diag("신호 $source (이미 꺼짐)"); return }
         val now = SystemClock.elapsedRealtime()
-        if (!on) {
-            // 화면이 꺼져 있는 동안은 센서를 멈춘다(배터리 절약, 통계에서 제외).
-            screenOn = false
-            screenOffSinceMs = now
-            sensors.unregisterListener(this)
-        } else {
+        // 화면이 꺼져 있는 동안은 센서를 멈춘다(배터리 절약, 통계에서 제외).
+        screenOn = false
+        screenOffSinceMs = now
+        planner.onScreenOff()
+        sensors.unregisterListener(this)
+        diag("화면 꺼짐 ← $source · 센서 해제")
+    }
+
+    /**
+     * 화면 켜짐(어느 신호든 먼저 온 것). 센서 재등록 + 점 창 다시 만들기 + 필터 초기화(중복 신호는 1.5초 안이면 한 번만).
+     * 긴 화면 꺼짐 뒤 옛 창이 다시 그려지지 않거나 센서가 안 붙는 경우를 함께 막는다(docs/REDTEAM.md v0.6.2).
+     */
+    private fun onWake(source: String) {
+        if (!running) return
+        val now = SystemClock.elapsedRealtime()
+        val wasOff = !screenOn
+        if (wasOff) {
             screenOn = true
             screenOffTotalMs += now - screenOffSinceMs
-            processor.reset(); gravity = null; horizon.reset()
-            registerSensors()
-            watchdog.arm(now)
         }
+        val acts = planner.onWake(now)
+        if (acts.isEmpty()) { diag("신호 $source (방금 처리함)"); return }
+        diag("화면 켜짐 ← $source${if (wasOff) " · 꺼져 있던 시간 ${(now - screenOffSinceMs) / 1000}초" else " · (이미 켜짐으로 알던 상태)"} → 센서 재등록·점 창 다시 만들기·필터 초기화")
+        recoverAll(now)
+    }
+
+    /** 필터 초기화 + 센서 재등록 + 점 창 다시 만들기. 보임 상태(자동 숨김 시계)는 유지. */
+    private fun recoverAll(now: Long) {
+        processor.reset(); gravity = null; horizon.reset()
+        lastFrameAtMs = Long.MIN_VALUE
+        altSensorDelay = false
+        sensors.unregisterListener(this)
+        val ok = registerSensors()
+        if (!ok) diag("센서 등록 실패")
+        watchdog.arm(now)
+        recreateWindows()
+    }
+
+    /** 점 창을 떼고 새로 붙인다(remove → add). 점 숨김 탑승이면 창이 없으므로 아무것도 안 한다. */
+    private fun recreateWindows() {
+        if (!overlayOk || !showCues) return
+        if (!Settings.canDrawOverlays(this) || !addOverlay()) {
+            diag("점 창 다시 만들기 실패")
+            postProblemNotification("점이 꺼졌어요", "점 창을 다시 띄우지 못했습니다. 앱을 열어 '다른 앱 위에 표시' 권한을 확인해 주세요.")
+            stopEverything("overlay_lost")
+        }
+    }
+
+    /** 알림 '누르면 다시 시작': 앱 화면을 열지 않고 서비스 안에서 센서·점 창을 새로 붙인다(탑승 기록은 이어서). */
+    private fun manualRestart() {
+        val now = SystemClock.elapsedRealtime()
+        diag("알림 '다시 시작' 누름 → 센서·점 창 새로 붙임")
+        runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(PROBLEM_NOTIF_ID) }
+        lastProblem = null
+        planner.onManualRestart(now)
+        if (!screenOn) { screenOn = true; screenOffTotalMs += now - screenOffSinceMs }
+        recoverAll(now)
+        pipeline.autoHide.poke(now)
+    }
+
+    private fun diag(text: String) {
+        CueDiagnostics.log.add(SystemClock.elapsedRealtime(), System.currentTimeMillis(), text)
     }
 
     /** API 30+ 는 오버레이 전용 창 컨텍스트를 써야 접이식 화면 전환 등에서 밀도·회전이 맞다. */
@@ -532,6 +684,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         val widthPx = (DotsOverlayView.STRIP_WIDTH_DP * density).toInt()
         for (right in listOf(false, true)) {
             val v = DotsOverlayView(ctx, right)
+            v.onDrawn = { onOverlayDrawn() }
             var flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             if (Build.VERSION.SDK_INT < 30) flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
@@ -560,6 +713,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         }
         applySettings()
         return true
+    }
+
+    private fun onOverlayDrawn() {
+        drawRate.tick(SystemClock.elapsedRealtime())
+        if (planner.onDraw()) {
+            diag("그리기 다시 됨(회복)")
+            runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(PROBLEM_NOTIF_ID) }
+            lastProblem = null
+        }
     }
 
     private fun removeOverlay() {
@@ -726,9 +888,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             handler.removeCallbacks(tick)
             motionTestUntilMs = Long.MIN_VALUE
             sensors.unregisterListener(this)
-            runCatching { unregisterReceiver(screenReceiver) }
+            unregisterScreenSignals()
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             removeOverlay()
+            diag("정지($endReason)")
             saveDose()
             if (research) saveSession(endReason)
             gaugeLine = null
@@ -786,6 +949,33 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setAutoCancel(true)
+            .build()
+        runCatching { nm.notify(PROBLEM_NOTIF_ID, n) }
+        lastProblem = text
+    }
+
+    /** '점이 멈췄어요 — 누르면 다시 시작': 누르면 서비스가 센서·점 창을 새로 붙인다(앱 화면을 열지 않음, v0.6.2). */
+    private fun postRestartNotification(title: String, text: String) {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        ensureAlertChannel(nm)
+        val restart = PendingIntent.getForegroundService(
+            this, 8, Intent(this, CueService::class.java).setAction(ACTION_RESTART),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val stop = PendingIntent.getService(
+            this, 9, Intent(this, CueService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = Notification.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_dots)
+            .setOnlyAlertOnce(true)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(restart)
+            .setAutoCancel(true)
+            .addAction(Notification.Action.Builder(null, "다시 시작", restart).build())
+            .addAction(Notification.Action.Builder(null, "정지", stop).build())
             .build()
         runCatching { nm.notify(PROBLEM_NOTIF_ID, n) }
         lastProblem = text
@@ -860,7 +1050,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             handler.removeCallbacks(tick)
             motionTestUntilMs = Long.MIN_VALUE
             sensors.unregisterListener(this)
-            runCatching { unregisterReceiver(screenReceiver) }
+            unregisterScreenSignals()
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             removeOverlay()
             saveDose()
@@ -874,6 +1064,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     companion object {
         const val ACTION_STOP = "io.github.manaofacsha.ridedots.STOP"
         const val ACTION_ONSET = "io.github.manaofacsha.ridedots.ONSET"
+        const val ACTION_RESTART = "io.github.manaofacsha.ridedots.RESTART"
         private const val WARN_CHANNEL_ID = "sickness_warn"
         private const val WARN_NOTIF_ID = 5
         private const val GOTOFF_NOTIF_ID = 6

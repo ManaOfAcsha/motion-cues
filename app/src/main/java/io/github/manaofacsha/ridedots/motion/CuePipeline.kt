@@ -108,17 +108,19 @@ class CuePipeline(
 }
 
 /**
- * 센서 감시견(v0.2.2): 화면이 켜져 있는데 STALL_MS 넘게 점 계산용 센서 샘플이 오지 않으면
- * ① 센서를 다시 등록(REREGISTER) → ② 그래도 안 오면 실패 알림(REPORT_FAILED), 이후 RETRY_MS 마다 재시도.
+ * 센서 감시견(v0.2.2, v0.6.2 단계 확장): 화면이 켜져 있는데 STALL_MS 넘게 점 계산용 센서 샘플이 오지 않으면
+ * ① 센서 다시 등록(REREGISTER) → ② 포그라운드 서비스 다시 알림 + 다른 지연값으로 재등록(REREGISTER_ALT)
+ * → ③ 실패 알림 '누르면 다시 시작'(REPORT_FAILED, 이때도 재등록) → 이후 RETRY_MS 마다 ①·② 번갈아 재시도.
  * 샘플이 다시 오면 RECOVERED. 멈춘 동안 서비스는 점을 숨긴다(멈춘 점을 '정상'처럼 보여 주지 않게).
  */
 class SensorWatchdog(val stallMs: Long = STALL_MS, val retryMs: Long = RETRY_MS) {
-    enum class Action { NONE, REREGISTER, REPORT_FAILED, RECOVERED }
-    private enum class State { OK, RETRIED, FAILED }
+    enum class Action { NONE, REREGISTER, REREGISTER_ALT, REPORT_FAILED, RECOVERED }
+    private enum class State { OK, RETRIED, ESCALATED, FAILED }
 
     private var state = State.OK
     private var lastEventMs = Long.MIN_VALUE
     private var lastActionMs = 0L
+    private var slowRetries = 0
 
     var stalls = 0; private set
     var recoveries = 0; private set
@@ -135,6 +137,7 @@ class SensorWatchdog(val stallMs: Long = STALL_MS, val retryMs: Long = RETRY_MS)
         lastEventMs = nowMs
         if (state == State.OK) return Action.NONE
         state = State.OK
+        slowRetries = 0
         recoveries++
         return Action.RECOVERED
     }
@@ -148,10 +151,14 @@ class SensorWatchdog(val stallMs: Long = STALL_MS, val retryMs: Long = RETRY_MS)
                 stalls++; state = State.RETRIED; lastActionMs = nowMs; Action.REREGISTER
             } else Action.NONE
             State.RETRIED -> if (nowMs - lastActionMs > stallMs) {
+                state = State.ESCALATED; lastActionMs = nowMs; Action.REREGISTER_ALT
+            } else Action.NONE
+            State.ESCALATED -> if (nowMs - lastActionMs > stallMs) {
                 failures++; state = State.FAILED; lastActionMs = nowMs; Action.REPORT_FAILED
             } else Action.NONE
             State.FAILED -> if (nowMs - lastActionMs > retryMs) {
-                lastActionMs = nowMs; Action.REREGISTER
+                lastActionMs = nowMs; slowRetries++
+                if (slowRetries % 2 == 0) Action.REREGISTER_ALT else Action.REREGISTER
             } else Action.NONE
         }
     }

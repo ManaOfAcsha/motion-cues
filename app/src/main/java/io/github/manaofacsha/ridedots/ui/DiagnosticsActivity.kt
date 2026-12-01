@@ -42,6 +42,7 @@ class DiagnosticsActivity : Activity() {
         val v = buildView(this)
         verdict = v.verdict; body = v.body; testBtn = v.testBtn
         testBtn.setOnClickListener { startMotionTest() }
+        v.shareBtn.setOnClickListener { shareLog() }
         v.appInfoBtn.setOnClickListener {
             runCatching {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
@@ -61,6 +62,20 @@ class DiagnosticsActivity : Activity() {
         }
         CueService.motionTestUntilMs = SystemClock.elapsedRealtime() + TEST_MS
         render()
+    }
+
+    /** v0.6.2 '진단 기록 공유': 지금 상태 + 최근 30분 기록을 텍스트로(사용자가 고른 앱으로만 보냄). */
+    private fun shareLog() {
+        render()
+        val now = SystemClock.elapsedRealtime()
+        val log = CueDiagnostics.log.format(now).ifEmpty { "(기록 없음 — 점을 켠 뒤의 기록만 남습니다)" }
+        val text = "RideDots 진단 기록\n${verdict.text}\n\n${body.text}\n\n--- 최근 30분 기록 ---\n$log\n"
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "RideDots 진단 기록 ${BuildConfig.VERSION_NAME}")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        runCatching { startActivity(Intent.createChooser(send, "진단 기록 공유")) }
     }
 
     private fun f(v: Float, digits: Int = 2) = "%.${digits}f".format(Locale.US, v)
@@ -104,7 +119,8 @@ class DiagnosticsActivity : Activity() {
             "손 움직임: ${if (d.handMoving) "감지(점 제자리 유지)" else if (d.handHold) "짧은 회전(잠깐 제자리)" else "없음"} · 회전 ${f(d.gyroRate)} rad/s (기준 ${f(Defaults.HAND_GYRO_RAD_S, 1)} · ${Defaults.HAND_SUSTAIN_MS}ms 연속) · 점은 숨기지 않음",
             "보임: 진하기 ${(d.fade * 100).toInt()}% · ${if (d.resting) "쉼" else if (d.active) "보임" else "숨김"} · 움직일 때만 보이기 ${if (prefs.autoHide) "켬" else "끔"}",
             "점 창: 화면에 ${windows}개 · 서비스 목록 ${d.windowsInList}개 (켜짐일 때 정상 2·2)",
-            "센서 멈춤: 감지 ${d.stalls}회 · 재시도 실패 ${d.failures}회 · 회복 ${d.recoveries}회",
+            "센서 멈춤: 감지 ${d.stalls}회 · 재시도 실패 ${d.failures}회 · 회복 ${d.recoveries}회${if (d.altSensorDelay) " · 지금 다른 속도(UI)" else ""}",
+            "그리기/초: ${f(d.drawPerSec, 0)} · 화면 켜짐 회복 ${d.wakes}회 · 그리기 멈춤 ${d.drawStalls}회 · 점 창 다시 만듦 ${d.recreates}회",
             "상황 인식: ${d.context} (마지막 10초: ${d.contextWindow}) · 자기장 수신/초 ${f(d.magPerSec, 0)}",
             "상황 특징: ${d.contextFeatures}",
         )
@@ -112,7 +128,7 @@ class DiagnosticsActivity : Activity() {
         body.visibility = View.VISIBLE
     }
 
-    class Views(val root: View, val verdict: TextView, val testBtn: Button, val body: TextView, val appInfoBtn: Button)
+    class Views(val root: View, val verdict: TextView, val testBtn: Button, val body: TextView, val appInfoBtn: Button, val shareBtn: Button)
 
     companion object {
         private const val TEST_MS = 10_000L
@@ -123,7 +139,7 @@ class DiagnosticsActivity : Activity() {
             val pad = (16 * dp).toInt()
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
             col.addView(TextView(ctx).apply {
-                text = "진단 — 점이 멈춘 것 같으면 이 화면을 캡처해 보내 주세요"
+                text = "진단 — 점이 멈춘 것 같으면 '진단 기록 공유'를 눌러 보내 주세요"
                 textSize = 22f; setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD))
                 if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
             })
@@ -149,8 +165,14 @@ class DiagnosticsActivity : Activity() {
                 textSize = 14f; typeface = Typeface.MONOSPACE; setTextIsSelectable(true)
             }
             col.addView(body); card(body, R.drawable.bd_card_surface)
+            val shareBtn = Button(ctx, null, 0, R.style.Bd_Button_Lime).apply {
+                text = "진단 기록 공유 (최근 30분)"
+                minHeight = (56 * dp).toInt()
+            }
+            col.addView(shareBtn)
+            (shareBtn.layoutParams as LinearLayout.LayoutParams).topMargin = pad
             col.addView(TextView(ctx).apply {
-                text = "도움말\n• 차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상입니다. 점은 그대로 보입니다(쉼).\n" +
+                text = "도움말\n• 점이 멈췄다면 바로 위 '진단 기록 공유'를 눌러 보내 주세요. 화면 꺼짐·켜짐 시각과 센서·그리기 횟수가 들어 있어 원인을 가릴 수 있어요(위치·개인 정보 없음).\n• 차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상입니다. 점은 그대로 보입니다(쉼).\n" +
                     "• '움직임 확인'을 누르고 폰을 좌우로 흔들었을 때 가장자리 점이 따라 움직이면 센서와 점은 정상입니다.\n" +
                     "• 센서 멈춤이 자주 보이면 아래 버튼으로 앱 정보 > 배터리에서 'RideDots'를 '제한 없음'으로 바꿔 보세요."
                 textSize = 14f; setTextColor(ctx.getColor(R.color.bd_ink_muted)); setPadding(0, pad, 0, 0)
@@ -161,7 +183,7 @@ class DiagnosticsActivity : Activity() {
             }
             col.addView(appInfoBtn)
             (appInfoBtn.layoutParams as LinearLayout.LayoutParams).topMargin = pad
-            return Views(ScrollView(ctx).apply { addView(col) }, verdict, testBtn, body, appInfoBtn)
+            return Views(ScrollView(ctx).apply { addView(col) }, verdict, testBtn, body, appInfoBtn, shareBtn)
         }
     }
 }

@@ -35,4 +35,12 @@ object CueDiagnostics {
     @Volatile var contextWindow = "-"
     @Volatile var contextFeatures = "-"
     @Volatile var magPerSec = 0f
+    /** v0.6.2 그리기·화면 켜짐 회복 */
+    @Volatile var drawPerSec = 0f
+    @Volatile var wakes = 0
+    @Volatile var drawStalls = 0
+    @Volatile var recreates = 0
+    @Volatile var altSensorDelay = false
+    /** 최근 30분 진단 기록(메모리에만. '진단 기록 공유'를 눌렀을 때만 사용자가 고른 곳으로 보낸다). */
+    val log = io.github.manaofacsha.ridedots.motion.DiagLog()
 }
