@@ -132,6 +132,9 @@ class MainUi(
         v<Switch>(R.id.swAutoHide).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.autoHide = c; syncControls(); onAction(UiAction.SETTINGS_CHANGED) }
         }
+        v<Switch>(R.id.swAutoContext).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.autoContext = c; onAction(UiAction.SETTINGS_CHANGED) }
+        }
         v<Switch>(R.id.swHorizon).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.horizon = c; syncControls(); onAction(UiAction.SETTINGS_CHANGED) }
         }
@@ -201,6 +204,7 @@ class MainUi(
         setSeek(seekSens, Presets.SENS_RANGE, prefs.sensitivityPct)
         v<Switch>(R.id.swAutoHide).isChecked = prefs.autoHide
         v<Switch>(R.id.swHorizon).isChecked = prefs.horizon
+        v<Switch>(R.id.swAutoContext).isChecked = prefs.autoContext
         val cur = prefs.currentPresetId()
         for ((id, rb) in presetButtons) {
             rb.isChecked = id == cur

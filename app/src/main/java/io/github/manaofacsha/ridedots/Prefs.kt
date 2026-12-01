@@ -73,6 +73,11 @@ class Prefs(context: Context) {
         e.apply()
     }
 
+    /** v0.6.0 탈것 자동 인식: 기차·배로 보이면 점을 그에 맞게(기차·배 설정) 잠시 바꾼다. 차 밖에선 게이지 멈춤은 항상. */
+    var autoContext: Boolean
+        get() = sp.getBoolean(K_AUTO_CTX, true)
+        set(v) = sp.edit().putBoolean(K_AUTO_CTX, v).apply()
+
     var researchEnabled: Boolean
         get() = sp.getBoolean(K_RESEARCH, false)
         set(v) = sp.edit().putBoolean(K_RESEARCH, v).apply()
@@ -167,8 +172,9 @@ class Prefs(context: Context) {
         const val K_ONBOARDED = "onboarding_done"
         const val K_HORIZON = "horizon"
         const val K_MIGRATED_040 = "migrated_040"
+        const val K_AUTO_CTX = "auto_context"
 
         /** 바뀌면 실행 중인 점 표시에 바로 반영해야 하는 키 */
-        val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF, K_HORIZON)
+        val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF, K_HORIZON, K_AUTO_CTX)
     }
 }

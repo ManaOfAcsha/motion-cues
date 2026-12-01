@@ -151,7 +151,11 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         io.github.manaofacsha.ridedots.dose.OnsetModel.Ride("d$i", i.toLong(), 1800.0, dose, onset, onset?.let { 1080.0 + i * 60 }, null, warned)
     private val readyRides = listOf(pr(0, 21.0, 14.2), pr(1, 18.0, 12.8), pr(2, 25.0, 15.5), pr(3, 11.0, null), pr(4, 24.0, 13.9, warned = 700.0), pr(5, 19.0, null, warned = 760.0))
     @Test fun m1_home_gauge() = paparazzi.snapshot(main(MainState(home = moving, versionName = V,
-        gaugeLine = "멀미 게이지 62% · 이대로면 약 7분 뒤 미리 알림")))
+        gaugeLine = "차·버스 · 멀미 게이지 62% · 이대로면 약 7분 뒤 미리 알림")))
+    @Test fun m5_home_walking() = paparazzi.snapshot(main(MainState(home = moving, versionName = V,
+        gaugeLine = "걷는 중 · 차 밖일 수 있어 멀미 게이지를 멈췄어요")))
+    @Test fun m6_home_rail_auto() = paparazzi.snapshot(main(MainState(home = moving, versionName = V,
+        gaugeLine = "기차·전철(자동 맞춤) · 멀미 게이지 35%")))
     @Test fun m2_pattern_ready() = paparazzi.snapshot(main(patternState(readyRides), tab = 2))
     @Test fun m3_pattern_learning() = paparazzi.snapshot(main(patternState(listOf(pr(0, 21.0, 14.2), pr(1, 9.0, null))), tab = 2))
     @Test fun m4_breath_onset() {

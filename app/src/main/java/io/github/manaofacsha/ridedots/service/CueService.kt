@@ -33,7 +33,10 @@ import android.view.WindowManager
 import io.github.manaofacsha.ridedots.BuildConfig
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.context.ContextDetector
+import io.github.manaofacsha.ridedots.context.Ctx
 import io.github.manaofacsha.ridedots.dose.DoseHistory
+import io.github.manaofacsha.ridedots.settings.Presets
 import io.github.manaofacsha.ridedots.dose.MotionDose
 import io.github.manaofacsha.ridedots.dose.OnsetModel
 import io.github.manaofacsha.ridedots.motion.CuePipeline
@@ -124,6 +127,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var lastGaugeNotifyMs = 0L
     private var lastDoseSaveMs = 0L
 
+    // v0.6.0 상황 인식
+    private val ctxDet = ContextDetector()
+    private val magRate = RateMeter()
+    /** 지금 자동으로 '기차·배' 설정을 쓰는 중인지 */
+    private var ctxOverride = false
+    private var autoAdjustedMs = 0L
+    private var overrideSinceMs = 0L
+    private var gotOffNotified = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -181,6 +193,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         onsetDose = null; onsetSec = null; warnedSec = null
         lastGaugeNotifyMs = 0L; lastDoseSaveMs = 0L
         gaugeLine = null
+        ctxDet.reset(); ctxOverride = false; autoAdjustedMs = 0L; gotOffNotified = false
+        currentContext = Ctx.UNKNOWN
         // 점 표시 중에는 업데이트 설치 확인 알림을 눌러 앱이 갑자기 꺼지지 않게 치운다(정지하면 다시 알린다).
         runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(io.github.manaofacsha.ridedots.update.Updater.NOTIF_ID) }
 
@@ -247,6 +261,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             ok = acc != null && sensors.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME)
         }
         // v0.3.2: 자이로도 GAME 속도(약 50 Hz). 흔들기 시작을 늦게 알면(UI 속도 ≈60 ms 간격) 그 사이 가속이 들어와 점이 튄다.
+        // v0.6.0 상황 인식: 자기장 세기(교류 전철의 전류가 만드는 출렁임). 권한 필요 없음.
+        // GAME 속도(약 50 Hz): 교류 성분(60 Hz 등)이 접혀서라도 세기 출렁임으로 보이게(Czybik 등 2026 은 16.7 Hz 성분으로 판별).
+        sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         if (gyro != null && !sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME)) {
             // 자이로만 실패하면 손 억제 없이 계속(점은 움직인다).
             hasGyro = false; pipeline.hasGyro = false
@@ -317,6 +334,57 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         }
     }
 
+    /** 10초 창마다: 자동 맞춤 갱신, 진단 값, '내린 것 같아요'. */
+    private fun onContextWindow() {
+        val c = ctxDet.stable
+        currentContext = c
+        val d = CueDiagnostics
+        d.context = c.label
+        d.contextWindow = ctxDet.lastWindow.label
+        d.contextFeatures = ctxDet.lastFeatures?.let {
+            String.format(java.util.Locale.US, "상하 %.2f m/s² · 리듬 %.1f Hz · 수평 %.2f · 자기장 %s · 기울기 %.1f° · 손 %d%%",
+                it.vertStd, it.vertFreq, it.horizRms, if (it.magStd < 0) "없음" else String.format(java.util.Locale.US, "%.1fµT", it.magStd),
+                it.tiltStdDeg, (it.handFraction * 100).toInt())
+        } ?: "-"
+        // 자동 맞춤: 연구의 무작위 비교 중에는 설정을 바꾸지 않는다(비교가 섞이지 않게).
+        val want = prefs.autoContext && !(research && assignment == "random_block") && (c == Ctx.RAIL || c == Ctx.BOAT)
+        if (want != ctxOverride) {
+            val nowMs = SystemClock.elapsedRealtime()
+            if (ctxOverride) autoAdjustedMs += nowMs - overrideSinceMs else overrideSinceMs = nowMs
+            ctxOverride = want
+            applySettings()
+        }
+        // 내린 것 같음: 탈것으로 3분 이상 탄 뒤, 걷기·멈춤이 2분 넘게 이어지면 한 번 묻는다(자동으로 끄지는 않는다).
+        if (!gotOffNotified && ctxDet.vehicleSec >= 180 && ctxDet.offVehicleSec >= 120) {
+            gotOffNotified = true
+            postGotOffNotification()
+        }
+        if (c.vehicle && gotOffNotified) {
+            gotOffNotified = false
+            runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(GOTOFF_NOTIF_ID) }
+        }
+    }
+
+    private fun postGotOffNotification() {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        ensureAlertChannel(nm)
+        val stop = PendingIntent.getService(
+            this, 7, Intent(this, CueService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val text = "${ctxDet.stable.label} 상태가 2분 넘게 이어졌어요. 다 왔으면 꺼 주세요(배터리 절약${if (research) ", 설문" else ""}). 아직 타고 있으면 그냥 두세요."
+        val n = Notification.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_dots)
+            .setContentTitle("내리신 것 같아요")
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setTimeoutAfter(30 * 60_000L)
+            .addAction(Notification.Action.Builder(null, "끄기", stop).build())
+            .build()
+        runCatching { nm.notify(GOTOFF_NOTIF_ID, n) }
+    }
+
     private fun rideSec(): Double = (System.currentTimeMillis() - sessionStartMs) / 1000.0
 
     /** 1초마다: 미리 알림 판정, 15초마다 알림의 게이지 문구, 1분마다 패턴 기록 중간 저장. */
@@ -326,8 +394,14 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             warnedSec = rideSec()
             postWarnNotification()
         }
-        gaugeLine = OnsetModel.gaugeText(dose.dose, profile, warnAt?.takeIf { warnedSec == null && onsetDose == null }?.let { dose.secondsTo(it) })
-            .let { if (onsetDose != null) "$it · 불편 기록함" else it }
+        val c = ctxDet.stable
+        gaugeLine = when {
+            c == Ctx.WALKING || c == Ctx.STILL -> "${c.label} · 차 밖일 수 있어 멀미 게이지를 멈췄어요"
+            else -> OnsetModel.gaugeText(dose.dose, profile, warnAt?.takeIf { warnedSec == null && onsetDose == null }?.let { dose.secondsTo(it) })
+                .let { if (onsetDose != null) "$it · 불편 기록함" else it }
+                .let { if (c.vehicle) "${c.label}${if (ctxOverride) "(자동 맞춤)" else ""} · $it" else it }
+        }
+        magRate.roll(now); CueDiagnostics.magPerSec = magRate.perSec
         if (now - lastGaugeNotifyMs >= 15_000L) {
             lastGaugeNotifyMs = now
             val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
@@ -504,11 +578,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private fun alphaFor(pct: Int) = (pct / 100f).coerceIn(0.2f, 0.8f)
 
     private fun applySettings() {
-        processor.sensitivity = prefs.sensitivityPct / 100f
-        processor.cutoffHz = prefs.cutoffDeciHz / 10f
+        // v0.6.0: 기차·배로 인식되면 '기차·배' 프리셋의 움직임 값(민감도·부드러움·수평선)만 잠시 쓴다. 저장된 설정은 그대로.
+        val tb = if (ctxOverride) Presets.byId("trainboat") else null
+        processor.sensitivity = (tb?.sensitivityPct ?: prefs.sensitivityPct) / 100f
+        processor.cutoffHz = (tb?.cutoffDeciHz ?: prefs.cutoffDeciHz) / 10f
         autoHidePref = prefs.autoHide
         pipeline.autoHideEnabled = autoHidePref
-        horizonPref = prefs.horizon
+        horizonPref = tb?.horizon ?: prefs.horizon
         for (v in overlays) {
             v.dotSizeDp = prefs.dotSizeDp
             v.dotCount = prefs.dotCount
@@ -546,6 +622,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
                 CueDiagnostics.gyroRate = rate
                 return
             }
+            Sensor.TYPE_MAGNETIC_FIELD -> {
+                val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
+                // 폰을 손으로 돌리는 중에는 보정 오차로 세기가 출렁일 수 있어 넣지 않는다.
+                if (!pipeline.last.handHold) ctxDet.onMag(sqrt(x * x + y * y + z * z))
+                magRate.tick(now)
+                return
+            }
             Sensor.TYPE_GRAVITY -> {
                 gravity = Vec3(e.values[0], e.values[1], e.values[2])
                 gravityRate.tick(now)
@@ -579,10 +662,19 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             v.setHorizon(showHorizon, horizon.roll, horizon.pitchDev)
             v.setFade(f.fade)
         }
+        // v0.6.0 상황 인식: 위아래 가속(선형 가속의 중력 방향 성분) + 느린 수평 가속 + 기울기
+        val gn = sqrt(grav.x * grav.x + grav.y * grav.y + grav.z * grav.z)
+        if (gn > 1f) {
+            val ux = grav.x / gn; val uy = grav.y / gn; val uz = grav.z / gn
+            val vertical = linear.x * ux + linear.y * uy + linear.z * uz
+            ctxDet.onAccel(vertical, f.accel, ux, uy, uz, f.handHold || f.testing, e.timestamp)?.let { onContextWindow() }
+        }
+        // 게이지는 탈것에 타고 있을 때만 쌓는다(걷기·멈춤 = 차 밖일 수 있음). 처음 1분(확인 중)은 일단 쌓는다.
+        val countDose = ctxDet.stable.vehicle || ctxDet.stable == Ctx.UNKNOWN
         if (!f.handHold && !f.testing) {
             stats.add(f.accel, overlayOk && f.visible)
             val ra = processor.lastRide
-            dose.add(ra.lateral, ra.longitudinal, e.timestamp)
+            if (countDose) dose.add(ra.lateral, ra.longitudinal, e.timestamp) else dose.skip(e.timestamp)
         } else dose.skip(e.timestamp)
         val d = CueDiagnostics
         d.accel = f.accel; d.offX = f.offX; d.offY = f.offY; d.handHold = f.handHold; d.handMoving = f.handMoving
@@ -617,6 +709,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             appVersion = BuildConfig.VERSION_NAME,
             dose = dose.dose, doseMeasuredSec = dose.measuredSec.toLong(),
             onsetDose = onsetDose, onsetSec = onsetSec?.toLong(), warnedSec = warnedSec?.toLong(),
+            ctxSec = ctxDet.secondsBy.mapKeys { it.key.name }.mapValues { it.value.toLong() },
+            autoAdjustedSec = (autoAdjustedMs + if (ctxOverride) SystemClock.elapsedRealtime() - overrideSinceMs else 0L) / 1000,
         )
     }
 
@@ -638,6 +732,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             if (research) saveSession(endReason)
             gaugeLine = null
             runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(WARN_NOTIF_ID) }
+            runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(GOTOFF_NOTIF_ID) }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -780,6 +875,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         const val ACTION_ONSET = "io.github.manaofacsha.ridedots.ONSET"
         private const val WARN_CHANNEL_ID = "sickness_warn"
         private const val WARN_NOTIF_ID = 5
+        private const val GOTOFF_NOTIF_ID = 6
         private const val CHANNEL_ID = "running"
         private const val ALERT_CHANNEL_ID = "alerts"
         private const val NOTIF_ID = 1
@@ -799,6 +895,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
         /** 진단 화면의 '움직임 확인': 이 시각(elapsedRealtime ms)까지 손 억제·자동 숨김을 끈다. */
         @Volatile var motionTestUntilMs = Long.MIN_VALUE
+
+        /** v0.6.0 지금 인식된 상황(홈·타일용) */
+        @Volatile var currentContext: Ctx = Ctx.UNKNOWN
+            private set
 
         /** 탑승 중 멀미 게이지 한 줄(홈 화면용). 꺼져 있으면 null. */
         @Volatile var gaugeLine: String? = null

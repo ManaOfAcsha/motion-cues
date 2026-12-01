@@ -105,6 +105,8 @@ class DiagnosticsActivity : Activity() {
             "보임: 진하기 ${(d.fade * 100).toInt()}% · ${if (d.resting) "쉼" else if (d.active) "보임" else "숨김"} · 움직일 때만 보이기 ${if (prefs.autoHide) "켬" else "끔"}",
             "점 창: 화면에 ${windows}개 · 서비스 목록 ${d.windowsInList}개 (켜짐일 때 정상 2·2)",
             "센서 멈춤: 감지 ${d.stalls}회 · 재시도 실패 ${d.failures}회 · 회복 ${d.recoveries}회",
+            "상황 인식: ${d.context} (마지막 10초: ${d.contextWindow}) · 자기장 수신/초 ${f(d.magPerSec, 0)}",
+            "상황 특징: ${d.contextFeatures}",
         )
         body.text = lines.joinToString("\n")
         body.visibility = View.VISIBLE

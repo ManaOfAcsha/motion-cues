@@ -30,4 +30,9 @@ object CueDiagnostics {
     @Volatile var stalledNow = false
     @Volatile var windowsInList = 0
     @Volatile var startedAtMs = 0L
+    /** v0.6.0 상황 인식: 안정된 판단 / 마지막 10초 창 판단 / 그 창의 특징 한 줄 */
+    @Volatile var context = "-"
+    @Volatile var contextWindow = "-"
+    @Volatile var contextFeatures = "-"
+    @Volatile var magPerSec = 0f
 }

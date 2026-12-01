@@ -62,6 +62,9 @@ class SessionLog(val file: File) {
         val onsetDose: Double? = null,
         val onsetSec: Long? = null,
         val warnedSec: Long? = null,
+        /** v0.6.0(schema 6) 상황 인식: 상황별 초(도로·철도·배·걷기·멈춤·모름), 자동 맞춤이 켜졌던 초 */
+        val ctxSec: Map<String, Long> = emptyMap(),
+        val autoAdjustedSec: Long? = null,
     ) {
         fun toRow(): Map<String, String> {
             val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
@@ -104,6 +107,13 @@ class SessionLog(val file: File) {
                 "onset_dose" to (onsetDose?.let { "%.3f".format(Locale.US, it) } ?: ""),
                 "onset_s" to (onsetSec?.toString() ?: ""),
                 "warned_s" to (warnedSec?.toString() ?: ""),
+                "ctx_road_s" to (ctxSec["ROAD"]?.toString() ?: ""),
+                "ctx_rail_s" to (ctxSec["RAIL"]?.toString() ?: ""),
+                "ctx_boat_s" to (ctxSec["BOAT"]?.toString() ?: ""),
+                "ctx_walk_s" to (ctxSec["WALKING"]?.toString() ?: ""),
+                "ctx_still_s" to (ctxSec["STILL"]?.toString() ?: ""),
+                "ctx_unknown_s" to (ctxSec["UNKNOWN"]?.toString() ?: ""),
+                "auto_adjusted_s" to (autoAdjustedSec?.toString() ?: ""),
             )
         }
     }
@@ -180,7 +190,7 @@ class SessionLog(val file: File) {
 
     companion object {
         const val FILE_NAME = "ridedots_sessions.csv"
-        const val SCHEMA = 5
+        const val SCHEMA = 6
         private val LOCK = Any()
 
         val COLS = listOf(
@@ -197,6 +207,8 @@ class SessionLog(val file: File) {
             "horizon",
             // v0.5.0(schema 5): 멀미 게이지
             "dose_msdv", "dose_measured_s", "onset_dose", "onset_s", "warned_s",
+            // v0.6.0(schema 6): 상황 인식
+            "ctx_road_s", "ctx_rail_s", "ctx_boat_s", "ctx_walk_s", "ctx_still_s", "ctx_unknown_s", "auto_adjusted_s",
         )
         val HEADER = COLS.joinToString(",")
 
