@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 확인 창 카드(떠 있는 창이라 그림자 유지) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="@dimen/bd_shadow" android:top="@dimen/bd_shadow">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bd_shadow" />
+            <corners android:radius="@dimen/bd_radius" />
+        </shape>
+    </item>
+    <item android:right="@dimen/bd_shadow" android:bottom="@dimen/bd_shadow">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bd_surface" />
+            <stroke android:width="@dimen/bd_stroke" android:color="@color/bd_ink" />
+            <corners android:radius="@dimen/bd_radius" />
+        </shape>
+    </item>
+</layer-list>

@@ -18,6 +18,39 @@
         <include layout="@layout/tab_settings" />
         <include layout="@layout/tab_research" />
         <include layout="@layout/tab_info" />
+
+        <!-- v0.9.0 정지 직후 잠깐(6초) 뜨는 되돌리기 줄: 확인 창 없이 바로 끄되, 실수였으면 한 번에 다시 켠다. -->
+        <LinearLayout
+            android:id="@+id/barUndo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_margin="@dimen/bd_space_m"
+            android:background="@drawable/bd_card_surface"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="@dimen/bd_space_l"
+            android:paddingTop="@dimen/bd_space_s"
+            android:paddingRight="@dimen/bd_space_s"
+            android:paddingBottom="@dimen/bd_space_s"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/txtUndo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityLiveRegion="polite"
+                android:textStyle="bold"
+                android:text="멈췄어요" />
+
+            <Button
+                android:id="@+id/btnUndo"
+                style="@style/Bd.Button.Yellow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="다시 켜기" />
+        </LinearLayout>
     </FrameLayout>
 
     <View

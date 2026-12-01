@@ -65,6 +65,7 @@ class Prefs(context: Context) {
      * 사용자가 직접 바꾼 값(직접 설정)은 건드리지 않는다.
      */
     fun migrate() {
+        migrateAskAfter()
         if (sp.getBoolean(K_MIGRATED_040, false)) return
         val e = sp.edit().putBoolean(K_MIGRATED_040, true)
         if (sp.contains(K_AUTOHIDE) && autoHide &&
@@ -161,7 +162,31 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_TAILOR, false)
         set(v) = sp.edit().putBoolean(K_TAILOR, v).apply()
 
-    /** 탑승 끝 이모지 한 번 묻기: 0 = 안 물음, 1 = 매번, 5 = 5번에 1번(기본) */
+    /**
+     * v0.9.0 '탑승 후 짧은 질문 받기'(기본 꺼짐 — 회장 지시 2026-12-01 '설문은 선택적으로').
+     * 꺼져 있으면 이모지 알림·자세한 설문 알림·홈 설문 카드를 전혀 띄우지 않는다. 아래 [quickEvery]·[detailSurvey] 는 켰을 때의 세부 옵션.
+     */
+    var askAfterRide: Boolean
+        get() = sp.getBoolean(K_ASK_AFTER, false)
+        set(v) = sp.edit().putBoolean(K_ASK_AFTER, v).apply()
+
+    /** 실제로 물을 이모지 간격(0 = 안 물음). 스위치가 꺼져 있으면 늘 0. */
+    val effectiveQuickEvery: Int get() = if (askAfterRide) quickEvery else 0
+
+    /** 실제로 자세한 설문을 받을지 */
+    val effectiveDetailSurvey: Boolean get() = askAfterRide && detailSurvey
+
+    /**
+     * v0.9.0 한 번만: v0.8.0 은 '5번에 1번 이모지'가 기본으로 켜져 있었다 → 꺼짐이 기본.
+     * 다만 사용자가 직접 '매번'을 고르거나 자세한 설문을 켠 경우는 본인이 원한 것이라 켜 둔다.
+     */
+    private fun migrateAskAfter() {
+        if (sp.contains(K_ASK_AFTER)) return
+        val chose = sp.getBoolean(K_DETAIL_SURVEY, false) || sp.getInt(K_QUICK_EVERY, 5) == 1
+        sp.edit().putBoolean(K_ASK_AFTER, chose).apply()
+    }
+
+    /** 탑승 끝 이모지 한 번 묻기(질문 받기를 켰을 때): 0 = 안 물음, 1 = 매번, 5 = 5번에 1번(기본) */
     var quickEvery: Int
         get() = sp.getInt(K_QUICK_EVERY, 5).let { if (it in setOf(0, 1, 5)) it else 5 }
         set(v) = sp.edit().putInt(K_QUICK_EVERY, v).apply()
@@ -215,6 +240,7 @@ class Prefs(context: Context) {
         const val K_DETAIL_SURVEY = "detail_survey"
         const val K_RIDE_NO = "ride_no"
         const val K_PENDING_QUICK = "pending_quick"
+        const val K_ASK_AFTER = "ask_after_ride"
 
         /** 바뀌면 실행 중인 점 표시에 바로 반영해야 하는 키 */
         val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF, K_HORIZON, K_AUTO_CTX, K_DEPTH)

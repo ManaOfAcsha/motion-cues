@@ -143,11 +143,10 @@ class DiagnosticsActivity : Activity() {
                 textSize = 22f; setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD))
                 if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
             })
-            val shadow = (5 * dp).toInt()
-            // 네오 브루탈 카드: 오른쪽·아래 패딩에 그림자 두께 포함
+            // 정적 카드(그림자 없음, v0.9.0): 누를 수 있는 버튼과 헷갈리지 않게
             fun card(v: View, bg: Int) {
                 v.setBackgroundResource(bg)
-                v.setPadding(pad, pad, pad + shadow, pad + shadow)
+                v.setPadding(pad, pad, pad, pad)
                 v.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                     .apply { topMargin = pad }
             }

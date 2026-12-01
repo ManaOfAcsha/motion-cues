@@ -37,7 +37,7 @@ import org.junit.Test
 abstract class Base(config: DeviceConfig) {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = config, theme = "AppTheme", maxPercentDifference = 0.0)
 
-    protected val V = "0.8.0"
+    protected val V = "0.9.0"
     protected fun ctx() = PrefsContext(paparazzi.context)
 
     protected fun main(state: MainState, tab: Int = 0, setup: (Prefs) -> Unit = {}): View {
@@ -250,6 +250,23 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         val list = card.parent as android.view.ViewGroup
         for (i in 1 until list.childCount) list.getChildAt(i).let { if (it !== card) it.visibility = View.GONE }
     })
+    // v0.9.0 설정 > 탑승 후 질문(선택): 꺼짐(기본) / 켬
+    private fun askCard(on: Boolean) = main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS) { it.askAfterRide = on }.also { r ->
+        val card = r.findViewById<View>(R.id.cardAsk)
+        val list = card.parent as android.view.ViewGroup
+        for (i in 1 until list.childCount) list.getChildAt(i).let { if (it !== card) it.visibility = View.GONE }
+    }
+    @Test fun p1_settings_ask_off() = paparazzi.snapshot(askCard(false))
+    @Test fun p2_settings_ask_on() = paparazzi.snapshot(askCard(true))
+    // v0.9.0 홈 토글로 끈 직후 '다시 켜기' 줄
+    @Test fun p3_home_undo() {
+        val c = ctx()
+        val root = LayoutInflater.from(c).inflate(R.layout.activity_main, null)
+        val ui = MainUi(root, Prefs(c), onAction = {})
+        ui.syncControls(); ui.render(withAi(MainState(home = off, versionName = V)), nowMs = 0)
+        ui.showUndo(ms = 0)
+        paparazzi.snapshot(root)
+    }
     @Test fun n7_overlay_depth() = paparazzi.snapshot(overlayShot(depth = true))
     @Test fun n8_dialog_clear_ai() = paparazzi.snapshot(dialog(MainActivity.DLG_CLEAR_AI))
 

@@ -167,7 +167,7 @@
                 android:layout_height="wrap_content"
                 android:textColor="@color/bd_on_accent"
                 android:textSize="@dimen/bd_text_small"
-                android:text="탑승마다 시간·흔들림 요약·설문만 이 휴대폰 안에 저장해요. 위치·이름·연락처는 저장하지 않아요. 이 기록은 인터넷으로 보내지 않아요(아래 '연구 참여'를 따로 켠 경우에만 동의한 요약을 보내요)." />
+                android:text="탑승마다 시간·흔들림 요약(탑승 후 질문을 켰다면 그 답도)만 이 휴대폰 안에 저장해요. 위치·이름·연락처는 저장하지 않아요. 이 기록은 인터넷으로 보내지 않아요(아래 '연구 참여'를 따로 켠 경우에만 동의한 요약을 보내요)." />
         </LinearLayout>
 
         <!-- 기록 요약·도구: 연구가 켜져 있거나, 꺼져도 남은 기록·설문이 있으면 보임 -->

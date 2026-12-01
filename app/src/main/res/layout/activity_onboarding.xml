@@ -63,8 +63,8 @@
                 android:background="@drawable/bd_card_yellow"
                 android:paddingLeft="@dimen/bd_space_l"
                 android:paddingTop="@dimen/bd_space_l"
-                android:paddingRight="21dp"
-                android:paddingBottom="21dp">
+                android:paddingRight="16dp"
+                android:paddingBottom="16dp">
 
                 <ImageView
                     android:id="@+id/imgStep"

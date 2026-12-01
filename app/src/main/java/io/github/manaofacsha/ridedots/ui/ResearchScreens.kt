@@ -54,7 +54,7 @@ class Bd(val ctx: Context) {
         orientation = LinearLayout.VERTICAL
         setBackgroundResource(bg)
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(16) }
-        setPadding(px(16), px(16), px(21), px(21))
+        setPadding(px(16), px(16), px(16), px(16))
         kids.forEach { addView(it) }
     }
 

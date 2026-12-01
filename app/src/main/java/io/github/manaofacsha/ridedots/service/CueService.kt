@@ -505,7 +505,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             this, 7, Intent(this, CueService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = "${ctxDet.stable.label} 상태가 2분 넘게 이어졌어요. 다 왔으면 꺼 주세요(배터리 절약${if (research) ", 설문" else ""}). 아직 타고 있으면 그냥 두세요."
+        val text = "${ctxDet.stable.label} 상태가 2분 넘게 이어졌어요. 다 왔으면 꺼 주세요(배터리 절약${if (research && prefs.effectiveDetailSurvey) ", 설문" else ""}). 아직 타고 있으면 그냥 두세요."
         val n = Notification.Builder(this, ALERT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
             .setContentTitle("내리신 것 같아요")
@@ -1057,7 +1057,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private fun maybeAskQuick(): Boolean {
         if (sessionId.isEmpty() || rideSec() < QUICK_MIN_SEC) return false
         val n = prefs.nextRideNumber()
-        val every = prefs.quickEvery
+        // v0.9.0: '탑승 후 짧은 질문 받기'가 꺼져 있으면(기본) 묻지 않는다.
+        val every = prefs.effectiveQuickEvery
         if (every == 0 || n % every != 0) return false
         QuickFeel.post(this, sessionId)
         return true
@@ -1076,7 +1077,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         }
         SessionLog(this).append(s)
         // v0.8.0: 자세한 설문은 켠 사람에게만. 아니면 이모지 답(또는 24시간)을 기다리거나 바로 연구 대기열로.
-        if (prefs.detailSurvey) {
+        if (prefs.effectiveDetailSurvey) {
             prefs.addPendingSurvey(s.id)
             postSurveyNotification()
         } else if (quickAsked) {
@@ -1344,7 +1345,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
                 return
             }
             SessionLog(ctx).appendRow(row)
-            prefs.addPendingSurvey(id)
+            // v0.9.0: 질문 받기를 켠 사람만 설문 대기. 아니면 설문 없이 바로 연구 대기열로(참여 중일 때만).
+            if (prefs.effectiveDetailSurvey) prefs.addPendingSurvey(id) else Research.onRideFinished(ctx, row)
         }
     }
 }

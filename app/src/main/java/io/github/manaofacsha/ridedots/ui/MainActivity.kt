@@ -127,7 +127,8 @@ class MainActivity : Activity() {
                 lastProblem = CueService.lastProblem,
                 notifBlocked = notifBlocked,
                 batteryRestricted = !SystemActions.ignoringBattery(this),
-                pendingSurveys = prefs.pendingSurveyIds.size,
+                // v0.9.0: '탑승 후 짧은 질문 받기'가 꺼져 있으면 설문을 조르지 않는다(홈 카드·탭 배지 없음)
+                pendingSurveys = if (prefs.askAfterRide) prefs.pendingSurveyIds.size else 0,
                 updateReadyName = ready?.name,
                 systemDots = prefs.systemDots,
             ),
@@ -243,6 +244,7 @@ class MainActivity : Activity() {
             })
             UiAction.LINK_AI -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/AI.md")
             UiAction.TAB_CHANGED -> render()
+            UiAction.UNDO_STOP -> { ui.hideUndo(); if (!CueService.running) toggle() }
         }
     }
 
@@ -265,9 +267,12 @@ class MainActivity : Activity() {
 
     private fun toggle() {
         if (CueService.running) {
+            // v0.9.0: 확인 창 없이 바로 끄고, 6초 동안 '다시 켜기'로 되돌릴 수 있게(docs/UX.md)
             CueService.stop(this)
+            ui.showUndo()
             return
         }
+        ui.hideUndo()
         if (!prefs.systemDots && !SystemActions.hasOverlay(this)) {
             SystemActions.openOverlay(this)
             return

@@ -39,6 +39,19 @@ data class HomeInputs(
     val systemDots: Boolean = false,
 )
 
+/** v0.9.0 홈 맨 위 시작/정지 토글 카드. 누르면 하는 일(action)과 지금 상태(status)를 한 카드에. */
+enum class ToggleAction { START, PERMISSION, STOP }
+enum class ToggleTone { YELLOW, LIME, SKY, PINK }
+data class ToggleCard(
+    val action: ToggleAction,
+    val tone: ToggleTone,
+    val title: String,
+    val sub: String,
+    /** 켜진 동안만: 지금 상태 한 줄 + 설명 */
+    val statusTitle: String? = null,
+    val statusBody: String? = null,
+)
+
 /** v0.8.0 홈 맨 위 새 버전 배너 */
 data class UpdateBanner(val text: String, val installNow: Boolean)
 
@@ -66,6 +79,28 @@ object HomeModel {
         i.batteryRestricted -> NoticeKind.BATTERY_OFF
         !i.running && i.pendingSurveys > 0 -> NoticeKind.SURVEY
         else -> null
+    }
+
+    /**
+     * v0.9.0 토글 카드 글·색. 꺼짐은 '시작'(행동)이 제목, 켜짐은 '켜져 있어요 · 누르면 정지' + 실시간 상태.
+     * 색 + 아이콘(재생/자물쇠/정지) + 글 3중 구분. 센서 문제만 분홍(주의), 움직임 라임, 그 밖에 켜짐은 하늘.
+     */
+    fun toggle(i: HomeInputs, status: HomeStatus): ToggleCard = when (status) {
+        HomeStatus.NO_PERMISSION -> ToggleCard(ToggleAction.PERMISSION, ToggleTone.YELLOW, "권한 켜고 시작",
+            "'다른 앱 위에 표시'를 켜야 점이 보여요. 누르면 설정이 열려요 → RideDots 켜기 → 뒤로 가기")
+        HomeStatus.OFF -> ToggleCard(ToggleAction.START, ToggleTone.YELLOW, "시작",
+            if (i.systemDots) "차에 타면 누르세요 · 멀미 예보만 켜져요" else "차에 타면 누르세요 · 화면 가장자리에 점이 떠요")
+        else -> {
+            val (tone, t, b) = when (status) {
+                HomeStatus.SENSOR_PROBLEM -> Triple(ToggleTone.PINK, "⚠ 센서 신호가 멈췄어요", "다시 켜는 중이에요. 오래가면 도움말 탭의 진단을 열어 주세요.")
+                HomeStatus.FORECAST_ONLY -> Triple(ToggleTone.SKY, "예보만 하는 중", "점은 휴대폰 자체 기능(시스템)을 쓰세요.")
+                HomeStatus.HIDDEN_COMPARISON -> Triple(ToggleTone.SKY, "기록 중 · 이번엔 점 숨김", "비교용 탑승이라 점이 안 보이는 게 정상이에요. 그대로 타 주세요.")
+                HomeStatus.AUTO_HIDDEN -> Triple(ToggleTone.SKY, "조용해서 점 숨김", "30초 넘게 흔들림이 없어 숨겼어요. 움직이면 다시 보여요.")
+                HomeStatus.RESTING -> Triple(ToggleTone.SKY, "쉬는 중", "정차·등속이라 점이 거의 안 움직여요. 정상이에요.")
+                else -> Triple(ToggleTone.LIME, "움직임 따라가는 중", "다른 앱을 써도 화면 가장자리에 점이 보여요.")
+            }
+            ToggleCard(ToggleAction.STOP, tone, "켜져 있어요", "누르면 정지", t, b)
+        }
     }
 
     /** 새 버전이 받아져 있으면 홈 맨 위 배너. 타는 중에는 설치하지 않는다(누르면 안내만). */

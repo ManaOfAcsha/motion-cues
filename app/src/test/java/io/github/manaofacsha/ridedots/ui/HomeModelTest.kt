@@ -77,4 +77,23 @@ class HomeModelTest {
         assertEquals(HomeStatus.NO_PERMISSION, HomeModel.status(noPerm.copy(systemDots = false)))
         assertNull(HomeModel.banner(noPerm))
     }
+
+    // v0.9.0 맨 위 토글 카드: 꺼짐 = '시작'(행동이 제목), 켜짐 = '켜져 있어요 · 누르면 정지' + 지금 상태
+    @Test fun toggle_card_says_action_and_state() {
+        val t0 = HomeModel.toggle(off, HomeModel.status(off))
+        assertEquals(ToggleAction.START, t0.action)
+        assertEquals("시작", t0.title)
+        assertNull(t0.statusTitle)
+        assertEquals(ToggleAction.PERMISSION, HomeModel.toggle(off.copy(hasOverlay = false), HomeStatus.NO_PERMISSION).action)
+        val t1 = HomeModel.toggle(on, HomeModel.status(on))
+        assertEquals(ToggleAction.STOP, t1.action)
+        assertEquals("켜져 있어요", t1.title)
+        assertEquals(true, t1.sub.contains("누르면 정지"))
+        assertEquals(ToggleTone.LIME, t1.tone)
+        val t2 = HomeModel.toggle(on.copy(sensorStalled = true), HomeStatus.SENSOR_PROBLEM)
+        assertEquals(ToggleAction.STOP, t2.action)
+        assertEquals(ToggleTone.PINK, t2.tone)
+        assertEquals(true, t2.statusTitle!!.contains("센서"))
+        assertEquals(ToggleTone.SKY, HomeModel.toggle(on.copy(resting = true), HomeStatus.RESTING).tone)
+    }
 }

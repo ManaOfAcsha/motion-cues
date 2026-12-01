@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 홈: (새 버전 배너) · 제목 · 상태 · 멀미 예보 · 알림 카드(하나만) · 상황 칩 · 엄지 쪽 거대한 시작/정지. 기본 글자 크기에선 스크롤 없이 한눈에. -->
+<!-- 홈(v0.9.0): (새 버전 배너) · 제목 · 맨 위 시작/정지 토글 카드(상태 포함) · 멀미 예보(꺼짐이면 짧게) · 알림 카드(하나만) · 상황 칩. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tabHome"
     android:layout_width="match_parent"
@@ -57,20 +57,35 @@
             android:layout_height="wrap_content"
             android:text="나만의 멀미 예보 · 맞춤 완화" />
 
-        <!-- 상태 카드: 색 + 아이콘 + 글(색만으로 구분하지 않음). 낭독은 제목 한 줄만(라이브 영역). -->
+        <!--
+          v0.9.0 시작/정지 토글 카드(맨 위, 회장 지시 2026-12-01): 상태와 시작·정지를 한 덩어리로.
+          누를 수 있는 것이라 버튼 그림자 + 눌림(bd_btn_* · bd_press). 보기만 하는 카드는 그림자가 없다.
+          꺼짐 = 노랑 '시작' / 켜짐 = 라임·하늘(센서 문제는 분홍) '켜져 있어요 · 누르면 정지' + 실시간 상태·예보 요약.
+          결정·이유: docs/UX.md 'v0.9.0 시작 버튼을 맨 위로'
+        -->
         <LinearLayout
-            android:id="@+id/cardStatus"
-            style="@style/Bd.Card"
+            android:id="@+id/btnToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/bd_space_m"
-            android:background="@drawable/bd_card_lime"
-            android:orientation="horizontal">
+            android:background="@drawable/bd_btn_yellow"
+            android:stateListAnimator="@animator/bd_press"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/bd_main_button_h"
+            android:orientation="horizontal"
+            android:paddingLeft="@dimen/bd_space_l"
+            android:paddingTop="@dimen/bd_space_m"
+            android:paddingRight="21dp"
+            android:paddingBottom="17dp">
 
             <ImageView
-                android:id="@+id/imgStatus"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:id="@+id/imgToggle"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_st_off" />
+                android:src="@drawable/ic_play" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -80,23 +95,50 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/txtToggleTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:textSize="@dimen/bd_text_main_button"
+                    android:textStyle="bold"
+                    android:lineSpacingMultiplier="1.0"
+                    android:text="시작" />
+
+                <TextView
+                    android:id="@+id/txtToggleSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textStyle="bold"
+                    android:text="차에 타면 누르세요" />
+
+                <!-- 켜진 동안만: 지금 상태(움직임/쉼/센서 문제) + 예보 요약. 낭독은 상태 한 줄만(라이브 영역). -->
+                <TextView
                     android:id="@+id/txtStatusTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/bd_space_s"
                     android:accessibilityLiveRegion="polite"
-                    android:textSize="@dimen/bd_text_heading"
+                    android:textSize="@dimen/bd_text_body"
                     android:textStyle="bold"
-                    android:text="꺼져 있어요" />
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/txtStatusBody"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="차에 타면 아래 시작을 누르세요." />
+                    android:textSize="@dimen/bd_text_small"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/txtToggleHint"
+            style="@style/Bd.Text.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/bd_space_s"
+            android:text="알림이나 빠른 설정 '멀미 점' 타일로도 켜고 끌 수 있어요" />
 
         <!-- v0.8.0 멀미 예보 카드: 맑음/주의/곧 불편 + 남은 시간 + 이유. 탈 때는 '속 불편해요'·탈것 고치기 버튼 -->
         <LinearLayout
@@ -218,30 +260,5 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/bd_space_s" />
 
-        <Space
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:minHeight="@dimen/bd_space_l" />
-
-        <Button
-            android:id="@+id/btnToggle"
-            style="@style/Bd.Button.Main"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/bd_space_l"
-            android:drawableStart="@drawable/ic_play"
-            android:paddingStart="28dp"
-            android:paddingEnd="33dp"
-            android:text="시작" />
-
-        <TextView
-            android:id="@+id/txtToggleHint"
-            style="@style/Bd.Text.Muted"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/bd_space_s"
-            android:gravity="center"
-            android:text="알림의 '정지'나 빠른 설정 '멀미 점' 타일로도 끌 수 있어요" />
     </LinearLayout>
 </ScrollView>

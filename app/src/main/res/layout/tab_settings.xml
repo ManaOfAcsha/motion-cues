@@ -77,6 +77,72 @@
                 android:layout_marginTop="@dimen/bd_space_m"
                 android:text="인터넷은 두 곳에만 씁니다. ① 이 업데이트 확인: GitHub 의 RideDots 릴리스 주소. 자동 업데이트를 끄면 직접 '확인'을 누를 때 말고는 접속하지 않습니다. ② 연구 서버(Google Firebase, 서울): '연구 참여'에 동의한 경우에만, 동의한 탑승 요약을 보내고 그만둘 때 지웁니다. 참여하지 않으면 기록·센서 값은 어디로도 보내지 않습니다. 받은 파일은 지문(sha256)과 서명이 지금 앱과 같을 때만 설치합니다." />
         </LinearLayout>
+        <!-- v0.9.0 탑승 후 질문(선택, 기본 꺼짐 — 회장 지시 2026-12-01 '설문은 선택적으로'). 꺼져 있으면 질문·이모지 알림을 전혀 띄우지 않는다. -->
+        <LinearLayout android:id="@+id/cardAsk" style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="탑승 후 질문 (선택)" />
+            <Switch
+                android:id="@+id/swAskAfter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_s"
+                android:text="탑승 후 짧은 질문 받기" />
+            <TextView
+                android:id="@+id/txtAskAfter"
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="기본은 꺼짐이에요. 꺼 두면 탑승이 끝나도 아무것도 묻지 않아요. 앱은 '속 불편해요' 버튼과 사용 패턴만으로도 예보를 배워요." />
+            <LinearLayout
+                android:id="@+id/boxAskOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/bd_space_m"
+                    android:textStyle="bold"
+                    android:text="탑승 끝에 '어땠어요?' 한 번 누르기" />
+                <RadioGroup
+                    android:id="@+id/rgQuick"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <RadioButton android:id="@+id/rbQuick5" style="@style/Bd.Choice" android:text="5번에 1번" />
+                    <RadioButton android:id="@+id/rbQuickAll" style="@style/Bd.Choice" android:text="매번" />
+                </RadioGroup>
+                <TextView
+                    style="@style/Bd.Text.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="알림의 버튼 하나(😀 · 😐 · 🤢)만 누르면 끝. 안 눌러도 돼요 — 앱이 탑승 중 사용 패턴으로 짐작해요." />
+                <Switch
+                    android:id="@+id/swDetailSurvey"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/bd_space_m"
+                    android:text="자세한 설문도 받기" />
+                <TextView
+                    style="@style/Bd.Text.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="멀미 정도 0~10·탈것·앉은 방향을 묻는 1분 설문. 연구에 더 정확한 기록을 남기고 싶을 때만 켜세요." />
+
+            </LinearLayout>
+            <Button
+                android:id="@+id/btnProfile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="내 정보 답하기 (선택 · 1~2분)" />
+            <TextView
+                android:id="@+id/txtProfile"
+                style="@style/Bd.Text.Muted"
+                android:layout_marginTop="@dimen/bd_space_s"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="나이대·평소 멀미 정도처럼 한 번만 묻는 질문이에요. 연구 참여 중이면 언제든 답하거나 고칠 수 있어요. 안 해도 돼요." />
+        </LinearLayout>
+
         <!-- 백그라운드 실행(배터리 최적화 제외): 상태 꼬리표 + 설정하기. 안 됨이면 분홍 카드. -->
         <LinearLayout
             android:id="@+id/cardBackground"
@@ -215,7 +281,7 @@
         </LinearLayout>
 
 
-        <!-- v0.8.0 멀미 예보·맞춤 / 설문 최소화 -->
+        <!-- v0.8.0 점 모양 실험 · 예보만 (탑승 후 질문은 v0.9.0 부터 위 "탑승 후 질문" 카드) -->
         <LinearLayout style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="점 모양 실험 · 예보" />
             <Switch
@@ -239,36 +305,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="휴대폰에 내장된 '차량 움직임 점' 기능(안드로이드 Motion Assist 등 — 기기·버전에 따라 이름이 다름)을 쓰는 분용. RideDots 는 점을 띄우지 않고 멀미 예보·미리 알림·내 기록만 해요('다른 앱 위에 표시' 권한도 필요 없어요)." />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/bd_space_m"
-                android:textStyle="bold"
-                android:text="탑승 끝에 '어땠어요?' 한 번 누르기" />
-            <RadioGroup
-                android:id="@+id/rgQuick"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-                <RadioButton android:id="@+id/rbQuick5" style="@style/Bd.Choice" android:text="5번에 1번 (기본)" />
-                <RadioButton android:id="@+id/rbQuickAll" style="@style/Bd.Choice" android:text="매번" />
-                <RadioButton android:id="@+id/rbQuickOff" style="@style/Bd.Choice" android:text="안 묻기" />
-            </RadioGroup>
-            <TextView
-                style="@style/Bd.Text.Muted"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="알림의 버튼 하나(😀 · 😐 · 🤢)만 누르면 끝. 안 눌러도 돼요 — 앱이 탑승 중 사용 패턴으로 짐작해요." />
-            <Switch
-                android:id="@+id/swDetailSurvey"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/bd_space_m"
-                android:text="탑승 후 자세한 설문 (선택)" />
-            <TextView
-                style="@style/Bd.Text.Muted"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="멀미 정도 0~10·탈것·앉은 방향을 묻는 설문. 기본은 꺼짐이에요. 연구에 더 정확한 기록을 남기고 싶을 때만 켜세요." />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

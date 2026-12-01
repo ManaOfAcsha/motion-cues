@@ -16,7 +16,7 @@
         android:id="@+id/dlgCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bd_card_surface"
+        android:background="@drawable/bd_card_dialog"
         android:orientation="vertical"
         android:paddingLeft="20dp"
         android:paddingTop="20dp"

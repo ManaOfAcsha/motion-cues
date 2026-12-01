@@ -71,7 +71,7 @@ object OnboardingContent {
 
     /**
      * 반환: 제목 뷰(초점 이동용).
-     * [onDot] 가 있으면 지나온 단계 점을 눌러 그 단계로 돌아갈 수 있다(이전 버튼이 주 경로, 점은 덤).
+     * [onDot] 는 예전 호환용(v0.9.0 부터 진행 점은 보기만 — 누를 수 없는데 누를 수 있어 보이지 않게, 뒤로는 이전 버튼).
      */
     fun render(root: View, c: Ui, index: Int, n: Int, onDot: ((Int) -> Unit)? = null): TextView {
         val ctx = root.context
@@ -88,7 +88,8 @@ object OnboardingContent {
                 layoutParams = LinearLayout.LayoutParams((if (k == index) 28 * dp else 14 * dp).toInt(), (14 * dp).toInt()).apply {
                     marginEnd = (6 * dp).toInt()
                 }
-                if (onDot != null && k < index) setOnClickListener { onDot(k) }
+                // v0.9.0: 진행 점은 보기만(14dp 라 누르기 어렵고 버튼처럼 안 보임). 뒤로는 '이전' 버튼.
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             })
         }
         root.findViewById<ImageView>(R.id.imgStep).setImageResource(c.ill)

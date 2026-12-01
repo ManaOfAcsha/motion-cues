@@ -88,6 +88,7 @@ enum class UiAction {
     OPEN_BREATH, LINK_EFFICACY, CLEAR_PATTERN,
     HOME_ONSET, CORRECT_CTX, UPDATE_BANNER, AI_CLEAR, LINK_AI,
     STUDY_JOIN, STUDY_SENT, STUDY_PROFILE, STUDY_RETRY, STUDY_WITHDRAW, LINK_PRIVACY,
+    UNDO_STOP,
 }
 
 class MainUi(
@@ -143,7 +144,17 @@ class MainUi(
         if (Build.VERSION.SDK_INT >= 28) pages.forEachIndexed { i, p -> p.accessibilityPaneTitle = tabNames[i] }
 
         // ---------- 홈 ----------
-        v<Button>(R.id.btnToggle).setOnClickListener { onAction(UiAction.TOGGLE) }
+        v<View>(R.id.btnToggle).apply {
+            setOnClickListener { onAction(UiAction.TOGGLE) }
+            // 화면 낭독기에 '버튼'으로 읽히게(카드 모양이지만 누르는 것)
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = Button::class.java.name
+                }
+            }
+        }
+        click(R.id.btnUndo, UiAction.UNDO_STOP)
         val chips = v<FlowLayout>(R.id.presetChips)
         // 홈 칩은 짧은 이름(두 줄 안에 다 보이게). 전체 이름은 설명 줄과 설정 탭에.
         val all = Presets.ALL.map { it.id to (SHORT[it.id] ?: it.label) } + (Presets.CUSTOM to "직접 설정")
@@ -197,11 +208,16 @@ class MainUi(
             if (!binding) { prefs.systemDots = c; onAction(UiAction.SETTINGS_CHANGED); lastState?.let { render(it) } }
         }
         v<android.widget.RadioGroup>(R.id.rgQuick).setOnCheckedChangeListener { _, id ->
-            if (!binding) prefs.quickEvery = when (id) { R.id.rbQuickAll -> 1; R.id.rbQuickOff -> 0; else -> 5 }
+            if (!binding) prefs.quickEvery = if (id == R.id.rbQuickAll) 1 else 5
         }
         v<Switch>(R.id.swDetailSurvey).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) prefs.detailSurvey = c
         }
+        // v0.9.0 탑승 후 질문(선택, 기본 꺼짐)
+        v<Switch>(R.id.swAskAfter).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.askAfterRide = c; syncControls(); lastState?.let { render(it) } }
+        }
+        click(R.id.btnProfile, UiAction.STUDY_PROFILE)
         v<Switch>(R.id.swTailor).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.tailor = c; onAction(UiAction.SETTINGS_CHANGED) }
         }
@@ -276,8 +292,14 @@ class MainUi(
         v<Switch>(R.id.swAutoContext).isChecked = prefs.autoContext
         v<Switch>(R.id.swDepth).isChecked = prefs.depthDots
         v<Switch>(R.id.swSystemDots).isChecked = prefs.systemDots
-        v<android.widget.RadioGroup>(R.id.rgQuick).check(when (prefs.quickEvery) { 1 -> R.id.rbQuickAll; 0 -> R.id.rbQuickOff; else -> R.id.rbQuick5 })
+        v<android.widget.RadioGroup>(R.id.rgQuick).check(if (prefs.quickEvery == 1) R.id.rbQuickAll else R.id.rbQuick5)
         v<Switch>(R.id.swDetailSurvey).isChecked = prefs.detailSurvey
+        v<Switch>(R.id.swAskAfter).isChecked = prefs.askAfterRide
+        // 세부 옵션은 스위치를 켰을 때만 보인다(꺼짐 = 아무것도 묻지 않음)
+        v<View>(R.id.boxAskOptions).visibility = if (prefs.askAfterRide) View.VISIBLE else View.GONE
+        v<TextView>(R.id.txtAskAfter).text = if (prefs.askAfterRide)
+            "탑승이 끝나면 아래 방식으로 물어요. 답하지 않아도 괜찮아요."
+        else "기본은 꺼짐이에요. 꺼 두면 탑승이 끝나도 아무것도 묻지 않아요. 앱은 '속 불편해요' 버튼과 사용 패턴만으로도 예보를 배워요."
         v<Switch>(R.id.swTailor).isChecked = prefs.tailor
         val cur = prefs.currentPresetId()
         for ((id, rb) in presetButtons) {
@@ -309,37 +331,54 @@ class MainUi(
         val i = s.home
         v<TextView>(R.id.txtHomeVersion).text = "v${s.versionName}"
         val status = smoother.update(HomeModel.status(i), nowMs)
-        val (bg, icon, title, body0) = when (status) {
-            HomeStatus.NO_PERMISSION -> Quad(R.drawable.bd_card_pink, R.drawable.ic_st_lock, "권한이 필요해요", "'다른 앱 위에 표시'를 켜야 점이 보여요. 아래 버튼 → 목록에서 RideDots 켜기 → 뒤로 가기.")
-            HomeStatus.OFF -> Quad(R.drawable.bd_card_surface, R.drawable.ic_st_off, "꺼져 있어요", "차에 타면 아래 '시작'을 누르세요.")
-            HomeStatus.SENSOR_PROBLEM -> Quad(R.drawable.bd_card_pink, R.drawable.ic_st_warn, "센서 신호가 멈췄어요", "다시 켜는 중이에요. 오래가면 도움말 탭의 진단을 열어 주세요.")
-            HomeStatus.FORECAST_ONLY -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_moving, "켜짐 · 예보만", "점은 휴대폰 자체 기능(시스템)을 쓰세요. 여기서는 멀미 예보와 미리 알림만 해요.")
-            HomeStatus.HIDDEN_COMPARISON -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_hidden, "기록 중 · 이번엔 점 숨김", "비교용 탑승이라 점이 안 보이는 게 정상이에요. 그대로 타 주세요.")
-            HomeStatus.AUTO_HIDDEN -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_hidden, "켜짐 · 조용해서 숨김", "30초 넘게 흔들림이 없어 점을 숨겼어요. 움직이면 다시 보여요.")
-            HomeStatus.RESTING -> Quad(R.drawable.bd_card_sky, R.drawable.ic_st_rest, "켜짐 · 쉬는 중", "정차·등속이라 점이 거의 안 움직여요. 정상이에요.")
-            HomeStatus.MOVING -> Quad(R.drawable.bd_card_lime, R.drawable.ic_st_moving, "켜짐 · 움직임 따라가는 중", "다른 앱을 써도 화면 가장자리에 점이 보여요.")
-        }
+        val t = HomeModel.toggle(i, status)
+        val f = s.forecast
+        // 켜진 동안: 상태 설명 + 게이지 + 예보 요약 한 줄(자세한 예보는 아래 예보 카드)
         val body = buildString {
-            append(body0)
+            t.statusBody?.let { append(it) }
             if (i.running && s.gaugeLine != null) append("\n").append(s.gaugeLine)
+            if (i.running && f.level >= 0) append("\n").append(f.title.substringBefore(" (").substringBefore("(")).append(" · 아래 예보 참고")
             if (i.running && s.fallback) append("\n간이 센서 모드: 이 폰은 센서가 부족해 정확도가 낮아요.")
         }
-        val onAccent = status != HomeStatus.OFF
-        val ink = ctx.getColor(if (onAccent) R.color.bd_on_accent else R.color.bd_ink)
-        v<View>(R.id.cardStatus).setBackgroundResource(bg)
-        v<ImageView>(R.id.imgStatus).apply { setImageResource(icon); setColorFilter(ink) }
+        val (bg, icon) = when (t.action) {
+            ToggleAction.START -> R.drawable.bd_btn_yellow to R.drawable.ic_play
+            ToggleAction.PERMISSION -> R.drawable.bd_btn_yellow to R.drawable.ic_st_lock
+            ToggleAction.STOP -> when (t.tone) {
+                ToggleTone.PINK -> R.drawable.bd_btn_pink
+                ToggleTone.SKY -> R.drawable.bd_btn_sky
+                else -> R.drawable.bd_btn_lime
+            } to R.drawable.ic_stop
+        }
+        val ink = ctx.getColor(R.color.bd_on_accent)
+        v<View>(R.id.btnToggle).apply {
+            setBackgroundResource(bg)
+            contentDescription = when (t.action) {
+                ToggleAction.START -> "멀미 점 시작. ${t.sub}"
+                ToggleAction.PERMISSION -> "권한을 켜고 멀미 점 시작"
+                ToggleAction.STOP -> "켜져 있어요. 누르면 정지. 지금: ${t.statusTitle}"
+            }
+        }
+        v<ImageView>(R.id.imgToggle).apply { setImageResource(icon); setColorFilter(ink) }
+        v<TextView>(R.id.txtToggleTitle).apply { text = t.title; setTextColor(ink) }
+        v<TextView>(R.id.txtToggleSub).apply { text = t.sub; setTextColor(ink) }
         val titleView = v<TextView>(R.id.txtStatusTitle)
-        if (titleView.text.toString() != title) {
+        val stTitle = t.statusTitle.orEmpty()
+        if (titleView.text.toString() != stTitle) {
             // 작은 상태끼리 바뀔 때는 낭독하지 않는다(라이브 영역 폭주 방지).
             val prev = lastStatus
             titleView.accessibilityLiveRegion =
                 if (prev != null && !prev.major && !status.major) View.ACCESSIBILITY_LIVE_REGION_NONE
                 else View.ACCESSIBILITY_LIVE_REGION_POLITE
-            titleView.text = title
+            titleView.text = stTitle
         }
         lastStatus = status
         titleView.setTextColor(ink)
-        v<TextView>(R.id.txtStatusBody).apply { text = body; setTextColor(ink) }
+        titleView.visibility = if (t.statusTitle == null) View.GONE else View.VISIBLE
+        v<TextView>(R.id.txtStatusBody).apply {
+            text = body; setTextColor(ink)
+            visibility = if (body.isBlank()) View.GONE else View.VISIBLE
+        }
+        if (i.running) hideUndo()
 
         // v0.8.0 새 버전 배너(맨 위)
         val banner = HomeModel.banner(i)
@@ -350,20 +389,20 @@ class MainUi(
         }
         bannerInstall = banner?.installNow == true
 
-        // 타는 중엔 소개 한 줄을 숨겨 주 버튼이 화면 안에 남게. '예보만' 모드엔 점 설정 칩이 필요 없다.
+        // 타는 중엔 소개 한 줄을 숨긴다. '예보만' 모드엔 점 설정 칩이 필요 없다.
         v<View>(R.id.txtTagline).visibility = if (i.running) View.GONE else View.VISIBLE
         val chipsVis = if (i.systemDots) View.GONE else View.VISIBLE
         v<View>(R.id.labelPresets).visibility = chipsVis
         v<View>(R.id.presetChips).visibility = chipsVis
         v<View>(R.id.txtPresetDesc).visibility = chipsVis
 
-        // v0.8.0 멀미 예보 카드
-        val f = s.forecast
+        // v0.8.0 멀미 예보 카드. v0.9.0: 꺼져 있으면 짧게(접기) — 켜진 뒤 실제 예보가 들어가는 자리.
         val fBg = when (f.level) { 2 -> R.drawable.bd_card_pink; 1 -> R.drawable.bd_card_yellow; 0 -> R.drawable.bd_card_lime; else -> R.drawable.bd_card_surface }
         val fInk = ctx.getColor(if (f.level >= 0) R.color.bd_on_accent else R.color.bd_ink)
         v<View>(R.id.cardForecast).setBackgroundResource(fBg)
         v<TextView>(R.id.txtForecastTitle).apply { text = f.title; setTextColor(fInk) }
-        v<TextView>(R.id.txtForecastBody).apply { text = f.body; setTextColor(fInk); visibility = if (f.body.isBlank()) View.GONE else View.VISIBLE }
+        val fBody = if (i.running) f.body else "시작하면 여기에 1분마다 예보가 나와요. 운전 중에는 쓰지 마세요."
+        v<TextView>(R.id.txtForecastBody).apply { text = fBody; setTextColor(fInk); visibility = if (fBody.isBlank()) View.GONE else View.VISIBLE }
         v<View>(R.id.rowRideButtons).visibility = if (f.riding && i.running) View.VISIBLE else View.GONE
         v<Button>(R.id.btnHomeOnset).text = if (f.onsetMarked) "호흡 도우미" else "속 불편해요"
 
@@ -371,8 +410,8 @@ class MainUi(
         val kind = HomeModel.notice(i)
         val card = v<View>(R.id.cardNotice)
         card.visibility = if (kind == null) View.GONE else View.VISIBLE
-        // 카드가 있을 때는 아래 안내 한 줄을 숨겨 주 버튼이 화면 안에 남게 한다.
-        v<View>(R.id.txtToggleHint).visibility = if (kind == null) View.VISIBLE else View.GONE
+        // 토글 아래 안내 한 줄: 꺼져 있을 때만(켜진 동안엔 카드가 이미 '누르면 정지'라고 말한다)
+        v<View>(R.id.txtToggleHint).visibility = if (i.running) View.GONE else View.VISIBLE
         noticeAction = null
         if (kind != null) {
             val n = noticeContent(kind, i)
@@ -388,20 +427,24 @@ class MainUi(
             noticeAction = n.action
         }
 
-        // 주 버튼: 꺼짐=노랑 '시작' / 켜짐=분홍 '정지' / 권한 없음=노랑 '권한 켜고 시작' (색·모양·글 3중 구분)
-        v<Button>(R.id.btnToggle).apply {
-            val (b, ic, t) = when {
-                i.running -> Triple(R.drawable.bd_btn_pink, R.drawable.ic_stop, "정지")
-                !i.hasOverlay && !i.systemDots -> Triple(R.drawable.bd_btn_yellow, R.drawable.ic_st_lock, "권한 켜고 시작")
-                else -> Triple(R.drawable.bd_btn_yellow, R.drawable.ic_play, "시작")
-            }
-            setBackgroundResource(b)
-            val d = ctx.getDrawable(ic)!!.mutate().apply { setTint(ctx.getColor(R.color.bd_on_accent)) }
-            val sz = (34 * dp).toInt(); d.setBounds(0, 0, sz, sz)
-            setCompoundDrawablesRelative(d, null, null, null)
-            text = t
-            contentDescription = if (i.running) "멀미 점 정지" else if (!i.hasOverlay && !i.systemDots) "권한을 켜고 멀미 점 시작" else "멀미 점 시작"
-        }
+    }
+
+    // ---------- v0.9.0 정지 되돌리기 ----------
+    private val hideUndoRunnable = Runnable { hideUndo() }
+
+    /** 홈 토글로 막 껐을 때 6초 동안 '다시 켜기'. 확인 창 없이 바로 끄되 실수는 한 번에 되돌린다. */
+    fun showUndo(ms: Long = UNDO_MS) {
+        val bar = v<View>(R.id.barUndo)
+        v<TextView>(R.id.txtUndo).text = "멈췄어요. 실수였나요?"
+        bar.visibility = View.VISIBLE
+        bar.removeCallbacks(hideUndoRunnable)
+        if (ms > 0) bar.postDelayed(hideUndoRunnable, ms)
+    }
+
+    fun hideUndo() {
+        val bar = v<View>(R.id.barUndo)
+        bar.removeCallbacks(hideUndoRunnable)
+        bar.visibility = View.GONE
     }
 
     /** 배너를 누르면 설치(true) / 타는 중이라 안내만(false) */
@@ -447,7 +490,6 @@ class MainUi(
         override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
-    private data class Quad(val a: Int, val b: Int, val c: String, val d: String)
     private data class Notice(val bg: Int, val icon: Int, val title: String, val body: String, val button: String?, val action: UiAction?)
 
     private fun noticeContent(k: NoticeKind, i: HomeInputs): Notice = when (k) {
@@ -456,8 +498,7 @@ class MainUi(
             "진단 열기", UiAction.OPEN_DIAG)
         NoticeKind.NOTIF_OFF -> Notice(R.drawable.bd_card_yellow, R.drawable.ic_bell,
             "알림이 꺼져 있어요",
-            "끌 때는 이 화면의 '정지'나 빠른 설정 '멀미 점' 타일을 쓰세요." +
-                if (i.research) " 탑승 후 설문은 내 기록 탭에서 남길 수 있어요." else "",
+            "끌 때는 홈 맨 위 카드를 누르거나 빠른 설정 '멀미 점' 타일을 쓰세요.",
             "알림 설정 열기", UiAction.OPEN_NOTIF_SETTINGS)
         NoticeKind.BATTERY_OFF -> Notice(R.drawable.bd_card_pink, R.drawable.ic_battery,
             "백그라운드 실행이 꺼져 있어요",
@@ -592,13 +633,20 @@ class MainUi(
             withdrawing -> "이제 아무것도 보내지 않아요. 남은 지울 작업 ${st.queued}건 — 인터넷이 연결되면 자동으로 지워요." +
                 (st.lastError?.let { "\n($it)" } ?: "")
             else -> (st.withdrawResult?.let { "$it\n\n" } ?: "") +
-                "동의한 분만, 탑승이 끝날 때 요약 숫자와 설문 답을 연구 서버(서울)로 보내요. 위치·이름·연락처·기기 번호는 받지 않아요. 참여하지 않아도 앱은 똑같아요."
+                "동의한 분만, 탑승이 끝날 때 요약 숫자(탑승 후 질문을 켰다면 그 답도)를 연구 서버(서울)로 보내요. 위치·이름·연락처·기기 번호는 받지 않아요. 참여하지 않아도 앱은 똑같아요."
         }
         v<View>(R.id.btnStudyJoin).visibility = if (st.phase == "NONE") View.VISIBLE else View.GONE
         v<View>(R.id.btnStudySent).visibility = if (active) View.VISIBLE else View.GONE
         v<View>(R.id.btnStudyProfile).visibility = if (active && st.canProfile) View.VISIBLE else View.GONE
         v<View>(R.id.btnStudyRetry).visibility = if ((active || withdrawing) && st.queued > 0) View.VISIBLE else View.GONE
         v<View>(R.id.swStudyWifi).visibility = if (active) View.VISIBLE else View.GONE
+        // 설정 > 탑승 후 질문 > 내 정보(1회성, 선택, 언제든). 연구 참여에서 해당 항목에 동의했을 때만 쓸 수 있다.
+        val canProfile = active && st.canProfile
+        // 못 쓸 때는 버튼을 숨긴다(회색 비활성 버튼도 그림자가 있어 눌러 볼 것처럼 보이므로)
+        v<View>(R.id.btnProfile).visibility = if (canProfile) View.VISIBLE else View.GONE
+        v<TextView>(R.id.txtProfile).text = if (canProfile)
+            "나이대·평소 멀미 정도처럼 한 번만 묻는 질문이에요. 언제든 답하거나 고칠 수 있어요. 안 해도 돼요."
+        else "연구 참여(내 기록 탭)에서 '나에 대한 정보'에 동의했을 때만 쓰여요. 안 해도 앱은 똑같아요."
         v<View>(R.id.btnStudyWithdraw).visibility = if (active) View.VISIBLE else View.GONE
         binding = true
         v<Switch>(R.id.swStudyWifi).isChecked = st.wifiOnly
@@ -639,5 +687,6 @@ class MainUi(
         const val TAB_RECORDS = 1
         const val TAB_HELP = 2
         const val TAB_SETTINGS = 3
+        const val UNDO_MS = 6_000L
     }
 }
