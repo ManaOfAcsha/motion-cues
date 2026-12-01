@@ -1,321 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 메인 = 탭 4개(홈·설정·연구·정보) + 하단 탭 막대. 설계: docs/UX.md -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
+    android:background="@color/bd_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/tabContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <include layout="@layout/tab_home" />
+        <include layout="@layout/tab_settings" />
+        <include layout="@layout/tab_research" />
+        <include layout="@layout/tab_info" />
+    </FrameLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bd_stroke"
+        android:background="@color/bd_ink"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
+        android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:background="@color/bd_surface"
+        android:orientation="horizontal"
+        android:paddingLeft="8dp"
+        android:paddingTop="8dp"
+        android:paddingRight="8dp"
+        android:paddingBottom="8dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="RideDots"
-            android:textSize="28sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="차 안에서 휴대폰을 볼 때, 화면 가장자리 점이 차의 움직임(출발·정지·회전)을 따라 움직여 눈과 몸이 느끼는 움직임을 맞춰 줍니다."
-            android:textSize="15sp" />
-
-        <LinearLayout
-            android:id="@+id/cardPermission"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card_warn"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="권한이 하나 필요해요"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="다른 앱(유튜브, 웹툰 등)을 보는 동안에도 점을 보여 주려면 '다른 앱 위에 표시' 권한이 필요합니다.\n\n1. 아래 버튼을 누르세요.\n2. 목록에서 RideDots 를 찾아 스위치를 켜세요.\n3. 뒤로 가기를 눌러 이 화면으로 돌아오세요.\n\n점은 터치를 막지 않습니다. 인터넷은 앱 업데이트 확인에만 씁니다."
-                android:textSize="15sp" />
-
-            <Button
-                android:id="@+id/btnPermission"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="권한 설정 열기" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnToggle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="130dp"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_button_start"
-            android:text="시작"
-            android:textColor="#FFFFFF"
-            android:textSize="36sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/txtStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:textSize="15sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center"
-            android:text="빠른 설정(화면 위에서 아래로 쓸기)의 '멀미 점' 타일이나 알림의 '정지' 버튼으로도 끄고 켤 수 있어요."
-            android:textColor="#666666"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/txtNotice"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_card_warn"
-            android:padding="12dp"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
-        <TextView
-            style="@style/Section"
-            android:text="상황별 설정 (한 번 누르면 끝)" />
-
-        <RadioGroup
-            android:id="@+id/rgPreset"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" />
-
-        <TextView
-            android:id="@+id/txtPresetDesc"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="#444444"
-            android:textSize="14sp" />
-
-        <TextView
-            style="@style/Section"
-            android:text="직접 설정 (세부 조절)" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="켜 둔 상태에서 바꾸면 바로 보입니다. 값을 바꾸면 '직접 설정'이 됩니다."
-            android:textColor="#555555"
-            android:textSize="13sp" />
-
-        <TextView android:id="@+id/labelSize" style="@style/Label" android:labelFor="@+id/seekSize" />
-        <SeekBar android:id="@+id/seekSize" style="@style/Seek" />
-        <TextView android:id="@+id/labelCount" style="@style/Label" android:labelFor="@+id/seekCount" />
-        <SeekBar android:id="@+id/seekCount" style="@style/Seek" />
-        <TextView android:id="@+id/labelOpacity" style="@style/Label" android:labelFor="@+id/seekOpacity" />
-        <SeekBar android:id="@+id/seekOpacity" style="@style/Seek" />
-        <TextView android:id="@+id/labelSens" style="@style/Label" android:labelFor="@+id/seekSens" />
-        <SeekBar android:id="@+id/seekSens" style="@style/Seek" />
-
-        <Switch
-            android:id="@+id/swAutoHide"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_marginTop="12dp"
-            android:text="움직일 때만 보이기 (30초 넘게 멈춰 있으면 점을 숨김)"
-            android:textSize="15sp" />
-
-        <Button
-            android:id="@+id/btnReset"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="기본값(추천)으로 되돌리기" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="켜 두는 동안 센서를 계속 읽어서 배터리를 조금 더 씁니다. 화면이 꺼지면 센서도 멈춥니다."
-            android:textColor="#555555"
-            android:textSize="13sp" />
-
-        <TextView
-            style="@style/Section"
-            android:accessibilityHeading="true"
-            android:text="점이 멈춘 것 같을 때" />
-
-        <TextView
-            style="@style/Label"
-            android:text="차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상이에요. 이때 점은 절반쯤 옅어집니다(쉼). 진하게 보이는데 안 움직이면 아래 진단 화면을 캡처해서 보내 주세요."
-            android:textColor="#555555"
-            android:textSize="13sp" />
-
-        <Button
-            android:id="@+id/btnDiag"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="진단 · 움직임 확인" />
-
-        <TextView
-            style="@style/Section"
-            android:text="연구 참여 (선택)" />
-
-        <Switch
-            android:id="@+id/swResearch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="연구 기록 켜기 (휴대폰 안에만 저장)"
-            android:textSize="15sp" />
-
-        <LinearLayout
-            android:id="@+id/researchBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <Switch
-                android:id="@+id/swRandomize"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_marginTop="8dp"
-                android:text="점 보이기/숨기기를 앱이 무작위로 정하기 (권장)"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/txtCondition"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textSize="14sp" />
-
-            <RadioGroup
-                android:id="@+id/rgCondition"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <RadioButton
-                    android:id="@+id/rbCuesOn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="점 보이기" />
-
-                <RadioButton
-                    android:id="@+id/rbCuesOff"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="점 숨기기 (기록만 · 비교용)" />
-            </RadioGroup>
-
-            <TextView
-                android:id="@+id/txtCount"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btnSurvey"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="지난 탑승 설문 남기기" />
-
-            <Button
-                android:id="@+id/btnExport"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="기록 내보내기 (CSV)" />
-
-            <Button
-                android:id="@+id/btnClear"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="기록 모두 지우기" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/Section"
-            android:text="앱 업데이트" />
-
-        <TextView
-            android:id="@+id/txtVersion"
-            style="@style/Label" />
-
-        <Switch
-            android:id="@+id/swAutoUpdate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="자동 업데이트 (앱을 열 때 + 하루 1번 확인)"
-            android:textSize="15sp" />
-
-        <Switch
-            android:id="@+id/swWifiOnly"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="와이파이에서만 받기"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/txtUpdateStatus"
-            style="@style/Label" />
-
-        <Button
-            android:id="@+id/btnUpdateAllow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="설치 허용 설정 열기 ('이 출처 허용')"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/btnUpdateInstall"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="지금 설치"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/btnUpdateCheck"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="지금 새 버전 확인" />
-
-        <TextView
-            style="@style/Label"
-            android:text="인터넷은 이 업데이트 확인에만 씁니다. 접속하는 곳은 GitHub 의 RideDots 릴리스 주소 하나뿐이고, 기록·센서 값은 보내지 않습니다. 자동 업데이트를 끄면 직접 '확인'을 누를 때 말고는 통신하지 않습니다. 받은 파일은 지문(sha256)과 서명이 지금 앱과 같을 때만 설치합니다."
-            android:textColor="#555555"
-            android:textSize="13sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="연구용 실험 앱입니다. 멀미 예방·치료 효과를 보장하지 않으며 의료기기가 아닙니다. 운전 중에는 사용하지 마세요. 증상이 심하면 화면을 끄고 멀리 바깥을 보거나 쉬세요."
-            android:textColor="#555555"
-            android:textSize="13sp" />
+        <TextView android:id="@+id/navHome" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_home" android:text="홈" />
+        <TextView android:id="@+id/navSettings" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_settings" android:text="설정" />
+        <TextView android:id="@+id/navResearch" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_research" android:text="연구" />
+        <TextView android:id="@+id/navInfo" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_info" android:text="정보" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

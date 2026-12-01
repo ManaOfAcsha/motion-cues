@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 온보딩 5: 빠른 설정 타일 칸에 멀미 점 타일(라임) 추가 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="150dp" android:height="150dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <path android:pathData="M22,19h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FF111111" />
+    <path android:pathData="M17,14h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FFFFFFFF" android:strokeColor="#FF111111" android:strokeWidth="3.5" />
+    <path android:pathData="M56,19h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FF111111" />
+    <path android:pathData="M51,14h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FFFFFFFF" android:strokeColor="#FF111111" android:strokeWidth="3.5" />
+    <path android:pathData="M90,19h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FF111111" />
+    <path android:pathData="M85,14h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FFFFFFFF" android:strokeColor="#FF111111" android:strokeWidth="3.5" />
+    <path android:pathData="M22,55h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FF111111" />
+    <path android:pathData="M17,50h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FFFFFFFF" android:strokeColor="#FF111111" android:strokeWidth="3.5" />
+    <path android:pathData="M56,55h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FF111111" />
+    <path android:pathData="M51,50h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#FFB8F25B" android:strokeColor="#FF111111" android:strokeWidth="3.5" />
+    <path android:pathData="M54.5,57h5.0a1.5,1.5 0 0,1 1.5,1.5v11.0a1.5,1.5 0 0,1 -1.5,1.5h-5.0a1.5,1.5 0 0,1 -1.5,-1.5v-11.0a1.5,1.5 0 0,1 1.5,-1.5zM55.3,60h3.4a0.3,0.3 0 0,1 0.3,0.3v7.4a0.3,0.3 0 0,1 -0.3,0.3h-3.4a0.3,0.3 0 0,1 -0.3,-0.3v-7.4a0.3,0.3 0 0,1 0.3,-0.3z" android:fillColor="#FF111111" android:fillType="evenOdd" />
+    <path android:pathData="M48.4,59a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M62.9,60a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M48.4,64a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M62.9,65a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M48.4,69a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M62.9,70a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M85,50h20a5,5 0 0,1 5,5v18a5,5 0 0,1 -5,5h-20a5,5 0 0,1 -5,-5v-18a5,5 0 0,1 5,-5z" android:fillColor="#00000000" android:strokeColor="#FF111111" android:strokeWidth="3" />
+    <path android:pathData="M95,57v14M88,64h14" android:strokeColor="#FF111111" android:strokeWidth="3.5" />
+    <path android:pathData="M8,100h104" android:strokeColor="#FF111111" android:strokeWidth="4" />
+</vector>

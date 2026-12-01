@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 설정: 점 모양 · 민감도 · 자동 숨김 · 기본값 · 앱 업데이트 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tabSettings"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/bd_space_l">
+
+        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="설정" />
+        <TextView
+            style="@style/Bd.Text.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="켜 둔 상태에서 바꾸면 바로 보여요. 값을 바꾸면 '직접 설정'이 됩니다." />
+
+        <!-- 지금 쓰는 상황 설정 -->
+        <LinearLayout style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">
+            <TextView
+                android:id="@+id/txtSettingsPreset"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_heading"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/txtSettingsPresetDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_small" />
+            <Button
+                android:id="@+id/btnReset"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="기본값(추천)으로 되돌리기" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="점 모양" />
+            <TextView android:id="@+id/labelSize" style="@style/Label" android:labelFor="@+id/seekSize" />
+            <SeekBar android:id="@+id/seekSize" style="@style/Seek" />
+            <TextView android:id="@+id/labelCount" style="@style/Label" android:labelFor="@+id/seekCount" />
+            <SeekBar android:id="@+id/seekCount" style="@style/Seek" />
+            <TextView android:id="@+id/labelOpacity" style="@style/Label" android:labelFor="@+id/seekOpacity" />
+            <SeekBar android:id="@+id/seekOpacity" style="@style/Seek" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="민감도" />
+            <TextView android:id="@+id/labelSens" style="@style/Label" android:labelFor="@+id/seekSens" />
+            <SeekBar android:id="@+id/seekSens" style="@style/Seek" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="높을수록 작은 흔들림에도 점이 크게 움직여요." />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="자동 숨김" />
+            <Switch
+                android:id="@+id/swAutoHide"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="움직일 때만 보이기" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="30초 넘게 멈춰 있으면 점을 숨겨요. 켜 두는 동안 센서를 계속 읽어 배터리를 조금 더 씁니다(화면이 꺼지면 센서도 멈춤)." />
+        </LinearLayout>
+
+        <!-- 앱 업데이트 -->
+        <LinearLayout style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="앱 업데이트" />
+            <TextView
+                android:id="@+id/txtVersion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textStyle="bold" />
+            <Switch
+                android:id="@+id/swAutoUpdate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="자동 업데이트 (앱을 열 때 + 하루 1번 확인)" />
+            <Switch
+                android:id="@+id/swWifiOnly"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="와이파이에서만 받기" />
+            <TextView
+                android:id="@+id/txtUpdateStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_s"
+                android:visibility="gone" />
+            <Button
+                android:id="@+id/btnUpdateInstall"
+                style="@style/Bd.Button.Yellow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:drawableStart="@drawable/ic_update"
+                android:drawableTint="@color/bd_on_accent"
+                android:drawablePadding="@dimen/bd_space_m"
+                android:gravity="start|center_vertical"
+                android:text="지금 설치"
+                android:visibility="gone" />
+            <Button
+                android:id="@+id/btnUpdateAllow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="설치 허용 설정 열기 ('이 출처 허용')"
+                android:visibility="gone" />
+            <Button
+                android:id="@+id/btnUpdateCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="지금 새 버전 확인" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="인터넷은 이 업데이트 확인에만 씁니다. 접속하는 곳은 GitHub 의 RideDots 릴리스 주소 하나뿐이고, 기록·센서 값은 보내지 않습니다. 자동 업데이트를 끄면 직접 '확인'을 누를 때 말고는 통신하지 않습니다. 받은 파일은 지문(sha256)과 서명이 지금 앱과 같을 때만 설치합니다." />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

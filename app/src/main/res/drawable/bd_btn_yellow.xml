@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:right="@dimen/bd_shadow" android:bottom="@dimen/bd_shadow">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bd_disabled" />
+            <stroke android:width="@dimen/bd_stroke" android:color="@color/bd_ink_muted" />
+            <corners android:radius="@dimen/bd_radius" />
+        </shape>
+    </item>
+</layer-list>
+    </item>
+    <item android:state_pressed="true">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:right="@dimen/bd_shadow" android:bottom="@dimen/bd_shadow">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bd_yellow" />
+            <stroke android:width="@dimen/bd_stroke" android:color="@color/bd_ink" />
+            <corners android:radius="@dimen/bd_radius" />
+        </shape>
+    </item>
+</layer-list>
+    </item>
+    <item android:state_focused="true">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="@dimen/bd_shadow" android:top="@dimen/bd_shadow">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bd_shadow" />
+            <corners android:radius="@dimen/bd_radius" />
+        </shape>
+    </item>
+    <item android:right="@dimen/bd_shadow" android:bottom="@dimen/bd_shadow">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bd_yellow" />
+            <stroke android:width="@dimen/bd_stroke" android:color="@color/bd_ink" />
+            <corners android:radius="@dimen/bd_radius" />
+        </shape>
+    </item>
+    <item android:right="@dimen/bd_shadow" android:bottom="@dimen/bd_shadow" android:left="-3dp" android:top="-3dp"><shape><stroke android:width="2dp" android:color="@color/bd_sky" android:dashWidth="4dp" android:dashGap="3dp"/><corners android:radius="8dp"/></shape></item>
+</layer-list>
+    </item>
+    <item>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="@dimen/bd_shadow" android:top="@dimen/bd_shadow">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bd_shadow" />
+            <corners android:radius="@dimen/bd_radius" />
+        </shape>
+    </item>
+    <item android:right="@dimen/bd_shadow" android:bottom="@dimen/bd_shadow">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bd_yellow" />
+            <stroke android:width="@dimen/bd_stroke" android:color="@color/bd_ink" />
+            <corners android:radius="@dimen/bd_radius" />
+        </shape>
+    </item>
+</layer-list>
+    </item>
+</selector>

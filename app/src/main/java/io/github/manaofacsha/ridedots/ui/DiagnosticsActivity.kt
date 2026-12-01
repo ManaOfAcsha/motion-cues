@@ -17,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import io.github.manaofacsha.ridedots.BuildConfig
 import io.github.manaofacsha.ridedots.Prefs
+import io.github.manaofacsha.ridedots.R
 import io.github.manaofacsha.ridedots.motion.Defaults
 import io.github.manaofacsha.ridedots.motion.SensorWatchdog
 import io.github.manaofacsha.ridedots.service.CueDiagnostics
@@ -38,50 +39,24 @@ class DiagnosticsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val dp = resources.displayMetrics.density
-        val pad = (16 * dp).toInt()
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
-        col.addView(TextView(this).apply {
-            text = "진단 — 점이 멈춘 것 같으면 이 화면을 캡처해 보내 주세요"
-            textSize = 18f; setTypeface(typeface, Typeface.BOLD)
-            if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
-        })
-        verdict = TextView(this).apply { textSize = 17f; setPadding(0, pad / 2, 0, pad / 2) }
-        col.addView(verdict)
-        testBtn = Button(this).apply {
-            minHeight = (56 * dp).toInt()
-            setOnClickListener { startMotionTest() }
-        }
-        col.addView(testBtn)
-        body = TextView(this).apply {
-            textSize = 14f; typeface = Typeface.MONOSPACE; setTextIsSelectable(true)
-            setPadding(0, pad / 2, 0, pad / 2)
-        }
-        col.addView(body)
-        col.addView(TextView(this).apply {
-            text = "도움말\n• 차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상입니다. 이때 점은 절반쯤 옅어집니다(쉼).\n" +
-                "• '움직임 확인'을 누르고 폰을 좌우로 흔들었을 때 가장자리 점이 따라 움직이면 센서와 점은 정상입니다.\n" +
-                "• 센서 멈춤이 자주 보이면 아래 버튼으로 앱 정보 > 배터리에서 'RideDots'를 '제한 없음'으로 바꿔 보세요."
-            textSize = 13f; setTextColor(0xFF555555.toInt())
-        })
-        col.addView(Button(this).apply {
-            text = "앱 정보(배터리 설정) 열기"
-            minHeight = (48 * dp).toInt()
-            setOnClickListener {
-                runCatching {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                }
+        val v = buildView(this)
+        verdict = v.verdict; body = v.body; testBtn = v.testBtn
+        testBtn.setOnClickListener { startMotionTest() }
+        v.appInfoBtn.setOnClickListener {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             }
-        })
-        setContentView(ScrollView(this).apply { addView(col) })
+        }
+        setContentView(v.root)
     }
+
 
     override fun onResume() { super.onResume(); handler.post(loop) }
     override fun onPause() { handler.removeCallbacks(loop); super.onPause() }
 
     private fun startMotionTest() {
         if (!CueService.running) {
-            verdict.text = "점이 꺼져 있어요. 메인 화면에서 '시작'을 누른 뒤 다시 와 주세요."
+            verdict.text = "점이 꺼져 있어요. 홈에서 '시작'을 누른 뒤 다시 와 주세요."
             return
         }
         CueService.motionTestUntilMs = SystemClock.elapsedRealtime() + TEST_MS
@@ -135,8 +110,57 @@ class DiagnosticsActivity : Activity() {
         body.visibility = View.VISIBLE
     }
 
+    class Views(val root: View, val verdict: TextView, val testBtn: Button, val body: TextView, val appInfoBtn: Button)
+
     companion object {
         private const val TEST_MS = 10_000L
+
+        /** 화면 뼈대(캡처 테스트도 같은 함수를 쓴다). */
+        fun buildView(ctx: android.content.Context): Views {
+            val dp = ctx.resources.displayMetrics.density
+            val pad = (16 * dp).toInt()
+            val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
+            col.addView(TextView(ctx).apply {
+                text = "진단 — 점이 멈춘 것 같으면 이 화면을 캡처해 보내 주세요"
+                textSize = 22f; setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD))
+                if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+            })
+            val shadow = (5 * dp).toInt()
+            // 네오 브루탈 카드: 오른쪽·아래 패딩에 그림자 두께 포함
+            fun card(v: View, bg: Int) {
+                v.setBackgroundResource(bg)
+                v.setPadding(pad, pad, pad + shadow, pad + shadow)
+                v.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = pad }
+            }
+            val verdict = TextView(ctx).apply {
+                textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(ctx.getColor(R.color.bd_on_accent))
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+            col.addView(verdict); card(verdict, R.drawable.bd_card_yellow)
+            val testBtn = Button(ctx, null, 0, R.style.Bd_Button_Lime).apply {
+                minHeight = (56 * dp).toInt()
+            }
+            col.addView(testBtn)
+            (testBtn.layoutParams as LinearLayout.LayoutParams).topMargin = pad
+            val body = TextView(ctx).apply {
+                textSize = 14f; typeface = Typeface.MONOSPACE; setTextIsSelectable(true)
+            }
+            col.addView(body); card(body, R.drawable.bd_card_surface)
+            col.addView(TextView(ctx).apply {
+                text = "도움말\n• 차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상입니다. 이때 점은 절반쯤 옅어집니다(쉼).\n" +
+                    "• '움직임 확인'을 누르고 폰을 좌우로 흔들었을 때 가장자리 점이 따라 움직이면 센서와 점은 정상입니다.\n" +
+                    "• 센서 멈춤이 자주 보이면 아래 버튼으로 앱 정보 > 배터리에서 'RideDots'를 '제한 없음'으로 바꿔 보세요."
+                textSize = 14f; setTextColor(ctx.getColor(R.color.bd_ink_muted)); setPadding(0, pad, 0, 0)
+            })
+            val appInfoBtn = Button(ctx).apply {
+                text = "앱 정보(배터리 설정) 열기"
+                minHeight = (48 * dp).toInt()
+            }
+            col.addView(appInfoBtn)
+            (appInfoBtn.layoutParams as LinearLayout.LayoutParams).topMargin = pad
+            return Views(ScrollView(ctx).apply { addView(col) }, verdict, testBtn, body, appInfoBtn)
+        }
     }
 }
 

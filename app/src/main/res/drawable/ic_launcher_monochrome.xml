@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 안드로이드 13 테마 아이콘용 단색(시스템이 색을 입힌다) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M46,30h18a4,4 0 0,1 4,4v40a4,4 0 0,1 -4,4h-18a4,4 0 0,1 -4,-4v-40a4,4 0 0,1 4,-4zM48,36h14a2,2 0 0,1 2,2v30a2,2 0 0,1 -2,2h-14a2,2 0 0,1 -2,-2v-30a2,2 0 0,1 2,-2z" android:fillColor="#FF111111" android:fillType="evenOdd" />
+    <path android:pathData="M50,48h10M50,54h10M50,60h6" android:strokeColor="#FF111111" android:strokeWidth="2.5" android:strokeLineCap="round" />
+    <path android:pathData="M25.5,42a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M25.5,54a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M25.5,66a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M73.5,45a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M73.5,57a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0z" android:fillColor="#FF111111" />
+    <path android:pathData="M73.5,69a5.5,5.5 0 1,0 11.0,0a5.5,5.5 0 1,0 -11.0,0z" android:fillColor="#FF111111" />
+</vector>

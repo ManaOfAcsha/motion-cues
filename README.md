@@ -15,13 +15,31 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 - 안드로이드 8.0(API 26) 이상.
 - **v0.2.1 부터 앱 안 자동 업데이트**가 있습니다. **v0.1.0 · v0.2.0 을 쓰는 분은 이번 한 번만** 위 링크에서 손으로 받아 덮어 설치해 주세요(그 버전들엔 업데이트 기능이 없습니다).
 
+## 화면 (v0.3.0 · 네오 브루탈리즘)
+
+v0.3.0 부터 한 화면에 몰려 있던 기능을 **첫 실행 안내 + 하단 탭 4개(홈·설정·연구·정보)** 로 나눴습니다.
+설계 근거와 레드팀 지적 반영: [docs/UX.md](docs/UX.md) · 색·글자·간격 규칙과 대비 실측: [docs/DESIGN.md](docs/DESIGN.md).
+아래 그림은 에뮬레이터 없이 실제 레이아웃을 렌더링한 캡처입니다(Paparazzi, [만드는 법](#화면-캡처-다시-만들기)).
+
+| 홈 (꺼짐) | 홈 (켜짐) | 홈 (권한 없음) | 홈 (업데이트 준비) |
+|---|---|---|---|
+| <img src="docs/screenshots/home_off.png" width="200" alt="홈 꺼짐"> | <img src="docs/screenshots/home_running.png" width="200" alt="홈 켜짐"> | <img src="docs/screenshots/home_no_permission.png" width="200" alt="홈 권한 없음"> | <img src="docs/screenshots/home_update_ready.png" width="200" alt="홈 업데이트 준비"> |
+| **설정** | **연구** | **정보** | **탑승 후 설문** |
+| <img src="docs/screenshots/settings.png" width="200" alt="설정 탭"> | <img src="docs/screenshots/research_on.png" width="200" alt="연구 탭"> | <img src="docs/screenshots/info.png" width="200" alt="정보 탭"> | <img src="docs/screenshots/survey.png" width="200" alt="설문"> |
+| **첫 실행 안내 1/5** | **권한 거절 시 복구 안내** | **다크 모드** | **글자 200%** |
+| <img src="docs/screenshots/onboarding_intro.png" width="200" alt="온보딩 1"> | <img src="docs/screenshots/onboarding_overlay_denied.png" width="200" alt="온보딩 권한 거절"> | <img src="docs/screenshots/home_running_dark.png" width="200" alt="다크 모드 홈"> | <img src="docs/screenshots/home_font200.png" width="200" alt="글자 200% 홈"> |
+
+- **홈**: 지금 상태(꺼짐 / 켜짐·움직임 따라가는 중 / 쉬는 중 / 숨김 / 센서 문제 / 권한 필요)를 색·아이콘·글로, 상황 칩 한 번 누르기, 엄지 닿는 아래쪽에 거대한 **시작/정지**. 알림 카드는 필요할 때 하나만.
+- **설정**: 점 모양·민감도·자동 숨김·기본값, 앱 업데이트. **연구**: 기록 켜기·내 기록 요약·설문·내보내기·자가 실험 안내. **정보**: 진단, 타일 추가, 배터리, 문서 링크, 버전.
+- 그 밖의 캡처: [센서 문제](docs/screenshots/home_sensor_problem.png) · [설문 대기·직접 설정](docs/screenshots/home_survey_custom.png) · [연구 꺼짐](docs/screenshots/research_off.png) · [진단](docs/screenshots/diagnostics.png) · [타일 손 안내](docs/screenshots/onboarding_tile_manual.png) · [다크 설정](docs/screenshots/settings_dark.png) · [다크 안내](docs/screenshots/onboarding_dark.png) · [200% 설정](docs/screenshots/settings_font200.png) · [200% 안내](docs/screenshots/onboarding_font200.png)
+- 아이콘(앱 아이콘 48px 포함, 테마 아이콘, 알림·타일): [docs/screenshots/icons.png](docs/screenshots/icons.png)
+
 ## 설치법
 
 1. 휴대폰에서 위 링크를 열어 `RideDots-*.apk` 를 내려받습니다.
 2. 파일을 누르면 "출처를 알 수 없는 앱" 경고가 나옵니다 → **설정 → 이 출처 허용** 을 켜고 설치합니다.
    (Play 프로텍트 경고가 뜨면 "무시하고 설치". 서명 인증서 SHA-256 은 릴리스 노트에 적혀 있습니다.)
-3. 앱을 열고 **권한 설정 열기** → 목록에서 **RideDots** → **다른 앱 위에 표시** 를 켭니다.
-4. 알림 권한을 물으면 허용해 주세요(켜져 있는 동안 알림에서 바로 끌 수 있도록).
+3. 앱을 처음 열면 **시작 안내(5단계)** 가 나옵니다: 원리 → **다른 앱 위에 표시** 켜기(목록에서 RideDots → 스위치) → 알림 허용 → (선택) 배터리 제한 풀기 → 빠른 설정 타일 추가. 언제든 건너뛸 수 있고, 정보 탭에서 다시 볼 수 있습니다.
 
 ## 자동 업데이트 (v0.2.1+)
 
@@ -36,11 +54,11 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 
 ## 사용법
 
-- 큰 **시작 / 정지** 버튼 하나면 됩니다. 켠 뒤에는 유튜브·웹툰 등 어떤 앱을 써도 가장자리에 점이 보이고, **터치는 그대로 아래 앱으로 전달**됩니다.
+- **홈** 탭 아래쪽의 큰 **시작 / 정지** 버튼 하나면 됩니다. 켠 뒤에는 유튜브·웹툰 등 어떤 앱을 써도 가장자리에 점이 보이고, **터치는 그대로 아래 앱으로 전달**됩니다.
 - 빠른 설정(화면 위에서 아래로 쓸기) → 연필(편집) → **멀미 점** 타일을 추가하면 앱을 열지 않고 켜고 끌 수 있습니다.
 - 알림의 **정지** 버튼으로도 끌 수 있습니다.
-- **상황별 설정(원터치)**: 기본(추천) · 영상·게임 보기 · 책·글 읽기 · 시내버스 · 고속도로 · 멀미가 심한 편 · 기차·배. 근거는 [docs/RESEARCH.md](docs/RESEARCH.md) 5B·5C.
-- **직접 설정**: 점 크기 · 개수 · 진하기 · 민감도, **움직일 때만 보이기**(30초 넘게 멈춰 있으면 점을 숨김). '기본값(추천)으로 되돌리기' 버튼.
+- **상황별 설정(홈의 '지금 상황' 칩, 원터치)**: 기본(추천) · 영상·게임 보기 · 책·글 읽기 · 시내버스 · 고속도로 · 멀미가 심한 편 · 기차·배. 근거는 [docs/RESEARCH.md](docs/RESEARCH.md) 5B·5C.
+- **직접 설정(설정 탭)**: 점 크기 · 개수 · 진하기 · 민감도, **움직일 때만 보이기**(30초 넘게 멈춰 있으면 점을 숨김). '기본값(추천)으로 되돌리기' 버튼.
 
 ## 원리 (간단히)
 
@@ -54,7 +72,7 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 
 ## 연구 참여 방법
 
-1. 앱의 **연구 참여 → 연구 기록 켜기** (켤 때만 기록합니다).
+1. 앱의 **연구 탭 → 연구 기록 켜기** (켤 때만 기록합니다).
 2. 앱이 탑승마다 **점 보이기 / 점 숨기기(비교용)** 를 무작위로 정해 줍니다(4번 또는 6번마다 반반 — 블록 크기도 무작위). 내린 뒤 10초짜리 설문(멀미 정도 MISC 0~10, 탈것 종류, 화면으로 한 일)을 남깁니다.
 3. **기록 내보내기 (CSV)** 로 공유 시트에서 원하는 곳에 보냅니다.
 4. 자세한 방법: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md)
@@ -74,15 +92,28 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 
 외부 라이브러리 없이(androidx 도 없음) Kotlin 표준 라이브러리와 안드로이드 프레임워크만 씁니다.
 
+### 화면 캡처 다시 만들기
+
+캡처 도구 [Paparazzi](https://github.com/cashapp/paparazzi)(Apache-2.0)는 **테스트 전용**이고 `-Pscreenshots` 를 줄 때만 붙습니다(앱 APK·평소 테스트에는 들어가지 않음).
+
+```bash
+ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :app:recordPaparazziDebug
+# 결과: app/src/test/snapshots/images/*.png → docs/screenshots/ 로 복사
+```
+캡처 코드: [`app/src/screenshotTest`](app/src/screenshotTest/kotlin/io/github/manaofacsha/ridedots/shots/Screens.kt) — 홈 상태 7가지, 탭 4개, 온보딩, 설문, 진단, 다크 모드, 글자 200%, 아이콘.
+
 ## 점이 멈춘 것 같을 때 (v0.2.2)
 
 - **정차·일정한 속도에서는 점이 거의 안 움직이는 게 정상**입니다(아이폰의 같은 기능도 마찬가지). 이때 점은 **절반쯤 옅어져 '쉼'** 을 표시합니다.
   '움직일 때만 보이기'가 켜져 있으면 30초 뒤 사라집니다.
-- **진하게 보이는데 안 움직이면** 앱의 **진단 · 움직임 확인** 화면을 캡처해 보내 주세요. 센서 수신 횟수/초, 마지막 수신 시각, 가속 크기, 점 이동량, 손떨림 억제·숨김 상태, 붙어 있는 점 창 수가 나옵니다.
+- **진하게 보이는데 안 움직이면** 앱의 **정보 탭 → 진단 · 움직임 확인** 화면을 캡처해 보내 주세요. 센서 수신 횟수/초, 마지막 수신 시각, 가속 크기, 점 이동량, 손떨림 억제·숨김 상태, 붙어 있는 점 창 수가 나옵니다.
   **움직임 확인** 버튼을 누르고 폰을 흔들면 10초 동안 손떨림 억제 없이 점이 따라 움직이는지 볼 수 있습니다.
 - 센서 신호가 2.5초 넘게 끊기면 앱이 센서를 다시 켜고, 그동안 멈춘 점은 숨깁니다. 다시 켜도 안 되면 알림으로 알려 줍니다(연구 기록에 `sensor_stalls` 등으로 남음).
 
-## 검증 상태 (v0.2.2)
+## 검증 상태 (v0.3.0)
+
+- ✅ v0.3.0: 화면 구조·디자인 전면 개편(기능 로직은 그대로). 홈 상태·알림 카드 판단 로직 JVM 테스트 4개 추가, 기존 테스트 포함 전부 통과. 22장 렌더링 캡처로 브루탈리즘 일관성·글자 잘림(200%)·다크 모드 확인, 대비 16쌍 실측(최저 7.4:1).
+- ❌ v0.3.0 화면도 **실제 휴대폰에서는 아직 확인하지 못했습니다**(TalkBack 낭독·권한 설정에서 돌아오기·타일 추가 창 등). 캡처는 layoutlib 렌더링입니다.
 
 - ✅ v0.2.2: '시간이 지나면 점이 고정됨' 제보 대응 — 2시간 주행 JVM 시뮬레이션(정차·출발·커브·고속도로 진동·과속방지턱·화면 꺼짐/켜짐·센서 공백·타임스탬프 점프)과 센서 감시견 테스트 추가, **전체 57개 통과**. 2차 레드팀 결과: [docs/REDTEAM.md](docs/REDTEAM.md) 2차.
 
@@ -112,13 +143,14 @@ Apache License 2.0 — [LICENSE](LICENSE)
 
 - **Install**: download the APK from [Releases](https://github.com/ManaOfAcsha/motion-cues/releases/latest), allow "install unknown apps", then grant **Display over other apps**. Android 8.0+.
 - **Use**: one big Start/Stop button, a Quick Settings tile, and a Stop action in the notification. Touches pass through the overlay.
+- **UI (v0.3.0)**: first-run onboarding (principle → overlay permission → notifications → optional battery → QS tile, each skippable with recovery hints) and 4 bottom tabs (Home / Settings / Research / Info), in a neo-brutalist style (3dp black borders, hard 5dp offset shadows, flat yellow/pink/sky/lime, dark mode with light borders). Plain Views, no new runtime dependencies. Screenshots above are layoutlib renders (Paparazzi, test-only). Design: [docs/UX.md](docs/UX.md), [docs/DESIGN.md](docs/DESIGN.md).
 - **How**: linear-acceleration + gravity sensors → projection onto the horizontal plane relative to where the user is looking (works in any holding angle / screen rotation) → 2 Hz low-pass + gated slow bias removal + gyro-based hand-motion suppression → dots displaced opposite to acceleration, drawn in two narrow edge windows.
 - **Presets** (v0.2.0): default (recommended), video/games, reading, city bus, highway, highly susceptible, train/boat, plus custom. Rationale and evidence table: [docs/RESEARCH.md](docs/RESEARCH.md) §5B–5C. Red-team findings and fixes: [docs/REDTEAM.md](docs/REDTEAM.md).
 - **Research mode (opt-in)**: per-ride summary (duration, acceleration stats, settings, preset) + post-ride survey (MISC 0–10, vehicle type), stored on-device only, exported as CSV via the share sheet. ON/OFF condition is assigned by the app in balanced random blocks. No location, no identifiers; nothing is uploaded. Self-experiment protocol: [docs/STUDY_PROTOCOL.md](docs/STUDY_PROTOCOL.md).
 - **In-app auto-update** (v0.2.1+): checks `releases/latest/download/latest.json` on app open and once a day (JobScheduler, unmetered network only by default, can be turned off; downloads via HttpURLConnection). The APK is installed via a PackageInstaller session only if its SHA-256 matches and its signing certificate equals the installed app's; no downgrades. On Android 12–16 self-updates are usually silent (`USER_ACTION_NOT_REQUIRED`) once "install unknown apps" is allowed for RideDots; otherwise a confirmation dialog appears. Installation is deferred while the dots are running. INTERNET permission is used for this only (DownloadManager also requires it). Users of v0.1.0/v0.2.0 must install v0.2.1 manually once.
 - **Evidence**: small-sample studies only; see [docs/RESEARCH.md](docs/RESEARCH.md) (Korean, with sources and evidence ratings).
 - **Diagnostics** (v0.2.2): a sensor watchdog re-registers sensors after 2.5 s without samples (and hides stale dots); a diagnostics screen shows live sensor rates, dot offset, hand-guard/auto-hide state and attached overlay windows; dots dim to ~50% ("resting") when the vehicle is calm.
-- **Disclaimer**: not a medical device; no guaranteed effect. Not tested on real devices yet (as of v0.2.2) — only JVM unit tests/simulations, lint and build verification.
+- **Disclaimer**: not a medical device; no guaranteed effect. Not tested on real devices yet (as of v0.3.0) — only JVM unit tests/simulations, lint and build verification.
 - License: Apache-2.0.
 
 ## CI (예시)

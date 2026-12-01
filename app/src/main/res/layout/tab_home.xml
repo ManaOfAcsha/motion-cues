@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈: 상태 · 알림 카드(하나만) · 상황 칩 · 엄지 쪽 거대한 시작/정지. 기본 글자 크기에선 스크롤 없이 한눈에. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tabHome"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/bd_space_l"
+        android:paddingTop="@dimen/bd_space_m"
+        android:paddingRight="@dimen/bd_space_l"
+        android:paddingBottom="@dimen/bd_space_l">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="RideDots"
+                style="@style/Bd.Text.Display"
+                android:accessibilityHeading="true" />
+
+            <TextView
+                android:id="@+id/txtHomeVersion"
+                style="@style/Bd.Tag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="v0.0.0" />
+        </LinearLayout>
+
+        <!-- 상태 카드: 색 + 아이콘 + 글(색만으로 구분하지 않음). 낭독은 제목 한 줄만(라이브 영역). -->
+        <LinearLayout
+            android:id="@+id/cardStatus"
+            style="@style/Bd.Card"
+            android:layout_marginTop="@dimen/bd_space_m"
+            android:background="@drawable/bd_card_lime"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/imgStatus"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_st_off" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/bd_space_m"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/txtStatusTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textSize="@dimen/bd_text_heading"
+                    android:textStyle="bold"
+                    android:text="꺼져 있어요" />
+
+                <TextView
+                    android:id="@+id/txtStatusBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="차에 타면 아래 시작을 누르세요." />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 알림 카드(필요할 때 하나만): 권한 없음 > 시작 실패·센서 > 알림 꺼짐 > 설문 > 업데이트 -->
+        <LinearLayout
+            android:id="@+id/cardNotice"
+            style="@style/Bd.Card"
+            android:background="@drawable/bd_card_yellow"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/imgNotice"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_bell"
+                    android:tint="@color/bd_on_accent" />
+
+                <TextView
+                    android:id="@+id/txtNoticeTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/bd_space_s"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:textColor="@color/bd_on_accent"
+                    android:textSize="@dimen/bd_text_body"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/txtNoticeBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_small" />
+
+            <Button
+                android:id="@+id/btnNotice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_s"
+                android:minHeight="@dimen/bd_touch"
+                android:paddingTop="4dp"
+                android:paddingBottom="9dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/labelPresets"
+            style="@style/Bd.Text.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/bd_space_l"
+            android:text="지금 상황" />
+
+        <io.github.manaofacsha.ridedots.ui.widget.FlowLayout
+            android:id="@+id/presetChips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/bd_space_s"
+            android:contentDescription="지금 상황 고르기" />
+
+        <TextView
+            android:id="@+id/txtPresetDesc"
+            style="@style/Bd.Text.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/bd_space_s" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="@dimen/bd_space_l" />
+
+        <Button
+            android:id="@+id/btnToggle"
+            style="@style/Bd.Button.Main"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/bd_space_l"
+            android:drawableStart="@drawable/ic_play"
+            android:paddingStart="28dp"
+            android:paddingEnd="33dp"
+            android:text="시작" />
+
+        <TextView
+            android:id="@+id/txtToggleHint"
+            style="@style/Bd.Text.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/bd_space_s"
+            android:gravity="center"
+            android:text="알림의 '정지'나 빠른 설정 '멀미 점' 타일로도 끌 수 있어요" />
+    </LinearLayout>
+</ScrollView>

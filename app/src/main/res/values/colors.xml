@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 네오 브루탈리즘 색 토큰 (docs/DESIGN.md 표와 같음). 다크 모드는 values-night/colors.xml -->
+<resources>
+    <!-- 바탕·면 -->
+    <color name="bd_bg">#FFF6E5</color>          <!-- 종이색 -->
+    <color name="bd_surface">#FFFFFF</color>
+    <color name="bd_disabled">#E4DED2</color>
+    <!-- 선·글자·그림자 -->
+    <color name="bd_ink">#111111</color>
+    <color name="bd_ink_muted">#3D3A35</color>
+    <color name="bd_shadow">#111111</color>
+    <!-- 강조색: 위의 글자는 늘 bd_on_accent(검정) -->
+    <color name="bd_yellow">#FFD23F</color>
+    <color name="bd_pink">#FF7AA8</color>
+    <color name="bd_sky">#7CC8FF</color>
+    <color name="bd_lime">#B8F25B</color>
+    <color name="bd_on_accent">#111111</color>
+</resources>

@@ -40,6 +40,11 @@
         </activity>
 
         <activity
+            android:name=".ui.OnboardingActivity"
+            android:exported="false"
+            android:label="시작 안내" />
+
+        <activity
             android:name=".ui.SurveyActivity"
             android:exported="false"
             android:excludeFromRecents="true"
@@ -63,7 +68,7 @@
         <service
             android:name=".service.CueTileService"
             android:exported="true"
-            android:icon="@drawable/ic_stat_dots"
+            android:icon="@drawable/ic_tile"
             android:label="@string/tile_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

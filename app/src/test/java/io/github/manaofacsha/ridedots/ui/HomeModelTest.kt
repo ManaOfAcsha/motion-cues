@@ -1,0 +1,57 @@
+package io.github.manaofacsha.ridedots.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class HomeModelTest {
+    private val on = HomeInputs(hasOverlay = true, running = true)
+    private val off = HomeInputs(hasOverlay = true, running = false)
+
+    @Test fun status_priorities() {
+        assertEquals(HomeStatus.NO_PERMISSION, HomeModel.status(off.copy(hasOverlay = false)))
+        assertEquals(HomeStatus.OFF, HomeModel.status(off))
+        assertEquals(HomeStatus.MOVING, HomeModel.status(on))
+        assertEquals(HomeStatus.RESTING, HomeModel.status(on.copy(resting = true)))
+        assertEquals(HomeStatus.AUTO_HIDDEN, HomeModel.status(on.copy(active = false, resting = true)))
+        assertEquals(HomeStatus.SENSOR_PROBLEM, HomeModel.status(on.copy(sensorStalled = true, active = false)))
+        // 화면이 꺼져 센서를 멈춘 건 문제가 아님
+        assertEquals(HomeStatus.MOVING, HomeModel.status(on.copy(sensorStalled = true, screenOn = false)))
+        // 비교용 숨김 탑승은 센서 문제보다 먼저(점이 안 보이는 게 정상)
+        assertEquals(HomeStatus.HIDDEN_COMPARISON, HomeModel.status(on.copy(research = true, showCues = false, sensorStalled = true)))
+    }
+
+    @Test fun notice_one_at_a_time_in_order() {
+        val all = off.copy(hasOverlay = false, lastProblem = "x", notifBlocked = true, pendingSurveys = 2, updateReadyName = "0.3.0")
+        // 권한 없음은 상태 카드 + 주 버튼('권한 켜고 시작')이 맡는다 → 카드 없음
+        assertNull(HomeModel.notice(all))
+        assertEquals(NoticeKind.PROBLEM, HomeModel.notice(all.copy(hasOverlay = true)))
+        assertEquals(NoticeKind.NOTIF_OFF, HomeModel.notice(all.copy(hasOverlay = true, lastProblem = null)))
+        assertEquals(NoticeKind.SURVEY, HomeModel.notice(all.copy(hasOverlay = true, lastProblem = null, notifBlocked = false)))
+        assertEquals(NoticeKind.UPDATE_READY, HomeModel.notice(off.copy(updateReadyName = "0.3.0")))
+        assertNull(HomeModel.notice(off))
+    }
+
+    @Test fun update_is_not_installable_while_riding() {
+        assertEquals(NoticeKind.UPDATE_AFTER_RIDE, HomeModel.notice(on.copy(updateReadyName = "0.3.0")))
+        // 탑승 중에는 설문 카드도 띄우지 않음(내린 뒤)
+        assertEquals(NoticeKind.UPDATE_AFTER_RIDE, HomeModel.notice(on.copy(updateReadyName = "0.3.0", pendingSurveys = 1)))
+        // 꺼져 있을 때 남은 '문제'는 켜진 동안엔 카드로 보이지 않음
+        assertNull(HomeModel.notice(on.copy(lastProblem = "옛 문제")))
+        // 켜진 동안 센서 문제는 상태 카드가 말한다
+        assertNull(HomeModel.notice(on.copy(sensorStalled = true)))
+    }
+
+    @Test fun smoother_holds_minor_changes_but_not_major() {
+        val s = StatusSmoother(holdMs = 3000)
+        assertEquals(HomeStatus.OFF, s.update(HomeStatus.OFF, 0))
+        assertEquals(HomeStatus.MOVING, s.update(HomeStatus.MOVING, 100)) // 큰 상태에서 오면 바로
+        assertEquals(HomeStatus.MOVING, s.update(HomeStatus.RESTING, 1000))
+        assertEquals(HomeStatus.MOVING, s.update(HomeStatus.MOVING, 2000)) // 잠깐 쉬었다 다시 움직임 → 안 바뀜
+        assertEquals(HomeStatus.MOVING, s.update(HomeStatus.RESTING, 2500))
+        assertEquals(HomeStatus.MOVING, s.update(HomeStatus.RESTING, 5000))
+        assertEquals(HomeStatus.RESTING, s.update(HomeStatus.RESTING, 5600)) // 3초 넘게 이어짐
+        assertEquals(HomeStatus.SENSOR_PROBLEM, s.update(HomeStatus.SENSOR_PROBLEM, 5700)) // 문제는 바로
+        assertEquals(HomeStatus.OFF, s.update(HomeStatus.OFF, 5800))
+    }
+}

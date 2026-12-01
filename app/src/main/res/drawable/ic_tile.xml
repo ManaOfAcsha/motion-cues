@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 빠른 설정 타일 아이콘: 브루탈 그림자 있는 폰 + 점. 단색(시스템이 켜짐/꺼짐 색을 입힘). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M11,4h6a2,2 0 0,1 2,2v14a2,2 0 0,1 -2,2h-6a2,2 0 0,1 -2,-2v-14a2,2 0 0,1 2,-2z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M8,1h6a2,2 0 0,1 2,2v14a2,2 0 0,1 -2,2h-6a2,2 0 0,1 -2,-2v-14a2,2 0 0,1 2,-2zM8.5,3.5h5.0a0.5,0.5 0 0,1 0.5,0.5v12.0a0.5,0.5 0 0,1 -0.5,0.5h-5.0a0.5,0.5 0 0,1 -0.5,-0.5v-12.0a0.5,0.5 0 0,1 0.5,-0.5z" android:fillColor="#FFFFFFFF" android:fillType="evenOdd" />
+    <path android:pathData="M1.0,6a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M1.0,12a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M1.0,18a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M20.4,7a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M20.4,13a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M20.4,19a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0z" android:fillColor="#FFFFFFFF" />
+</vector>

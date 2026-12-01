@@ -1,0 +1,127 @@
+package io.github.manaofacsha.ridedots.ui
+
+import android.Manifest
+import android.app.Activity
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
+import io.github.manaofacsha.ridedots.Prefs
+import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.ui.OnboardingContent.Step
+
+/**
+ * 첫 실행 안내(v0.3.0): 원리 → 다른 앱 위에 표시 → 알림 → (선택) 배터리 → 빠른 설정 타일.
+ * 한 단계 = 한 화면, 언제든 건너뛰기. 권한을 안 켜도 다음으로 갈 수 있고, 홈의 카드로 나중에 복구한다.
+ * 설계와 레드팀 반영: docs/UX.md 4.1
+ */
+class OnboardingActivity : Activity() {
+
+    private lateinit var prefs: Prefs
+    private val handler = Handler(Looper.getMainLooper())
+    private var steps: List<OnboardingContent.Step> = OnboardingContent.Step.values().toList()
+    private var index = 0
+    /** 이번 단계에서 설정을 열었거나 요청했는지(돌아온 뒤 '아직 꺼져 있어요' 안내용) */
+    private var tried = false
+    private var notifPermanentlyDenied = false
+    /** 타일: null=아직, true=추가됨, false=손 안내 필요 */
+    private var tileResult: Boolean? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_onboarding)
+        prefs = Prefs(this)
+        // 안드로이드 12 이하는 알림 권한을 묻지 않는다.
+        if (Build.VERSION.SDK_INT < 33) steps = steps - OnboardingContent.Step.NOTIF
+        savedInstanceState?.let {
+            index = it.getInt("i").coerceIn(0, steps.lastIndex)
+            tried = it.getBoolean("tried")
+            notifPermanentlyDenied = it.getBoolean("perm")
+            tileResult = if (it.containsKey("tile")) it.getBoolean("tile") else null
+        }
+        findViewById<Button>(R.id.btnSkip).setOnClickListener { finishOnboarding() }
+        findViewById<Button>(R.id.btnPrimary).setOnClickListener { primary() }
+        findViewById<Button>(R.id.btnSecondary).setOnClickListener { next() }
+        render(announce = savedInstanceState == null)
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putInt("i", index); out.putBoolean("tried", tried); out.putBoolean("perm", notifPermanentlyDenied)
+        tileResult?.let { out.putBoolean("tile", it) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        render(announce = false)
+        // 일부 기기(안드로이드 8)는 설정에서 돌아온 직후 권한 값이 늦게 바뀐다 → 0.6초 뒤 한 번 더 확인.
+        handler.postDelayed({ if (!isFinishing) render(announce = false) }, 600)
+    }
+
+    override fun onPause() { handler.removeCallbacksAndMessages(null); super.onPause() }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (index > 0) { index--; tried = false; render(announce = true) } else finishOnboarding()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_NOTIF || Build.VERSION.SDK_INT < 33) return
+        val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
+        // 거절했고 시스템이 더 이상 이유 설명을 권하지 않으면 = 다시 묻지 않음 상태 → 설정 화면으로 안내
+        if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) notifPermanentlyDenied = true
+        render(announce = false)
+    }
+
+    private val step get() = steps[index]
+
+    private fun primary() {
+        when (step) {
+            Step.INTRO -> next()
+            Step.OVERLAY -> if (SystemActions.hasOverlay(this)) next() else { tried = true; SystemActions.openOverlay(this) }
+            Step.NOTIF -> when {
+                SystemActions.notifGranted(this) -> next()
+                notifPermanentlyDenied -> { tried = true; SystemActions.openNotifSettings(this) }
+                else -> {
+                    tried = true
+                    prefs.notifRequested = true
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+                }
+            }
+            Step.BATTERY -> if (SystemActions.ignoringBattery(this) || tried) next() else { tried = true; SystemActions.openAppDetails(this) }
+            Step.TILE -> if (tileResult != null) finishOnboarding() else SystemActions.requestAddTile(this) { ok ->
+                tileResult = ok; render(announce = false)
+            }
+        }
+    }
+
+    private fun next() {
+        if (index >= steps.lastIndex) { finishOnboarding(); return }
+        index++; tried = false
+        render(announce = true)
+    }
+
+    private fun finishOnboarding() {
+        prefs.onboardingDone = true
+        finish()
+    }
+
+    private fun content(): OnboardingContent.Ui = OnboardingContent.of(
+        step, overlayOk = SystemActions.hasOverlay(this), notifOk = SystemActions.notifGranted(this),
+        batteryOk = SystemActions.ignoringBattery(this), tried = tried,
+        notifPermanentlyDenied = notifPermanentlyDenied, tileResult = tileResult, sdk = Build.VERSION.SDK_INT,
+    )
+
+    private fun render(announce: Boolean) {
+        val title = OnboardingContent.render(findViewById(android.R.id.content), content(), index, steps.size)
+        if (announce) {
+            // 단계가 바뀌면 TalkBack 초점을 제목으로(제목부터 읽게)
+            title.post { title.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) }
+        }
+    }
+
+    companion object { private const val REQ_NOTIF = 7 }
+}

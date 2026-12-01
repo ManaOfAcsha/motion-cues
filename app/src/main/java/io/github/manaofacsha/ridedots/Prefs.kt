@@ -124,6 +124,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_NOTIF_ASKED, false)
         set(v) = sp.edit().putBoolean(K_NOTIF_ASKED, v).apply()
 
+    /** 첫 실행 안내(온보딩)를 끝냈거나 건너뛰었는지 (v0.3.0) */
+    var onboardingDone: Boolean
+        get() = sp.getBoolean(K_ONBOARDED, false)
+        set(v) = sp.edit().putBoolean(K_ONBOARDED, v).apply()
+
     companion object {
         const val K_SIZE = "dot_size"
         const val K_COUNT = "dot_count"
@@ -140,6 +145,7 @@ class Prefs(context: Context) {
         const val K_PENDING = "pending_surveys"
         const val K_OPEN = "open_session"
         const val K_NOTIF_ASKED = "notif_asked"
+        const val K_ONBOARDED = "onboarding_done"
 
         /** 바뀌면 실행 중인 점 표시에 바로 반영해야 하는 키 */
         val VISUAL_KEYS = setOf(K_SIZE, K_COUNT, K_OPACITY, K_SENS, K_AUTOHIDE, K_CUTOFF)

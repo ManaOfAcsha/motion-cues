@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 다크 모드: 검정 바탕 + 밝은 테두리·그림자. 강조색은 같고 그 위 글자는 검정 그대로. -->
+<resources>
+    <color name="bd_bg">#121212</color>
+    <color name="bd_surface">#1E1E1E</color>
+    <color name="bd_disabled">#3A3A3A</color>
+    <color name="bd_ink">#F5F1E6</color>
+    <color name="bd_ink_muted">#D6D0C2</color>
+    <color name="bd_shadow">#F5F1E6</color>
+    <color name="bd_yellow">#FFD23F</color>
+    <color name="bd_pink">#FF7AA8</color>
+    <color name="bd_sky">#7CC8FF</color>
+    <color name="bd_lime">#B8F25B</color>
+    <color name="bd_on_accent">#111111</color>
+</resources>

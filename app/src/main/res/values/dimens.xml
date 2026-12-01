@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 간격·선·글자 크기 토큰 (docs/DESIGN.md) -->
+<resources>
+    <dimen name="bd_stroke">3dp</dimen>
+    <dimen name="bd_shadow">5dp</dimen>
+    <dimen name="bd_radius">6dp</dimen>
+
+    <dimen name="bd_space_xs">4dp</dimen>
+    <dimen name="bd_space_s">8dp</dimen>
+    <dimen name="bd_space_m">12dp</dimen>
+    <dimen name="bd_space_l">16dp</dimen>
+    <dimen name="bd_space_xl">24dp</dimen>
+    <dimen name="bd_space_xxl">32dp</dimen>
+
+    <dimen name="bd_touch">48dp</dimen>
+    <dimen name="bd_button_h">56dp</dimen>
+    <dimen name="bd_main_button_h">96dp</dimen>
+
+    <dimen name="bd_text_display">32sp</dimen>
+    <dimen name="bd_text_title">26sp</dimen>
+    <dimen name="bd_text_heading">20sp</dimen>
+    <dimen name="bd_text_body">16sp</dimen>
+    <dimen name="bd_text_small">14sp</dimen>
+    <dimen name="bd_text_button">18sp</dimen>
+    <dimen name="bd_text_main_button">30sp</dimen>
+</resources>

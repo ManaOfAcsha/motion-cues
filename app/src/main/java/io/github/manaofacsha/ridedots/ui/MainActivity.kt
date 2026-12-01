@@ -5,133 +5,66 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import android.view.View
-import android.widget.Button
-import android.widget.CompoundButton
-import android.widget.RadioButton
-import android.widget.RadioGroup
-import android.widget.SeekBar
-import android.widget.Switch
-import android.widget.TextView
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import io.github.manaofacsha.ridedots.BuildConfig
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
 import io.github.manaofacsha.ridedots.research.CsvProvider
 import io.github.manaofacsha.ridedots.research.SessionLog
+import io.github.manaofacsha.ridedots.service.CueDiagnostics
 import io.github.manaofacsha.ridedots.service.CueService
-import io.github.manaofacsha.ridedots.settings.Presets
 import io.github.manaofacsha.ridedots.update.UpdateInstaller
 import io.github.manaofacsha.ridedots.update.Updater
-import io.github.manaofacsha.ridedots.BuildConfig
 
+/**
+ * v0.3.0: 한 화면 스크롤 → 하단 탭 4개(홈·설정·연구·정보). 설계는 docs/UX.md.
+ * 여기서는 서비스·업데이트·연구 기록에서 값을 모아 [MainUi] 에 넘기고, 버튼 동작을 실제 기능에 잇는다.
+ * 센서·연구·업데이트 로직 자체는 바꾸지 않았다.
+ */
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var log: SessionLog
-    private var stopRequestedHere = false
-    private var binding = false
+    private lateinit var ui: MainUi
     private val refresh: () -> Unit = { render() }
-    private val presetButtons = mutableMapOf<String, RadioButton>()
-
-    private lateinit var seekSize: SeekBar
-    private lateinit var seekCount: SeekBar
-    private lateinit var seekOpacity: SeekBar
-    private lateinit var seekSens: SeekBar
-    private lateinit var swAutoHide: Switch
+    private val handler = Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            render()
+            if (CueService.running) handler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
         log = SessionLog(this)
+        ui = MainUi(
+            root = findViewById(R.id.mainRoot),
+            prefs = prefs,
+            onAction = ::onAction,
+            onAutoUpdate = { Updater.setAuto(this, it); render() },
+            onWifiOnly = { Updater.setWifiOnly(this, it) },
+        )
+        // 탭은 회전·프로세스 재생성 때만 복원. 런처·알림으로 새로 열면 늘 홈(빠른 끄기).
+        savedInstanceState?.getInt(K_TAB)?.let { ui.selectTab(it, announce = false) }
+        if (savedInstanceState == null && !prefs.onboardingDone) {
+            startActivity(Intent(this, OnboardingActivity::class.java))
+        }
+    }
 
-        findViewById<Button>(R.id.btnPermission).setOnClickListener { openOverlaySettings() }
-        findViewById<Button>(R.id.btnToggle).setOnClickListener { toggle() }
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        ui.selectTab(0, announce = false)
+    }
 
-        // 프리셋 (원터치)
-        val rg = findViewById<RadioGroup>(R.id.rgPreset)
-        val all = Presets.ALL.map { it.id to it.label } + (Presets.CUSTOM to "직접 설정")
-        for ((id, label) in all) {
-            val rb = RadioButton(this).apply {
-                this.id = View.generateViewId()
-                text = label
-                textSize = 16f
-                minHeight = (48 * resources.displayMetrics.density).toInt()
-                isEnabled = id != Presets.CUSTOM // '직접 설정'은 아래 값을 바꾸면 자동으로 선택된다
-            }
-            rg.addView(rb)
-            presetButtons[id] = rb
-            rb.setOnCheckedChangeListener { _, checked ->
-                if (!checked || binding) return@setOnCheckedChangeListener
-                Presets.byId(id)?.let { prefs.applyPreset(it); syncControls() }
-            }
-        }
-
-        seekSize = bindSeek(R.id.seekSize, R.id.labelSize, Presets.SIZE_RANGE, { "점 크기: ${it}dp (기본 ${Presets.DEFAULT.dotSizeDp})" }) { prefs.dotSizeDp = it }
-        seekCount = bindSeek(R.id.seekCount, R.id.labelCount, Presets.COUNT_RANGE, { "점 개수(한 줄): $it (기본 ${Presets.DEFAULT.dotCount})" }) { prefs.dotCount = it }
-        seekOpacity = bindSeek(R.id.seekOpacity, R.id.labelOpacity, Presets.OPACITY_RANGE, { "진하기: $it% (기본 ${Presets.DEFAULT.opacityPct}%)" }) { prefs.opacityPct = it }
-        seekSens = bindSeek(R.id.seekSens, R.id.labelSens, Presets.SENS_RANGE, { "민감도: $it% (기본 ${Presets.DEFAULT.sensitivityPct}% · 높을수록 작은 흔들림에도 크게 움직임)" }) { prefs.sensitivityPct = it }
-
-        swAutoHide = findViewById<Switch>(R.id.swAutoHide).apply {
-            setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
-                if (!binding) { prefs.autoHide = c; syncControls() }
-            }
-        }
-        findViewById<Button>(R.id.btnReset).setOnClickListener {
-            prefs.applyPreset(Presets.DEFAULT); syncControls()
-        }
-
-        findViewById<Switch>(R.id.swResearch).apply {
-            isChecked = prefs.researchEnabled
-            setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
-                if (c && !prefs.researchEnabled) confirmResearch() else { prefs.researchEnabled = c; render() }
-            }
-        }
-        findViewById<Switch>(R.id.swRandomize).apply {
-            isChecked = prefs.researchRandomize
-            setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> prefs.researchRandomize = c; render() }
-        }
-        val on = findViewById<RadioButton>(R.id.rbCuesOn)
-        val off = findViewById<RadioButton>(R.id.rbCuesOff)
-        on.isChecked = prefs.researchCuesOn
-        off.isChecked = !prefs.researchCuesOn
-        on.setOnCheckedChangeListener { _, c -> if (c) prefs.researchCuesOn = true }
-        off.setOnCheckedChangeListener { _, c -> if (c) prefs.researchCuesOn = false }
-
-        findViewById<Button>(R.id.btnSurvey).setOnClickListener {
-            startActivity(Intent(this, SurveyActivity::class.java))
-        }
-        findViewById<Button>(R.id.btnExport).setOnClickListener { export() }
-        findViewById<Button>(R.id.btnDiag).setOnClickListener { startActivity(Intent(this, DiagnosticsActivity::class.java)) }
-        findViewById<Button>(R.id.btnClear).setOnClickListener {
-            AlertDialog.Builder(this)
-                .setMessage("기기에 저장된 연구 기록을 모두 지울까요? 되돌릴 수 없습니다.")
-                .setPositiveButton("지우기") { _, _ ->
-                    log.clear(); prefs.pendingSurveyIds = emptyList(); prefs.openSessionRow = null; prefs.resetSchedule(); render()
-                }
-                .setNegativeButton("취소", null)
-                .show()
-        }
-        // 앱 업데이트
-        findViewById<Switch>(R.id.swAutoUpdate).apply {
-            isChecked = Updater.isAuto(this@MainActivity)
-            setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> Updater.setAuto(this@MainActivity, c); render() }
-        }
-        findViewById<Switch>(R.id.swWifiOnly).apply {
-            isChecked = Updater.isWifiOnly(this@MainActivity)
-            setOnCheckedChangeListener { _: CompoundButton, c: Boolean -> Updater.setWifiOnly(this@MainActivity, c) }
-        }
-        findViewById<Button>(R.id.btnUpdateCheck).setOnClickListener {
-            Updater.checkAsync(this, Updater.Trigger.MANUAL)
-        }
-        findViewById<Button>(R.id.btnUpdateAllow).setOnClickListener {
-            runCatching { startActivity(UpdateInstaller.unknownSourcesSettings(this)) }
-        }
-        findViewById<Button>(R.id.btnUpdateInstall).setOnClickListener { installNow() }
-        syncControls()
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(K_TAB, ui.tab)
     }
 
     override fun onResume() {
@@ -143,15 +76,94 @@ class MainActivity : Activity() {
         Updater.schedule(this)
         Updater.cleanupOld(this)
         Updater.checkAsync(this, Updater.Trigger.APP_OPEN)
-        syncControls()
+        ui.syncControls()
         render()
     }
 
     override fun onPause() {
         visible = false
+        handler.removeCallbacks(tick)
         CueService.listeners -= refresh
         Updater.listeners -= refresh
         super.onPause()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (ui.tab != 0) { ui.selectTab(0); return }
+        if (CueService.running) Toast.makeText(this, "점은 계속 켜져 있어요. 끌 때는 알림이나 타일의 '정지'.", Toast.LENGTH_SHORT).show()
+        @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
+    private fun collect(): MainState {
+        val d = CueDiagnostics
+        val running = CueService.running
+        val ready = Updater.ready(this)
+        val rows = runCatching { log.readRows() }.getOrDefault(emptyList())
+        val notifBlocked = Build.VERSION.SDK_INT >= 33 && prefs.notifRequested && !SystemActions.notifGranted(this)
+        return MainState(
+            home = HomeInputs(
+                hasOverlay = SystemActions.hasOverlay(this),
+                running = running,
+                research = prefs.researchEnabled,
+                showCues = CueService.currentShowCues,
+                sensorStalled = running && d.stalledNow,
+                screenOn = d.screenOn,
+                active = d.active,
+                resting = d.resting,
+                lastProblem = CueService.lastProblem,
+                notifBlocked = notifBlocked,
+                pendingSurveys = prefs.pendingSurveyIds.size,
+                updateReadyName = ready?.name,
+            ),
+            fallback = CueService.fallbackMode,
+            versionName = BuildConfig.VERSION_NAME,
+            researchCount = rows.size,
+            cuesShownRides = rows.count { it["condition"] == "cues_on" },
+            cuesHiddenRides = rows.count { it["condition"] == "cues_off" },
+            surveyedRides = rows.count { !it["misc_max"].isNullOrBlank() },
+            autoUpdate = Updater.isAuto(this),
+            wifiOnly = Updater.isWifiOnly(this),
+            updateStatus = Updater.status(this),
+            updateChanges = ready?.changes.orEmpty(),
+            canInstall = UpdateInstaller.canInstall(this),
+            installing = UpdateInstaller.installing,
+        )
+    }
+
+    private fun render() {
+        ui.render(collect())
+        handler.removeCallbacks(tick)
+        if (CueService.running && visible) handler.postDelayed(tick, 1000)
+    }
+
+    private fun onAction(a: UiAction) {
+        when (a) {
+            UiAction.TOGGLE -> toggle()
+            UiAction.OPEN_OVERLAY -> SystemActions.openOverlay(this)
+            UiAction.OPEN_DIAG -> startActivity(Intent(this, DiagnosticsActivity::class.java))
+            UiAction.OPEN_NOTIF_SETTINGS -> SystemActions.openNotifSettings(this)
+            UiAction.OPEN_SURVEY -> startActivity(Intent(this, SurveyActivity::class.java))
+            UiAction.INSTALL_UPDATE -> installNow()
+            UiAction.ALLOW_UNKNOWN -> runCatching { startActivity(UpdateInstaller.unknownSourcesSettings(this)) }
+            UiAction.CHECK_UPDATE -> Updater.checkAsync(this, Updater.Trigger.MANUAL)
+            UiAction.RESEARCH_ON_REQUEST -> confirmResearch()
+            UiAction.EXPORT -> export()
+            UiAction.CLEAR -> confirmClear()
+            UiAction.ADD_TILE -> SystemActions.requestAddTile(this) { ok ->
+                if (!ok) AlertDialog.Builder(this).setTitle("타일은 이렇게 추가해요")
+                    .setMessage(SystemActions.TILE_MANUAL_STEPS).setPositiveButton("확인", null).show()
+                else Toast.makeText(this, "빠른 설정에 '멀미 점' 타일이 있어요.", Toast.LENGTH_SHORT).show()
+            }
+            UiAction.BATTERY -> SystemActions.openAppDetails(this)
+            UiAction.ONBOARDING -> startActivity(Intent(this, OnboardingActivity::class.java))
+            UiAction.LINK_SOURCE -> SystemActions.openUrl(this, MainUi.REPO_URL)
+            UiAction.LINK_RESEARCH -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/RESEARCH.md")
+            UiAction.LINK_PROTOCOL -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/STUDY_PROTOCOL.md")
+            UiAction.LINK_RELEASES -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/releases")
+            UiAction.SETTINGS_CHANGED -> {}
+            UiAction.TAB_CHANGED -> render()
+        }
     }
 
     private fun installNow() {
@@ -179,37 +191,29 @@ class MainActivity : Activity() {
         UpdateInstaller.install(this, r)
     }
 
-    private fun openOverlaySettings() {
-        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-    }
-
     private fun toggle() {
         if (CueService.running) {
-            stopRequestedHere = true
             CueService.stop(this)
-        } else {
-            if (!Settings.canDrawOverlays(this)) {
-                findViewById<View>(R.id.cardPermission).requestFocus()
-                openOverlaySettings()
-                return
-            }
-            // 알림 권한은 처음 시작할 때 한 번만, 이유와 함께 묻는다(첫 화면에서 바로 묻지 않음).
-            if (Build.VERSION.SDK_INT >= 33 && !prefs.notifRequested &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                prefs.notifRequested = true
-                AlertDialog.Builder(this)
-                    .setTitle("알림을 허용해 주세요")
-                    .setMessage("켜져 있는 동안 알림에 '정지' 버튼이 보여서 바로 끌 수 있어요. 탑승 후 설문 알림도 여기로 옵니다.\n\n허용하지 않아도 앱이나 빠른 설정 타일에서 끌 수 있습니다.")
-                    .setPositiveButton("계속") { _, _ ->
-                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
-                    }
-                    .setOnDismissListener { CueService.start(this) }
-                    .show()
-                return
-            }
-            CueService.start(this)
+            return
         }
+        if (!SystemActions.hasOverlay(this)) {
+            SystemActions.openOverlay(this)
+            return
+        }
+        // 온보딩을 건너뛴 사람만: 처음 시작할 때 한 번, 이유와 함께 알림 권한을 묻는다.
+        if (Build.VERSION.SDK_INT >= 33 && !prefs.notifRequested && !SystemActions.notifGranted(this)) {
+            prefs.notifRequested = true
+            AlertDialog.Builder(this)
+                .setTitle("알림을 허용해 주세요")
+                .setMessage("켜져 있는 동안 알림에 '정지' 버튼이 보여서 바로 끌 수 있어요. 탑승 후 설문 알림도 여기로 옵니다.\n\n허용하지 않아도 앱이나 빠른 설정 타일에서 끌 수 있습니다.")
+                .setPositiveButton("계속") { _, _ ->
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+                }
+                .setOnDismissListener { CueService.start(this) }
+                .show()
+            return
+        }
+        CueService.start(this)
     }
 
     private fun confirmResearch() {
@@ -226,8 +230,19 @@ class MainActivity : Activity() {
                     "속이 안 좋으면 언제든 실험을 멈추세요."
             )
             .setPositiveButton("동의하고 켜기") { _, _ -> prefs.researchEnabled = true; render() }
-            .setNegativeButton("취소") { _, _ -> findViewById<Switch>(R.id.swResearch).isChecked = false }
-            .setOnCancelListener { findViewById<Switch>(R.id.swResearch).isChecked = false }
+            .setNegativeButton("취소") { _, _ -> ui.setResearchSwitch(false) }
+            .setOnCancelListener { ui.setResearchSwitch(false) }
+            .show()
+    }
+
+    private fun confirmClear() {
+        AlertDialog.Builder(this)
+            .setTitle("기록을 모두 지울까요?")
+            .setMessage("기기에 저장된 연구 기록을 모두 지웁니다. 되돌릴 수 없습니다.")
+            .setPositiveButton("지우기") { _, _ ->
+                log.clear(); prefs.pendingSurveyIds = emptyList(); prefs.openSessionRow = null; prefs.resetSchedule(); render()
+            }
+            .setNegativeButton("취소", null)
             .show()
     }
 
@@ -247,119 +262,9 @@ class MainActivity : Activity() {
         startActivity(Intent.createChooser(send, "기록 내보내기"))
     }
 
-    /** 저장된 값 → 화면 컨트롤 (프리셋 선택 표시 포함) */
-    private fun syncControls() {
-        binding = true
-        setSeek(seekSize, Presets.SIZE_RANGE, prefs.dotSizeDp)
-        setSeek(seekCount, Presets.COUNT_RANGE, prefs.dotCount)
-        setSeek(seekOpacity, Presets.OPACITY_RANGE, prefs.opacityPct)
-        setSeek(seekSens, Presets.SENS_RANGE, prefs.sensitivityPct)
-        swAutoHide.isChecked = prefs.autoHide
-        val cur = prefs.currentPresetId()
-        presetButtons[cur]?.isChecked = true
-        findViewById<TextView>(R.id.txtPresetDesc).text =
-            Presets.byId(cur)?.description ?: "직접 고른 값을 쓰는 중입니다. 위에서 상황을 누르면 그 설정으로 바뀝니다."
-        binding = false
-    }
-
-    private fun render() {
-        val hasOverlay = Settings.canDrawOverlays(this)
-        findViewById<View>(R.id.cardPermission).visibility = if (hasOverlay) View.GONE else View.VISIBLE
-        val running = CueService.running
-        findViewById<Button>(R.id.btnToggle).apply {
-            text = if (running) "정지" else "시작"
-            contentDescription = if (running) "멀미 점 정지" else "멀미 점 시작"
-            setBackgroundResource(if (running) R.drawable.bg_button_stop else R.drawable.bg_button_start)
-        }
-        val research = prefs.researchEnabled
-        findViewById<TextView>(R.id.txtStatus).text = when {
-            !hasOverlay -> "먼저 위의 권한을 허용해 주세요."
-            running && research && !CueService.currentShowCues -> "기록 중 (이번 탑승은 점 숨김 · 비교용)"
-            running && CueService.fallbackMode -> "켜짐 · 간이 센서 모드(이 폰은 센서가 부족해 정확도가 낮아요)"
-            running -> "켜짐 · 다른 앱을 써도 화면 가장자리에 점이 보입니다"
-            else -> "꺼짐"
-        }
-
-        // 알림 꺼짐 / 최근 문제 안내
-        val notices = mutableListOf<String>()
-        CueService.lastProblem?.takeIf { !running }?.let { notices += it }
-        if (Build.VERSION.SDK_INT >= 33 && prefs.notifRequested &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) notices += "알림이 꺼져 있어요. 끌 때는 이 화면의 '정지'나 빠른 설정 '멀미 점' 타일을 쓰세요." +
-            if (research) " 탑승 후 설문은 아래 '지난 탑승 설문 남기기'로 남길 수 있어요." else ""
-        findViewById<TextView>(R.id.txtNotice).apply {
-            text = notices.joinToString("\n\n")
-            visibility = if (notices.isEmpty()) View.GONE else View.VISIBLE
-        }
-
-        findViewById<View>(R.id.researchBox).visibility = if (research) View.VISIBLE else View.GONE
-        val randomize = prefs.researchRandomize
-        findViewById<View>(R.id.rgCondition).visibility = if (randomize) View.GONE else View.VISIBLE
-        findViewById<TextView>(R.id.txtCondition).text = if (randomize) {
-            "앱이 탑승마다 점 보이기/숨기기를 무작위로 정합니다(길게 보면 반반). 시작할 때 알림에 이번 조건이 나옵니다. 조건을 보고 그만두지 말고 그대로 타 주세요."
-        } else {
-            "이번 탑승 조건을 직접 고르세요(탑승마다 번갈아). 무작위 배정이 더 공정합니다."
-        }
-        val pending = prefs.pendingSurveyIds
-        findViewById<Button>(R.id.btnSurvey).apply {
-            visibility = if (pending.isNotEmpty()) View.VISIBLE else View.GONE
-            text = if (pending.size > 1) "지난 탑승 설문 남기기 (${pending.size}건)" else "지난 탑승 설문 남기기"
-        }
-        findViewById<TextView>(R.id.txtCount).text = "저장된 탑승 기록: ${log.count()}건"
-
-        // 앱 업데이트
-        findViewById<TextView>(R.id.txtVersion).text = "지금 버전: ${BuildConfig.VERSION_NAME}"
-        findViewById<View>(R.id.swWifiOnly).isEnabled = Updater.isAuto(this)
-        val ready = Updater.ready(this)
-        val canInstall = UpdateInstaller.canInstall(this)
-        findViewById<TextView>(R.id.txtUpdateStatus).apply {
-            val st = Updater.status(this@MainActivity)
-            val changes = ready?.changes?.takeIf { it.isNotEmpty() }?.joinToString("\n") { "• $it" }
-            text = listOfNotNull(st.ifBlank { null }, changes?.let { "바뀐 점:\n$it" }).joinToString("\n")
-            visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
-        }
-        findViewById<Button>(R.id.btnUpdateInstall).apply {
-            visibility = if (ready != null) View.VISIBLE else View.GONE
-            text = if (ready != null) "지금 설치 (${ready.name})" else "지금 설치"
-            isEnabled = !UpdateInstaller.installing
-        }
-        findViewById<View>(R.id.btnUpdateAllow).visibility =
-            if (!canInstall && (ready != null || Updater.isAuto(this))) View.VISIBLE else View.GONE
-
-        // 이 화면에서 정지를 눌렀고 기록이 남았다면 바로 설문을 띄운다.
-        if (!running && stopRequestedHere) {
-            stopRequestedHere = false
-            if (research && pending.isNotEmpty()) startActivity(Intent(this, SurveyActivity::class.java))
-        }
-    }
-
-    private fun setSeek(seek: SeekBar, range: IntRange, value: Int) {
-        seek.progress = (value - range.first).coerceIn(0, range.last - range.first)
-    }
-
-    private fun bindSeek(
-        seekId: Int, labelId: Int, range: IntRange,
-        label: (Int) -> String, save: (Int) -> Unit,
-    ): SeekBar {
-        val seek = findViewById<SeekBar>(seekId)
-        val text = findViewById<TextView>(labelId)
-        seek.max = range.last - range.first
-        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {
-                val v = p + range.first
-                text.text = label(v)
-                if (Build.VERSION.SDK_INT >= 30) s.stateDescription = label(v)
-                if (fromUser) save(v)
-            }
-            override fun onStartTrackingTouch(s: SeekBar) {}
-            override fun onStopTrackingTouch(s: SeekBar) { syncControls() }
-        })
-        text.text = label(seek.progress + range.first)
-        return seek
-    }
-
     companion object {
         private const val REQ_NOTIF = 1
+        private const val K_TAB = "tab"
 
         /** 이 화면이 사용자에게 보이는 중인지(업데이트가 쓰는 중에 앱을 닫지 않도록). */
         @Volatile var visible = false

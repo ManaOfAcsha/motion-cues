@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 정보: 진단 · 더 편하게(배터리·타일·안내 다시 보기) · 문서 · 버전 · 주의 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tabInfo"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/bd_space_l">
+
+        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="정보" />
+
+        <LinearLayout style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="점이 멈춘 것 같을 때" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상이에요. 이때 점은 절반쯤 옅어져요(쉼). 진하게 보이는데 안 움직이면 진단 화면을 캡처해서 보내 주세요." />
+            <Button
+                android:id="@+id/btnDiag"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="진단 · 움직임 확인" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="더 편하게 쓰기" />
+            <Button
+                android:id="@+id/btnAddTile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:drawableStart="@drawable/ic_tile"
+                android:drawableTint="@color/bd_ink"
+                android:drawablePadding="@dimen/bd_space_m"
+                android:gravity="start|center_vertical"
+                android:text="빠른 설정에 '멀미 점' 타일 추가" />
+            <Button
+                android:id="@+id/btnBattery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:drawableStart="@drawable/ic_battery"
+                android:drawableTint="@color/bd_ink"
+                android:drawablePadding="@dimen/bd_space_m"
+                android:gravity="start|center_vertical"
+                android:text="배터리 제한 풀기 (점이 자주 굳을 때)" />
+            <Button
+                android:id="@+id/btnNotifSettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:drawableStart="@drawable/ic_bell"
+                android:drawableTint="@color/bd_ink"
+                android:drawablePadding="@dimen/bd_space_m"
+                android:gravity="start|center_vertical"
+                android:text="알림 설정 열기" />
+            <Button
+                android:id="@+id/btnOnboarding"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="시작 안내 다시 보기" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="문서 · 오픈소스" />
+            <Button android:id="@+id/btnLinkSource" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="소스 코드 (GitHub)" />
+            <Button android:id="@+id/btnLinkResearch" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="연구 근거 (RESEARCH)" />
+            <Button android:id="@+id/btnLinkProtocol" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="자가 실험 방법 (STUDY_PROTOCOL)" />
+            <Button android:id="@+id/btnLinkReleases" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:text="모든 버전 · 바뀐 점" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="Apache License 2.0 · 외부 라이브러리·글꼴 없이 안드로이드 기본 기능만 씁니다." />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Bd.Card" android:background="@drawable/bd_card_pink">
+            <TextView
+                android:id="@+id/txtInfoVersion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:textColor="@color/bd_on_accent"
+                android:textSize="@dimen/bd_text_heading"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/bd_on_accent"
+                android:text="연구용 실험 앱이에요. 멀미 예방·치료 효과를 보장하지 않으며 의료기기가 아닙니다. 운전 중에는 쓰지 마세요. 증상이 심하면 화면을 끄고 멀리 바깥을 보거나 쉬세요." />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

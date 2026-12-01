@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 온보딩 2: 다른 앱(파랑) 위에 점 창(라임)이 겹침 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="150dp" android:height="150dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <path android:pathData="M32,26h48a6,6 0 0,1 6,6v60a6,6 0 0,1 -6,6h-48a6,6 0 0,1 -6,-6v-60a6,6 0 0,1 6,-6z" android:fillColor="#FF111111" />
+    <path android:pathData="M26,20h48a6,6 0 0,1 6,6v60a6,6 0 0,1 -6,6h-48a6,6 0 0,1 -6,-6v-60a6,6 0 0,1 6,-6z" android:fillColor="#FF7CC8FF" android:strokeColor="#FF111111" android:strokeWidth="4" />
+    <path android:pathData="M28,34h44M28,46h44M28,58h30" android:strokeColor="#FF111111" android:strokeWidth="4" android:strokeLineCap="square" />
+    <path android:pathData="M56,10h40a6,6 0 0,1 6,6v28a6,6 0 0,1 -6,6h-40a6,6 0 0,1 -6,-6v-28a6,6 0 0,1 6,-6z" android:fillColor="#FF111111" />
+    <path android:pathData="M51,5h40a6,6 0 0,1 6,6v28a6,6 0 0,1 -6,6h-40a6,6 0 0,1 -6,-6v-28a6,6 0 0,1 6,-6z" android:fillColor="#FFB8F25B" android:strokeColor="#FF111111" android:strokeWidth="4" />
+    <path android:pathData="M52,25a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" android:fillColor="#FFFFFFFF" android:strokeColor="#FF111111" android:strokeWidth="3" />
+    <path android:pathData="M66,25a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" android:fillColor="#FFFFFFFF" android:strokeColor="#FF111111" android:strokeWidth="3" />
+    <path android:pathData="M80,25a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" android:fillColor="#FFFFFFFF" android:strokeColor="#FF111111" android:strokeWidth="3" />
+</vector>
