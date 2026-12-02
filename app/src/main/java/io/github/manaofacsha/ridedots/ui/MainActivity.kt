@@ -21,6 +21,7 @@ import io.github.manaofacsha.ridedots.research.ResearchStore
 import io.github.manaofacsha.ridedots.research.SessionLog
 import io.github.manaofacsha.ridedots.service.CueDiagnostics
 import io.github.manaofacsha.ridedots.service.CueService
+import io.github.manaofacsha.ridedots.service.CrashKeeper
 import io.github.manaofacsha.ridedots.update.UpdateInstaller
 import io.github.manaofacsha.ridedots.update.Updater
 
@@ -44,6 +45,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashKeeper.install(this)
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
         prefs.migrate()
@@ -112,6 +114,7 @@ class MainActivity : Activity() {
         super.onResume()
         visible = true
         if (!CueService.running) CueService.recoverOpenSession(this)
+        refreshHeavy(force = true)
         CueService.listeners += refresh
         Updater.listeners += refresh
         Research.listeners += refresh
@@ -143,10 +146,11 @@ class MainActivity : Activity() {
         val d = CueDiagnostics
         val running = CueService.running
         val ready = Updater.ready(this)
-        val rows = runCatching { log.readRows() }.getOrDefault(emptyList())
-        val effect = if (rows.isEmpty()) null else EffectReport.build(rows)
-        val doseRides = runCatching { io.github.manaofacsha.ridedots.dose.DoseHistory(this).read() }.getOrDefault(emptyList())
-        val pattern = io.github.manaofacsha.ridedots.dose.OnsetModel.profile(doseRides)
+        // v0.15.0: 기록 파일은 매초 메인 스레드에서 읽지 않고, 백그라운드에서 30초마다(또는 화면에 돌아올 때) 읽어 둔 값을 쓴다.
+        refreshHeavy()
+        val h = heavy ?: Heavy()
+        val doseRides = h.doseRides
+        val pattern = h.pattern
         val ai = io.github.manaofacsha.ridedots.ai.Ai.latest(this) { if (visible) render() }
         val notifBlocked = Build.VERSION.SDK_INT >= 33 && prefs.notifRequested && !SystemActions.notifGranted(this)
         return MainState(
@@ -169,13 +173,13 @@ class MainActivity : Activity() {
             ),
             fallback = CueService.fallbackMode,
             versionName = BuildConfig.VERSION_NAME,
-            researchCount = rows.size,
-            cuesShownRides = rows.count { it["condition"] == "cues_on" },
-            cuesHiddenRides = rows.count { it["condition"] == "cues_off" },
-            surveyedRides = rows.count { !it["misc_max"].isNullOrBlank() },
-            effectHeadline = effect?.let { EffectReport.headline(it) }.orEmpty(),
-            effectDetails = effect?.let { r -> EffectReport.details(r) { id -> Presets.byId(id)?.label ?: "직접 설정" } }.orEmpty() +
-                EffectReport.implicitLines(rows),
+            researchCount = h.rows,
+            cuesShownRides = h.shown,
+            cuesHiddenRides = 0,
+            surveyedRides = h.surveyed,
+            // v0.14.0 점 켬/끔 비교를 없애서 효과 판정은 계산하지 않는다(카드도 숨김).
+            effectHeadline = "",
+            effectDetails = emptyList(),
             // 레드팀(연구통계): 초록 강조는 '증명됨'처럼 읽힌다 → 결과와 상관없이 같은 노랑 카드.
             gaugeLine = if (running) CueService.gaugeLine else null,
             patternHeadline = io.github.manaofacsha.ridedots.dose.OnsetModel.headline(pattern),
@@ -200,8 +204,36 @@ class MainActivity : Activity() {
             ai = ai,
             tailorPaused = io.github.manaofacsha.ridedots.ai.Ai.tailorPause(prefs),
             pattern = pattern,
-            effect = effect,
+            effect = null,
         )
+    }
+
+    private data class Heavy(
+        val rows: Int = 0, val shown: Int = 0, val surveyed: Int = 0,
+        val doseRides: List<io.github.manaofacsha.ridedots.dose.OnsetModel.Ride> = emptyList(),
+        val pattern: io.github.manaofacsha.ridedots.dose.OnsetModel.Profile = io.github.manaofacsha.ridedots.dose.OnsetModel.profile(emptyList()),
+    )
+    @Volatile private var heavy: Heavy? = null
+    private var heavyAtMs = 0L
+    private var heavyLoading = false
+
+    private fun refreshHeavy(force: Boolean = false) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (heavyLoading || (!force && heavy != null && now - heavyAtMs < 30_000L)) return
+        heavyLoading = true
+        val app = applicationContext
+        Thread {
+            val h = runCatching {
+                val rows = SessionLog(app).readRows()
+                val dose = io.github.manaofacsha.ridedots.dose.DoseHistory(app).read()
+                Heavy(rows.size, rows.count { it["condition"] == "cues_on" }, rows.count { !it["misc_max"].isNullOrBlank() },
+                    dose, io.github.manaofacsha.ridedots.dose.OnsetModel.profile(dose))
+            }.getOrNull()
+            handler.post {
+                heavyLoading = false
+                if (h != null) { heavy = h; heavyAtMs = android.os.SystemClock.elapsedRealtime(); if (visible) render() }
+            }
+        }.start()
     }
 
     private fun studyInfo(): StudyInfo {
@@ -240,7 +272,7 @@ class MainActivity : Activity() {
             UiAction.EXPORT -> export()
             UiAction.CLEAR -> confirmClear()
             UiAction.CLEAR_PATTERN -> BdDialog.show(this, DLG_CLEAR_PATTERN, onPositive = {
-                io.github.manaofacsha.ridedots.dose.DoseHistory(this).clear(); render()
+                io.github.manaofacsha.ridedots.dose.DoseHistory(this).clear(); refreshHeavy(force = true); render()
             })
             UiAction.ADD_TILE -> SystemActions.requestAddTile(this) { ok ->
                 if (!ok) BdDialog.show(this, DLG_TILE)
@@ -252,7 +284,6 @@ class MainActivity : Activity() {
             UiAction.LINK_SOURCE -> SystemActions.openUrl(this, MainUi.REPO_URL)
             UiAction.LINK_EFFICACY -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/EFFICACY.md")
             UiAction.OPEN_BREATH -> startActivity(Intent(this, BreathActivity::class.java))
-            UiAction.SHOW_CUES_ONCE -> { CueService.showCuesOnce(this); window.decorView.postDelayed({ render() }, 400) }
             UiAction.LINK_RESEARCH -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/RESEARCH.md")
             UiAction.LINK_PROTOCOL -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/STUDY_PROTOCOL.md")
             UiAction.LINK_RELEASES -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/releases")
@@ -346,7 +377,7 @@ class MainActivity : Activity() {
 
     private fun confirmClear() {
         BdDialog.show(this, DLG_CLEAR, onPositive = {
-            log.clear(); prefs.pendingSurveyIds = emptyList(); prefs.openSessionRow = null; prefs.resetSchedule(); render()
+            log.clear(); prefs.pendingSurveyIds = emptyList(); prefs.openSessionRow = null; prefs.resetSchedule(); refreshHeavy(force = true); render()
         })
     }
 

@@ -18,7 +18,6 @@ class HomeModelTest {
         // 화면이 꺼져 센서를 멈춘 건 문제가 아님
         assertEquals(HomeStatus.MOVING, HomeModel.status(on.copy(sensorStalled = true, screenOn = false)))
         // 비교용 숨김 탑승은 센서 문제보다 먼저(점이 안 보이는 게 정상)
-        assertEquals(HomeStatus.HIDDEN_COMPARISON, HomeModel.status(on.copy(research = true, showCues = false, sensorStalled = true)))
     }
 
     @Test fun notice_one_at_a_time_in_order() {
@@ -97,12 +96,4 @@ class HomeModelTest {
         assertEquals(ToggleTone.SKY, HomeModel.toggle(on.copy(resting = true), HomeStatus.RESTING).tone)
     }
 
-    /** v0.11.1 회장 제보: 효과 확인의 점 숨김 탑승은 맨 먼저 크게 알리고 '이번만 점 보이기'를 준다. */
-    @Test fun hiddenRideNoticeFirst() {
-        val i = HomeInputs(hasOverlay = true, running = true, research = true, showCues = false, notifBlocked = true)
-        org.junit.Assert.assertEquals(NoticeKind.HIDDEN_RIDE, HomeModel.notice(i))
-        org.junit.Assert.assertEquals(HomeStatus.HIDDEN_COMPARISON, HomeModel.status(i))
-        org.junit.Assert.assertNotEquals(NoticeKind.HIDDEN_RIDE, HomeModel.notice(i.copy(showCues = true)))
-        org.junit.Assert.assertNotEquals(NoticeKind.HIDDEN_RIDE, HomeModel.notice(i.copy(running = false)))
-    }
 }

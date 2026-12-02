@@ -85,6 +85,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_FRAME_DOTS, true)
         set(v) = sp.edit().putBoolean(K_FRAME_DOTS, v).apply()
 
+    /** v0.15.0 사용자가 켜 둔 상태인지(시스템이 앱을 껐다 다시 살릴 때 이어서 켤지 판단) */
+    var wasRunning: Boolean
+        get() = sp.getBoolean(K_WAS_RUNNING, false)
+        set(v) { sp.edit().putBoolean(K_WAS_RUNNING, v).apply() }
+
     var researchEnabled: Boolean
         get() = sp.getBoolean(K_RESEARCH, false)
         set(v) = sp.edit().putBoolean(K_RESEARCH, v).apply()
@@ -239,6 +244,7 @@ class Prefs(context: Context) {
         const val K_MIGRATED_040 = "migrated_040"
         const val K_AUTO_CTX = "auto_context"
         const val K_FRAME_DOTS = "frame_dots"
+        const val K_WAS_RUNNING = "was_running"
         const val K_DEPTH = "depth_dots"
         const val K_SYSTEM_DOTS = "system_dots"
         const val K_TAILOR = "tailor"

@@ -107,7 +107,7 @@ enum class UiAction {
     OPEN_BREATH, LINK_EFFICACY, CLEAR_PATTERN,
     HOME_ONSET, CORRECT_CTX, UPDATE_BANNER, AI_CLEAR, LINK_AI,
     STUDY_JOIN, STUDY_SENT, STUDY_PROFILE, STUDY_RETRY, STUDY_WITHDRAW, LINK_PRIVACY,
-    UNDO_STOP, SHOW_CUES_ONCE,
+    UNDO_STOP,
 }
 
 class MainUi(
@@ -629,10 +629,6 @@ class MainUi(
 
     // v0.10.0: 제목 한 줄 + 보조 한 줄(≤ 약 20자) + 동사 버튼
     private fun noticeContent(k: NoticeKind, i: HomeInputs): Notice = when (k) {
-        NoticeKind.HIDDEN_RIDE -> Notice(R.drawable.bd_card_sky, R.drawable.ic_st_hidden,
-            "고장 아니에요 · 점 없이 비교하는 탑승",
-            "효과 확인 중이라 탑승마다 앱이 정해요. 다시 켜도 같아요.",
-            "이번만 점 보이기", UiAction.SHOW_CUES_ONCE)
         NoticeKind.PROBLEM -> Notice(R.drawable.bd_card_pink, R.drawable.ic_st_warn,
             "지난번에 점이 멈췄어요", i.lastProblem ?: "",
             "진단 보기", UiAction.OPEN_DIAG)

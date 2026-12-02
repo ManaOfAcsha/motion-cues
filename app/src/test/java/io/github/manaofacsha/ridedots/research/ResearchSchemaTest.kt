@@ -151,7 +151,10 @@ class ResearchSchemaTest {
         assertTrue(v1.keys.none { it in ResearchSchema.V2_FIELDS })
         // 서버 규칙도 같은 문지기를 가진다
         val rules = File("../server/firestore.rules").let { if (it.exists()) it else File("server/firestore.rules") }.readText()
-        assertTrue(rules.contains("participant(uid).consent_ver == '2'"))
+        assertTrue(rules.contains("participant(uid).consent_ver in ['2', '3']"))
+        // v0.15.0 간편 참여(3판)도 건강 아닌 2판 항목은 보내고, 건강 항목은 건강 동의 없이는 빠진다
+        val v3 = ResearchSchema.rideDoc(extra, noHealth.copy(version = ResearchSchema.CONSENT_VER_QUICK), 1, "0.15.0")!!
+        assertEquals("depth", v3["dot_style"]); assertNull(v3["quick_feel"])
         ResearchSchema.V2_FIELDS.forEach { assertTrue(it, rules.contains("'$it'")) }
     }
 }

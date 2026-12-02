@@ -70,7 +70,8 @@ class DiagnosticsActivity : Activity() {
         render()
         val now = SystemClock.elapsedRealtime()
         val log = CueDiagnostics.log.format(now).ifEmpty { "(기록 없음 — 점을 켠 뒤의 기록만 남습니다)" }
-        val text = "RideDots 진단 기록\n${verdict.text}\n\n${body.text}\n\n--- 최근 30분 기록 ---\n$log\n"
+        val text = "RideDots 진단 기록\n${verdict.text}\n\n${body.text}\n\n--- 최근 30분 기록 ---\n$log\n\n" +
+            io.github.manaofacsha.ridedots.service.CrashKeeper.report(this) + "\n" // v0.15.0 꺼진 이유·오류·마지막 저장 기록
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "RideDots 진단 기록 ${BuildConfig.VERSION_NAME}")
