@@ -86,18 +86,20 @@ object HomeModel {
      * 색 + 아이콘(재생/자물쇠/정지) + 글 3중 구분. 센서 문제만 분홍(주의), 움직임 라임, 그 밖에 켜짐은 하늘.
      */
     fun toggle(i: HomeInputs, status: HomeStatus): ToggleCard = when (status) {
-        HomeStatus.NO_PERMISSION -> ToggleCard(ToggleAction.PERMISSION, ToggleTone.YELLOW, "권한 켜고 시작",
-            "'다른 앱 위에 표시'를 켜야 점이 보여요. 누르면 설정이 열려요 → RideDots 켜기 → 뒤로 가기")
+        // v0.10.0 글 줄이기: 제목 = 누르면 하는 일(동사), 보조 = 한 줄(≤ 약 20자). 자세한 방법은 누른 뒤 화면·도움말에.
+        HomeStatus.NO_PERMISSION -> ToggleCard(ToggleAction.PERMISSION, ToggleTone.YELLOW, "허용하고 시작",
+            "설정에서 RideDots 켜기")
         HomeStatus.OFF -> ToggleCard(ToggleAction.START, ToggleTone.YELLOW, "시작",
-            if (i.systemDots) "차에 타면 누르세요 · 멀미 예보만 켜져요" else "차에 타면 누르세요 · 화면 가장자리에 점이 떠요")
+            if (i.systemDots) "차에 타면 누르세요 · 예보만" else "차에 타면 누르세요")
         else -> {
+            // 켜진 동안: 지금 상태 한 줄만. '정상이에요' 처럼 걱정을 덜어 주는 말은 그 줄 안에 짧게.
             val (tone, t, b) = when (status) {
-                HomeStatus.SENSOR_PROBLEM -> Triple(ToggleTone.PINK, "⚠ 센서 신호가 멈췄어요", "다시 켜는 중이에요. 오래가면 도움말 탭의 진단을 열어 주세요.")
-                HomeStatus.FORECAST_ONLY -> Triple(ToggleTone.SKY, "예보만 하는 중", "점은 휴대폰 자체 기능(시스템)을 쓰세요.")
-                HomeStatus.HIDDEN_COMPARISON -> Triple(ToggleTone.SKY, "기록 중 · 이번엔 점 숨김", "비교용 탑승이라 점이 안 보이는 게 정상이에요. 그대로 타 주세요.")
-                HomeStatus.AUTO_HIDDEN -> Triple(ToggleTone.SKY, "조용해서 점 숨김", "30초 넘게 흔들림이 없어 숨겼어요. 움직이면 다시 보여요.")
-                HomeStatus.RESTING -> Triple(ToggleTone.SKY, "쉬는 중", "정차·등속이라 점이 거의 안 움직여요. 정상이에요.")
-                else -> Triple(ToggleTone.LIME, "움직임 따라가는 중", "다른 앱을 써도 화면 가장자리에 점이 보여요.")
+                HomeStatus.SENSOR_PROBLEM -> Triple(ToggleTone.PINK, "⚠ 센서 멈춤 · 다시 켜는 중", "계속되면 진단 보기")
+                HomeStatus.FORECAST_ONLY -> Triple(ToggleTone.SKY, "예보만 하는 중", null)
+                HomeStatus.HIDDEN_COMPARISON -> Triple(ToggleTone.SKY, "이번엔 점 숨김 · 비교용", null)
+                HomeStatus.AUTO_HIDDEN -> Triple(ToggleTone.SKY, "조용해서 점 숨김", null)
+                HomeStatus.RESTING -> Triple(ToggleTone.SKY, "쉬는 중 · 정상이에요", null)
+                else -> Triple(ToggleTone.LIME, "점이 흔들림을 따라가요", null)
             }
             ToggleCard(ToggleAction.STOP, tone, "켜져 있어요", "누르면 정지", t, b)
         }
@@ -106,8 +108,8 @@ object HomeModel {
     /** 새 버전이 받아져 있으면 홈 맨 위 배너. 타는 중에는 설치하지 않는다(누르면 안내만). */
     fun banner(i: HomeInputs): UpdateBanner? {
         val v = i.updateReadyName ?: return null
-        return if (i.running) UpdateBanner("새 버전 $v 준비됨 — 내려서 '정지'한 뒤 설치해요", false)
-        else UpdateBanner("새 버전 $v — 누르면 설치", true)
+        return if (i.running) UpdateBanner("새 버전 $v · 내린 뒤 설치", false)
+        else UpdateBanner("새 버전 $v · 설치", true)
     }
 }
 

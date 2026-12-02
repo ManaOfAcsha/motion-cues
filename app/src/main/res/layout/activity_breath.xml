@@ -8,7 +8,20 @@
     android:orientation="vertical"
     android:padding="@dimen/bd_space_l">
 
-    <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="호흡 도우미" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView style="@style/Bd.Text.Title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="호흡 도우미" />
+        <!-- v0.10.0: 4초/6초·근거 수준·진동 박자 설명은 ⓘ 창(breath_detail) -->
+        <Button
+            android:id="@+id/btnBreathInfo"
+            style="@style/Bd.TextButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:text="ⓘ" />
+    </LinearLayout>
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -57,7 +70,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/bd_space_m"
-        android:text="근거: 약함~보통. 느린 호흡이 흔들림 멀미를 늦추거나 줄였다는 작은 실험들이 있어요(12~60명, 일부는 VR). 어지러우면 멈추고 평소처럼 숨 쉬세요." />
+        android:text="근거 약함~보통 · 어지러우면 멈추세요" />
 
     <Switch
         android:id="@+id/swBreathVibe"
@@ -65,7 +78,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/bd_space_m"
         android:checked="true"
-        android:text="진동으로 박자 알림 (들이쉴 때 한 번, 내쉴 때 두 번)" />
+        android:contentDescription="진동으로 박자 알림. 들이쉴 때 한 번, 내쉴 때 두 번"
+        android:text="진동 박자" />
 
     <Button
         android:id="@+id/btnBreathDone"
@@ -73,5 +87,5 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/bd_space_m"
-        android:text="그만하기" />
+        android:text="끝내기" />
 </LinearLayout>

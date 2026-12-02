@@ -14,7 +14,20 @@ object ConsentText {
     const val PRIVATE_URL = "https://github.com/ManaOfAcsha/motion-cues/security/advisories/new"
     const val KEEP_UNTIL = "연구가 끝날 때까지(늦어도 2031년 12월 31일). 1년 동안 새 기록이 없으면 자동 삭제. 그만두면 바로 삭제"
 
-    val INTRO_TITLE = "멀미 연구에 함께해 주실래요? (선택)"
+    val INTRO_TITLE = "멀미 연구 참여 (선택)"
+    /** v0.10.0 첫 화면에 보이는 요약(아이콘 + 한 줄). 전문 [INTRO] 는 '자세히 ▸' 안에. */
+    val INTRO_SHORT = listOf(
+        "📊" to "탑승 요약 숫자만 보내요",
+        "🙅" to "이름·위치·연락처는 안 받아요",
+        "↩" to "언제든 그만두면 지워요",
+        "📱" to "안 해도 앱은 똑같아요",
+    )
+    /** 저장·이용·그만두기 요약. 전문 [WHERE] 는 '자세히 ▸' 안에. */
+    val WHERE_SHORT = listOf(
+        "🏢" to "서울 서버(Google Firebase)에 저장",
+        "🔒" to "개발자 1명만 분석 · 통계로만 공개",
+        "🗑" to "앱 지우기 전에 '그만두기'",
+    )
     val INTRO = listOf(
         "RideDots 는 무료 앱이에요. 개발자(개인)는 '어떤 상황에서 멀미가 나고, 점이 언제 도움이 되는지' 알아보고 앱을 고치려고 해요.",
         "참여하면 탑승이 끝날 때마다 **요약 숫자**(탑승 후 질문을 켠 경우 그 답도)가 연구 서버(Google Firebase, 서울)로 가요. 질문은 선택이라 안 받아도 참여할 수 있어요. 원래 센서 기록·정확한 시각은 보내지 않아요.",
@@ -26,11 +39,16 @@ object ConsentText {
     )
 
     val AGE_Q = "만 19세 이상인가요?"
-    val AGE_NO = "죄송해요. 이 연구는 만 19세 이상 성인만 참여할 수 있어요. 앱은 그대로 쓰실 수 있어요. (이 답은 저장하지 않아요.)"
+    val AGE_NO = "만 19세 이상만 참여할 수 있어요.\n앱은 그대로 쓰세요. (답은 저장 안 해요)"
     val KOREA_Q = "지금 대한민국에 살고 있나요?"
-    val KOREA_NO = "죄송해요. 지금은 대한민국에 사는 분만 참여할 수 있어요(나라마다 개인정보 법이 달라서예요). 앱은 그대로 쓰실 수 있어요. (이 답은 저장하지 않아요.)"
+    val KOREA_NO = "지금은 대한민국에 사는 분만 참여해요.\n앱은 그대로 쓰세요. (답은 저장 안 해요)"
 
-    data class Item(val tag: String, val title: String, val rows: List<Triple<String, String, String>>, val note: String, val check: String)
+    /**
+     * [short] = v0.10.0 화면에 늘 보이는 요약(무엇·왜·얼마나·거부권 각 한 줄, 레드팀: 핵심 고지 항목은 접지 않는다).
+     * 전문([rows]·[note])은 지우지 않고 '자세히 ▸' 안에 그대로 둔다 → 동의 문구 자체는 바뀌지 않아 CONSENT_VER 유지.
+     */
+    data class Item(val tag: String, val title: String, val rows: List<Triple<String, String, String>>, val note: String, val check: String,
+                    val headline: String = title, val short: List<Pair<String, String>> = emptyList())
 
     val RIDE = Item(
         "필수", "연구용 탑승 요약 수집·이용",
@@ -46,6 +64,8 @@ object ConsentText {
         ),
         "동의하지 않을 수 있어요. 그러면 연구 참여만 안 되고 앱 사용에는 아무 제한이 없어요.",
         "위 내용을 읽었고 동의해요. (필수)",
+        headline = "탑승 요약 보내기",
+        short = listOf("무엇을" to "흔들림·시간대·설정 요약 숫자", "왜" to "멀미와의 관계 분석", "얼마나" to "연구 끝까지(최대 2031년)", "거부" to "할 수 있어요 · 앱은 그대로"),
     )
 
     val OVERSEAS = Item(
@@ -59,6 +79,9 @@ object ConsentText {
         "언제·어떻게: 참여를 시작할 때와 기록을 보낼 때 인터넷으로(암호화). Google 은 운영·지원을 위해 서울 밖에서 서버에 접근할 수도 있어요. " +
             "동의하지 않을 수 있어요. 그러면 연구 참여만 안 돼요.",
         "익명 계정 정보의 국외 보관에 동의해요. (필수)",
+        headline = "익명 계정 미국 보관",
+        short = listOf("무엇을" to "익명 계정 번호·접속 기록(IP)", "누가" to "Google LLC · 미국", "왜" to "내 기록만 쓰게 확인", "얼마나" to "참여하는 동안",
+            "거부" to "할 수 있어요 · 참여만 안 돼요"),
     )
 
     val HEALTH = Item(
@@ -71,6 +94,8 @@ object ConsentText {
         "멀미 증상은 건강에 관한 정보(민감정보)라서 따로 여쭤요. 동의하지 않아도 참여할 수 있어요. 그러면 위 항목은 보내지 않고 이 휴대폰에만 남아요. " +
             "이 동의만 거두고 싶으면 '그만두기' 뒤 다시 참여하면서 체크를 빼 주세요(새 번호로 시작).",
         "건강 관련 정보 제공에 **따로** 동의해요. (선택)",
+        headline = "멀미 점수 보내기",
+        short = listOf("무엇을" to "멀미 점수·'불편해요' 시점", "왜" to "점 효과 분석", "얼마나" to "연구 끝까지(최대 2031년)", "거부" to "안 해도 참여돼요"),
     )
 
     val PROFILE = Item(
@@ -79,6 +104,8 @@ object ConsentText {
             "사람마다 효과가 다른지 보려고", KEEP_UNTIL)),
         "동의하지 않아도 참여할 수 있어요.",
         "나이대·성별·평소 멀미 정도 제공에 동의해요. (선택)",
+        headline = "나이대·멀미 성향",
+        short = listOf("무엇을" to "나이대·성별·평소 멀미", "왜" to "사람마다 차이 보기", "얼마나" to "연구 끝까지(최대 2031년)", "거부" to "안 해도 참여돼요"),
     )
 
     val ITEMS = listOf(RIDE, OVERSEAS, HEALTH, PROFILE)

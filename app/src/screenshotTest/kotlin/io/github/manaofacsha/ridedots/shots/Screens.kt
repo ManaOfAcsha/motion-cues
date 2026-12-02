@@ -36,8 +36,15 @@ import org.junit.Test
  */
 abstract class Base(config: DeviceConfig) {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = config, theme = "AppTheme", maxPercentDifference = 0.0)
+    @get:Rule val testName = org.junit.rules.TestName()
 
-    protected val V = "0.9.0"
+    /** 캡처 + 보이는 글자 수 기록(CharCount) */
+    protected fun snap(v: View) {
+        paparazzi.snapshot(v)
+        CharCount.record("${javaClass.simpleName}.${testName.methodName}", v)
+    }
+
+    protected val V = "0.10.0"
     protected fun ctx() = PrefsContext(paparazzi.context)
 
     protected fun main(state: MainState, tab: Int = 0, setup: (Prefs) -> Unit = {}): View {
@@ -86,25 +93,25 @@ abstract class Base(config: DeviceConfig) {
 }
 
 class PhoneShots : Base(DeviceConfig.PIXEL_5) {
-    @Test fun a1_onboarding_intro() = paparazzi.snapshot(onboarding(Step.INTRO, 0))
-    @Test fun a2_onboarding_overlay_denied() = paparazzi.snapshot(onboarding(Step.OVERLAY, 1, tried = true))
-    @Test fun a3_onboarding_tile_manual() = paparazzi.snapshot(onboarding(Step.TILE, 4, tile = false))
-    @Test fun a4_onboarding_notif() = paparazzi.snapshot(onboarding(Step.NOTIF, 2))
-    @Test fun a5_onboarding_battery() = paparazzi.snapshot(onboarding(Step.BATTERY, 3, samsung = true))
-    @Test fun a6_onboarding_battery_not_yet() = paparazzi.snapshot(onboarding(Step.BATTERY, 3, tried = true))
-    @Test fun a7_onboarding_battery_ok() = paparazzi.snapshot(onboarding(Step.BATTERY, 3, batteryOk = true))
-    @Test fun a8_onboarding_tile() = paparazzi.snapshot(onboarding(Step.TILE, 4))
+    @Test fun a1_onboarding_intro() = snap(onboarding(Step.INTRO, 0))
+    @Test fun a2_onboarding_overlay_denied() = snap(onboarding(Step.OVERLAY, 1, tried = true))
+    @Test fun a3_onboarding_tile_manual() = snap(onboarding(Step.TILE, 4, tile = false))
+    @Test fun a4_onboarding_notif() = snap(onboarding(Step.NOTIF, 2))
+    @Test fun a5_onboarding_battery() = snap(onboarding(Step.BATTERY, 3, samsung = true))
+    @Test fun a6_onboarding_battery_not_yet() = snap(onboarding(Step.BATTERY, 3, tried = true))
+    @Test fun a7_onboarding_battery_ok() = snap(onboarding(Step.BATTERY, 3, batteryOk = true))
+    @Test fun a8_onboarding_tile() = snap(onboarding(Step.TILE, 4))
 
-    @Test fun b1_home_off() = paparazzi.snapshot(main(MainState(home = off, versionName = V)))
-    @Test fun b2_home_running() = paparazzi.snapshot(main(MainState(home = moving, versionName = V)) { it.applyPreset(io.github.manaofacsha.ridedots.settings.Presets.byId("video")!!) })
-    @Test fun b3_home_no_permission() = paparazzi.snapshot(main(MainState(home = off.copy(hasOverlay = false), versionName = V)))
-    @Test fun b4_home_update_ready() = paparazzi.snapshot(main(MainState(home = off.copy(updateReadyName = "0.3.1"), versionName = V)))
-    @Test fun b5_home_sensor_problem() = paparazzi.snapshot(main(MainState(home = moving.copy(sensorStalled = true), versionName = V)))
-    @Test fun b7_home_battery_off() = paparazzi.snapshot(main(MainState(home = off.copy(batteryRestricted = true), versionName = V)))
-    @Test fun b6_home_survey_custom() = paparazzi.snapshot(main(MainState(home = off.copy(pendingSurveys = 2, research = true), versionName = V)) { it.dotSizeDp = 11 })
+    @Test fun b1_home_off() = snap(main(MainState(home = off, versionName = V)))
+    @Test fun b2_home_running() = snap(main(MainState(home = moving, versionName = V)) { it.applyPreset(io.github.manaofacsha.ridedots.settings.Presets.byId("video")!!) })
+    @Test fun b3_home_no_permission() = snap(main(MainState(home = off.copy(hasOverlay = false), versionName = V)))
+    @Test fun b4_home_update_ready() = snap(main(MainState(home = off.copy(updateReadyName = "0.3.1"), versionName = V)))
+    @Test fun b5_home_sensor_problem() = snap(main(MainState(home = moving.copy(sensorStalled = true), versionName = V)))
+    @Test fun b7_home_battery_off() = snap(main(MainState(home = off.copy(batteryRestricted = true), versionName = V)))
+    @Test fun b6_home_survey_custom() = snap(main(MainState(home = off.copy(pendingSurveys = 2, research = true), versionName = V)) { it.dotSizeDp = 11 })
 
-    @Test fun c1_settings() = paparazzi.snapshot(main(MainState(home = off, versionName = V, updateStatus = "최신 버전입니다 (12:30 확인)"), tab = MainUi.TAB_SETTINGS))
-    @Test fun c3_settings_display() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS) {
+    @Test fun c1_settings() = snap(main(MainState(home = off, versionName = V, updateStatus = "최신 · 0.10.0"), tab = MainUi.TAB_SETTINGS))
+    @Test fun c3_settings_display() = snap(main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS) {
         it.applyPreset(io.github.manaofacsha.ridedots.settings.Presets.byId("trainboat")!!)
     }.also { r ->
         // '표시 방식' 카드만 남겨 위로 올린다(움직일 때만 보이기·수평선 스위치 확인용).
@@ -112,24 +119,24 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         val list = card.parent as android.view.ViewGroup
         for (i in 1 until list.childCount) list.getChildAt(i).let { if (it !== card) it.visibility = View.GONE }
     })
-    @Test fun c2_settings_battery_off() = paparazzi.snapshot(main(MainState(home = off.copy(batteryRestricted = true), versionName = V, samsung = true), tab = MainUi.TAB_SETTINGS))
+    @Test fun c2_settings_battery_off() = snap(main(MainState(home = off.copy(batteryRestricted = true), versionName = V, samsung = true), tab = MainUi.TAB_SETTINGS))
 
-    @Test fun k1_dialog_clear() = paparazzi.snapshot(dialog(MainActivity.DLG_CLEAR))
-    @Test fun k2_dialog_research() = paparazzi.snapshot(dialog(MainActivity.DLG_RESEARCH))
-    @Test fun k3_dialog_unknown_sources() = paparazzi.snapshot(dialog(MainActivity.DLG_UNKNOWN_SOURCES))
-    @Test fun k4_dialog_stop_install() = paparazzi.snapshot(dialog(MainActivity.DLG_STOP_INSTALL))
-    @Test fun k5_dialog_tile() = paparazzi.snapshot(dialog(MainActivity.DLG_TILE))
-    @Test fun k6_dialog_no_records() = paparazzi.snapshot(dialog(MainActivity.DLG_NO_RECORDS))
+    @Test fun k1_dialog_clear() = snap(dialog(MainActivity.DLG_CLEAR))
+    @Test fun k2_dialog_research() = snap(dialog(MainActivity.DLG_RESEARCH))
+    @Test fun k3_dialog_unknown_sources() = snap(dialog(MainActivity.DLG_UNKNOWN_SOURCES))
+    @Test fun k4_dialog_stop_install() = snap(dialog(MainActivity.DLG_STOP_INSTALL))
+    @Test fun k5_dialog_tile() = snap(dialog(MainActivity.DLG_TILE))
+    @Test fun k6_dialog_no_records() = snap(dialog(MainActivity.DLG_NO_RECORDS))
 
-    @Test fun d1_research_on() = paparazzi.snapshot(main(MainState(home = off.copy(pendingSurveys = 1, research = true), versionName = V,
+    @Test fun d1_research_on() = snap(main(MainState(home = off.copy(pendingSurveys = 1, research = true), versionName = V,
         researchCount = 12, cuesShownRides = 6, cuesHiddenRides = 6, surveyedRides = 11), tab = MainUi.TAB_RECORDS) { it.researchEnabled = true })
-    @Test fun d2_research_off() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = MainUi.TAB_RECORDS))
+    @Test fun d2_research_off() = snap(main(MainState(home = off, versionName = V), tab = MainUi.TAB_RECORDS))
     private fun effectState(rows: List<Map<String, String>>): MainState {
         val r = io.github.manaofacsha.ridedots.effect.EffectReport.build(rows)
         return MainState(home = off.copy(research = true), versionName = V, researchCount = rows.size,
             cuesShownRides = rows.count { it["condition"] == "cues_on" }, cuesHiddenRides = rows.count { it["condition"] == "cues_off" },
             surveyedRides = rows.size,
-            effectHeadline = io.github.manaofacsha.ridedots.effect.EffectReport.headline(r),
+            effectHeadline = io.github.manaofacsha.ridedots.effect.EffectReport.headline(r), effect = r,
             effectDetails = io.github.manaofacsha.ridedots.effect.EffectReport.details(r) { id ->
                 io.github.manaofacsha.ridedots.settings.Presets.byId(id)?.label ?: "직접 설정" })
     }
@@ -139,7 +146,7 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         "duration_s" to "1800", "end_reason" to "user", "preset" to preset, "ride_type" to ride, "misc_max" to misc.toString(),
         "start_local" to "2026-12-%02dT08:00:00+0900".format(1 + day % 28))
 
-    @Test fun d3_effect_early() = paparazzi.snapshot(main(effectState(
+    @Test fun d3_effect_early() = snap(main(effectState(
         listOf(ride(true, 2), ride(false, 5), ride(false, 4), ride(true, 3), ride(true, 2), ride(false, 6))), tab = MainUi.TAB_RECORDS) { it.researchEnabled = true })
     @Test fun d4_effect_result() {
         val on = listOf(2, 1, 3, 2, 1, 2, 2, 1); val off = listOf(5, 4, 6, 4, 5, 3, 5, 4)
@@ -147,7 +154,7 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
             listOf(ride(true, on[i], preset = if (i % 2 == 0) "default" else "sensitive", ride = if (i % 3 == 0) "bus" else "car_back"),
                 ride(false, off[i], ride = if (i % 3 == 0) "bus" else "car_back"))
         }
-        paparazzi.snapshot(main(effectState(rows), tab = MainUi.TAB_RECORDS) { it.researchEnabled = true })
+        snap(main(effectState(rows), tab = MainUi.TAB_RECORDS) { it.researchEnabled = true })
     }
     // v0.5.0 멀미 게이지·나의 멀미 패턴
     private fun patternState(rides: List<io.github.manaofacsha.ridedots.dose.OnsetModel.Ride>, home: io.github.manaofacsha.ridedots.ui.HomeInputs = off): MainState {
@@ -155,19 +162,19 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         return MainState(home = home, versionName = V,
             patternHeadline = io.github.manaofacsha.ridedots.dose.OnsetModel.headline(p),
             patternDetails = if (p.ridesUsed == 0) emptyList() else io.github.manaofacsha.ridedots.dose.OnsetModel.details(p),
-            patternHasData = rides.isNotEmpty())
+            patternHasData = rides.isNotEmpty(), pattern = p)
     }
     private fun pr(i: Int, dose: Double, onset: Double?, warned: Double? = null) =
         io.github.manaofacsha.ridedots.dose.OnsetModel.Ride("d$i", i.toLong(), 1800.0, dose, onset, onset?.let { 1080.0 + i * 60 }, null, warned)
     private val readyRides = listOf(pr(0, 21.0, 14.2), pr(1, 18.0, 12.8), pr(2, 25.0, 15.5), pr(3, 11.0, null), pr(4, 24.0, 13.9, warned = 700.0), pr(5, 19.0, null, warned = 760.0))
-    @Test fun m1_home_gauge() = paparazzi.snapshot(main(MainState(home = moving, versionName = V,
+    @Test fun m1_home_gauge() = snap(main(MainState(home = moving, versionName = V,
         gaugeLine = "차·버스 · 멀미 게이지 62% · 이대로면 약 7분 뒤 미리 알림")))
-    @Test fun m5_home_walking() = paparazzi.snapshot(main(MainState(home = moving, versionName = V,
-        gaugeLine = "걷는 중 · 차 밖일 수 있어 멀미 게이지를 멈췄어요")))
-    @Test fun m6_home_rail_auto() = paparazzi.snapshot(main(MainState(home = moving, versionName = V,
+    @Test fun m5_home_walking() = snap(main(MainState(home = moving, versionName = V,
+        gaugeLine = "걷는 중 · 게이지 멈춤")))
+    @Test fun m6_home_rail_auto() = snap(main(MainState(home = moving, versionName = V,
         gaugeLine = "기차·전철(자동 맞춤) · 멀미 게이지 35%")))
-    @Test fun m2_pattern_ready() = paparazzi.snapshot(main(patternState(readyRides), tab = MainUi.TAB_RECORDS))
-    @Test fun m3_pattern_learning() = paparazzi.snapshot(main(patternState(listOf(pr(0, 21.0, 14.2), pr(1, 9.0, null))), tab = MainUi.TAB_RECORDS))
+    @Test fun m2_pattern_ready() = snap(main(patternState(readyRides), tab = MainUi.TAB_RECORDS))
+    @Test fun m3_pattern_learning() = snap(main(patternState(listOf(pr(0, 21.0, 14.2), pr(1, 9.0, null))), tab = MainUi.TAB_RECORDS))
     @Test fun m4_breath_onset() {
         val c = paparazzi.context
         val root = LayoutInflater.from(c).inflate(R.layout.activity_breath, null)
@@ -175,13 +182,13 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
             FrameLayout.LayoutParams(-1, -1))
         root.findViewById<TextView>(R.id.txtBreathOnset).apply {
             visibility = View.VISIBLE
-            text = "기록했어요. 다음부터는 이 지점 전에 미리 알려 드릴게요.\n지금은 화면을 끄고 눈을 감거나, 앞(바깥) 멀리를 보는 게 가장 좋아요. 원을 몇 번 따라 한 뒤 눈을 감고 진동에 맞춰 숨 쉬어 보세요."
+            text = io.github.manaofacsha.ridedots.ui.BreathActivity.ONSET_TEXT
         }
         root.findViewById<TextView>(R.id.txtBreathPhase).text = "내쉬기 · 4"
-        paparazzi.snapshot(root)
+        snap(root)
     }
 
-    @Test fun d5_effect_none() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = MainUi.TAB_RECORDS))
+    @Test fun d5_effect_none() = snap(main(MainState(home = off, versionName = V), tab = MainUi.TAB_RECORDS))
 
     @Test fun e2_breath() {
         val c = paparazzi.context
@@ -190,7 +197,7 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
             FrameLayout.LayoutParams(-1, -1))
         root.findViewById<TextView>(R.id.txtBreathPhase).text = "들이쉬기 · 2"
         root.findViewById<TextView>(R.id.txtBreathCount).text = "3번 · 0분 32초"
-        paparazzi.snapshot(root)
+        snap(root)
     }
 
     /** 다른 앱 위에 뜬 점 + 수평선(폰이 시계 방향으로 6° 기울어 있고 배가 살짝 들림) */
@@ -212,7 +219,7 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
             screen.addView(v, FrameLayout.LayoutParams(w, -1, if (right) android.view.Gravity.END else android.view.Gravity.START))
             v.alpha = 0.7f
         }
-        paparazzi.snapshot(screen)
+        snap(screen)
     }
 
     // ---------------- v0.8.0 나만의 멀미 예보 · 맞춤 ----------------
@@ -234,18 +241,18 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         forecast = fc ?: io.github.manaofacsha.ridedots.ui.AiText.forecastCard(home.running, null, null, ai, io.github.manaofacsha.ridedots.context.Ctx.ROAD, false),
         modelHeadline = io.github.manaofacsha.ridedots.ui.AiText.modelHeadline(ai), modelDetails = io.github.manaofacsha.ridedots.ui.AiText.modelDetails(ai),
         tailorHeadline = io.github.manaofacsha.ridedots.ai.Bandit.headline(ai.bandit, null), tailorDetails = io.github.manaofacsha.ridedots.ai.Bandit.details(ai.bandit),
-        aiHasData = true)
+        aiHasData = true, ai = ai)
     private fun now(p: Double, eta: Int?, reason: String?) = io.github.manaofacsha.ridedots.ai.Forecast.Now(p, io.github.manaofacsha.ridedots.ai.Forecast.level(p), eta, reason, false)
 
-    @Test fun n1_home_forecast() = paparazzi.snapshot(main(aiState(moving, io.github.manaofacsha.ridedots.ui.AiText.forecastCard(true,
+    @Test fun n1_home_forecast() = snap(main(aiState(moving, io.github.manaofacsha.ridedots.ui.AiText.forecastCard(true,
         now(0.31, 9, "흔들림이 평소보다 빨리 쌓여서"), null, ai, io.github.manaofacsha.ridedots.context.Ctx.ROAD, false))))
-    @Test fun n2_home_forecast_soon() = paparazzi.snapshot(main(aiState(moving, io.github.manaofacsha.ridedots.ui.AiText.forecastCard(true,
+    @Test fun n2_home_forecast_soon() = snap(main(aiState(moving, io.github.manaofacsha.ridedots.ui.AiText.forecastCard(true,
         now(0.62, 0, "화면을 오래 보고 있어서"), io.github.manaofacsha.ridedots.ai.Remedy.DEPTH, ai, io.github.manaofacsha.ridedots.context.Ctx.ROAD, false))))
-    @Test fun n3_home_forecast_only() = paparazzi.snapshot(main(aiState(moving.copy(hasOverlay = false, systemDots = true), io.github.manaofacsha.ridedots.ui.AiText.forecastCard(true,
+    @Test fun n3_home_forecast_only() = snap(main(aiState(moving.copy(hasOverlay = false, systemDots = true), io.github.manaofacsha.ridedots.ui.AiText.forecastCard(true,
         now(0.08, null, null), null, ai, io.github.manaofacsha.ridedots.context.Ctx.RAIL, false))))
-    @Test fun n4_home_learned_off() = paparazzi.snapshot(main(aiState(off)))
-    @Test fun n5_records_ai() = paparazzi.snapshot(main(aiState(off), tab = MainUi.TAB_RECORDS) { it.tailor = true })
-    @Test fun n6_settings_ai() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS) { it.depthDots = true }.also { r ->
+    @Test fun n4_home_learned_off() = snap(main(aiState(off)))
+    @Test fun n5_records_ai() = snap(main(aiState(off), tab = MainUi.TAB_RECORDS) { it.tailor = true })
+    @Test fun n6_settings_ai() = snap(main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS) { it.depthDots = true }.also { r ->
         val card = r.findViewById<View>(R.id.swDepth).parent as View
         val list = card.parent as android.view.ViewGroup
         for (i in 1 until list.childCount) list.getChildAt(i).let { if (it !== card) it.visibility = View.GONE }
@@ -256,8 +263,8 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         val list = card.parent as android.view.ViewGroup
         for (i in 1 until list.childCount) list.getChildAt(i).let { if (it !== card) it.visibility = View.GONE }
     }
-    @Test fun p1_settings_ask_off() = paparazzi.snapshot(askCard(false))
-    @Test fun p2_settings_ask_on() = paparazzi.snapshot(askCard(true))
+    @Test fun p1_settings_ask_off() = snap(askCard(false))
+    @Test fun p2_settings_ask_on() = snap(askCard(true))
     // v0.9.0 홈 토글로 끈 직후 '다시 켜기' 줄
     @Test fun p3_home_undo() {
         val c = ctx()
@@ -265,10 +272,10 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         val ui = MainUi(root, Prefs(c), onAction = {})
         ui.syncControls(); ui.render(withAi(MainState(home = off, versionName = V)), nowMs = 0)
         ui.showUndo(ms = 0)
-        paparazzi.snapshot(root)
+        snap(root)
     }
-    @Test fun n7_overlay_depth() = paparazzi.snapshot(overlayShot(depth = true))
-    @Test fun n8_dialog_clear_ai() = paparazzi.snapshot(dialog(MainActivity.DLG_CLEAR_AI))
+    @Test fun n7_overlay_depth() = snap(overlayShot(depth = true))
+    @Test fun n8_dialog_clear_ai() = snap(dialog(MainActivity.DLG_CLEAR_AI))
 
     private fun overlayShot(depth: Boolean): View {
         val c = paparazzi.context
@@ -291,17 +298,17 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         return screen
     }
 
-    @Test fun e1_info() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = MainUi.TAB_HELP))
+    @Test fun e1_info() = snap(main(MainState(home = off, versionName = V), tab = MainUi.TAB_HELP))
 
     @Test fun f1_survey() {
         val root = LayoutInflater.from(paparazzi.context).inflate(R.layout.activity_survey, null)
-        root.findViewById<TextView>(R.id.txtWhich).text = "탑승 시작: 2026-12-01 08:12  ·  남은 설문 2건"
-        root.findViewById<TextView>(R.id.labelMax).text = "탑승 중 가장 심했을 때: 3 · 위 증상이 조금 있음"
+        root.findViewById<TextView>(R.id.txtWhich).text = "탑승 시작: 2026-12-01 08:12 · 남은 2건"
+        root.findViewById<TextView>(R.id.labelMax).text = "가장 심할 때: 3 · 위 증상이 조금 있음"
         root.findViewById<SeekBar>(R.id.seekMax).apply { max = 10; progress = 3 }
-        root.findViewById<TextView>(R.id.labelEnd).text = "지금: 아직 안 고름 (막대를 움직여 주세요)"
+        root.findViewById<TextView>(R.id.labelEnd).text = "지금: 막대를 움직여요"
         root.findViewById<SeekBar>(R.id.seekEnd).apply { max = 10; progress = 0 }
         root.findViewById<RadioButton>(R.id.rideBus).isChecked = true
-        paparazzi.snapshot(root)
+        snap(root)
     }
 
     // ---------- v0.7.0 연구 참여 ----------
@@ -319,11 +326,11 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         override fun join(c: io.github.manaofacsha.ridedots.research.ResearchSchema.Consent) {}; override fun profile() {}
     }
 
-    @Test fun s1_study_none() = paparazzi.snapshot(studyCard(io.github.manaofacsha.ridedots.ui.StudyInfo()))
-    @Test fun s2_study_active() = paparazzi.snapshot(studyCard(io.github.manaofacsha.ridedots.ui.StudyInfo(
+    @Test fun s1_study_none() = snap(studyCard(io.github.manaofacsha.ridedots.ui.StudyInfo()))
+    @Test fun s2_study_active() = snap(studyCard(io.github.manaofacsha.ridedots.ui.StudyInfo(
         phase = "ACTIVE", pid = "a1b2c3d4", sentRides = 7, queued = 1, health = true, canProfile = true)))
-    @Test fun s3_consent_intro() = paparazzi.snapshot(io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 0, noop))
-    @Test fun s4_consent_age() = paparazzi.snapshot(io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 1, noop))
+    @Test fun s3_consent_intro() = snap(io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 0, noop))
+    @Test fun s4_consent_age() = snap(io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 1, noop))
     /** 긴 화면의 아래쪽: 스크롤 안 첫 [skip] 개를 빼고 그린다(Paparazzi 는 긴 이미지를 줄여 버려서) */
     private fun tail(v: View, skip: Int): View {
         val col = (v as ViewGroup).getChildAt(0) as ViewGroup
@@ -332,10 +339,10 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
     }
     private fun consentItems() = io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 3, noop,
         checked = setOf(io.github.manaofacsha.ridedots.research.ConsentText.RIDE, io.github.manaofacsha.ridedots.research.ConsentText.OVERSEAS))
-    @Test fun s5_consent_items() = paparazzi.snapshot(consentItems())
-    @Test fun s5b_consent_overseas() = paparazzi.snapshot(tail(consentItems(), 4))
-    @Test fun s5c_consent_health() = paparazzi.snapshot(tail(consentItems(), 5))
-    @Test fun s5d_consent_where() = paparazzi.snapshot(tail(consentItems(), 7))
+    @Test fun s5_consent_items() = snap(consentItems())
+    @Test fun s5b_consent_overseas() = snap(tail(consentItems(), 4))
+    @Test fun s5c_consent_health() = snap(tail(consentItems(), 5))
+    @Test fun s5d_consent_where() = snap(tail(consentItems(), 7))
     @Test fun s6_sent_data() {
         val c = io.github.manaofacsha.ridedots.research.ResearchSchema.Consent(true, true, true, true, true, true, date = "2026-12-01")
         val row = mapOf("session_id" to "x", "start_local" to "2026-12-01T08:12:00+0900", "duration_s" to "1980", "condition" to "cues_on",
@@ -345,13 +352,13 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         val doc = io.github.manaofacsha.ridedots.research.ResearchSchema.rideDoc(row, c, 7, "0.7.0")!!
         val st = io.github.manaofacsha.ridedots.research.ResearchStore.State(
             sent = listOf(io.github.manaofacsha.ridedots.research.ResearchStore.Sent("ride", "participants/{uid}/rides", "2026W49-03", doc, 1796085600000L)))
-        paparazzi.snapshot(io.github.manaofacsha.ridedots.ui.SentDataActivity.build(paparazzi.context, st) {})
+        snap(io.github.manaofacsha.ridedots.ui.SentDataActivity.build(paparazzi.context, st) {})
     }
-    @Test fun s7_dialog_withdraw() = paparazzi.snapshot(dialog(MainActivity.DLG_WITHDRAW))
+    @Test fun s7_dialog_withdraw() = snap(dialog(MainActivity.DLG_WITHDRAW))
     @Test fun s8_survey_participant() {
         val root = LayoutInflater.from(paparazzi.context).inflate(R.layout.activity_survey, null)
         root.findViewById<TextView>(R.id.txtWhich).text = "탑승 시작: 2026-12-01 08:12"
-        root.findViewById<TextView>(R.id.labelMax).text = "탑승 중 가장 심했을 때: 4 · 위 증상이 중간 정도"
+        root.findViewById<TextView>(R.id.labelMax).text = "가장 심할 때: 4 · 위 증상이 중간 정도"
         root.findViewById<SeekBar>(R.id.seekMax).apply { max = 10; progress = 4 }
         root.findViewById<TextView>(R.id.labelEnd).text = "지금: 1 · 약간 불편하지만 특별한 증상 없음"
         root.findViewById<SeekBar>(R.id.seekEnd).apply { max = 10; progress = 1 }
@@ -361,15 +368,15 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         root.findViewById<RadioButton>(R.id.seatForward).isChecked = true
         root.findViewById<TextView>(R.id.txtStudyNote).apply {
             visibility = View.VISIBLE
-            text = "연구 참여 중: 저장하면 이 답(멀미 점수 포함)과 탑승 요약이 연구 서버로 가요. 건너뛰면 설문 없이 탑승 요약만 가요."
+            text = "연구 참여 중 · 저장하면 답(멀미 점수 포함)도 서버로 가요"
         }
-        paparazzi.snapshot(tail(root, 5))
+        snap(tail(root, 5))
     }
 
     @Test fun g1_diagnostics() {
         val v = DiagnosticsActivity.buildView(paparazzi.context)
-        v.verdict.text = "조용한 상태(정차·등속)라 점이 거의 안 움직입니다. 정상입니다."
-        v.testBtn.text = "움직임 확인 (10초 동안 손 움직임 감지 끄기)"
+        v.verdict.text = "✓ 정차·등속이라 거의 안 움직여요 · 정상"
+        v.testBtn.text = "움직임 확인"
         v.body.text = listOf(
             "버전 0.3.0 · 안드로이드 14 · Google Pixel 5",
             "상태: 켜짐 (12분째) · 화면 켜짐",
@@ -380,23 +387,23 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
             "점 창: 화면에 2개 · 서비스 목록 2개",
             "센서 멈춤: 감지 0회 · 재시도 실패 0회 · 회복 0회",
         ).joinToString("\n")
-        paparazzi.snapshot(v.root)
+        snap(v.root)
     }
 }
 
 class DarkShots : Base(DeviceConfig.PIXEL_5.copy(nightMode = NightMode.NIGHT)) {
-    @Test fun h1_home_running_dark() = paparazzi.snapshot(main(MainState(home = moving.copy(resting = true), versionName = V)))
-    @Test fun h2_settings_dark() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS))
-    @Test fun h3_onboarding_dark() = paparazzi.snapshot(onboarding(Step.OVERLAY, 1, overlayOk = true))
-    @Test fun h4_dialog_dark() = paparazzi.snapshot(dialog(MainActivity.DLG_CLEAR))
+    @Test fun h1_home_running_dark() = snap(main(MainState(home = moving.copy(resting = true), versionName = V)))
+    @Test fun h2_settings_dark() = snap(main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS))
+    @Test fun h3_onboarding_dark() = snap(onboarding(Step.OVERLAY, 1, overlayOk = true))
+    @Test fun h4_dialog_dark() = snap(dialog(MainActivity.DLG_CLEAR))
 }
 
 class BigFontShots : Base(DeviceConfig.PIXEL_5.copy(fontScale = 2.0f)) {
-    @Test fun i1_home_font200() = paparazzi.snapshot(main(MainState(home = off, versionName = V)))
-    @Test fun i2_settings_font200() = paparazzi.snapshot(main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS))
-    @Test fun i3_onboarding_font200() = paparazzi.snapshot(onboarding(Step.OVERLAY, 1, tried = true))
-    @Test fun i4_dialog_font200() = paparazzi.snapshot(dialog(MainActivity.DLG_UNKNOWN_SOURCES))
-    @Test fun i5_onboarding_battery_font200() = paparazzi.snapshot(onboarding(Step.BATTERY, 3, tried = true))
+    @Test fun i1_home_font200() = snap(main(MainState(home = off, versionName = V)))
+    @Test fun i2_settings_font200() = snap(main(MainState(home = off, versionName = V), tab = MainUi.TAB_SETTINGS))
+    @Test fun i3_onboarding_font200() = snap(onboarding(Step.OVERLAY, 1, tried = true))
+    @Test fun i4_dialog_font200() = snap(dialog(MainActivity.DLG_UNKNOWN_SOURCES))
+    @Test fun i5_onboarding_battery_font200() = snap(onboarding(Step.BATTERY, 3, tried = true))
 }
 
 /** 아이콘 시트: 앱 아이콘(큰/48px/테마 아이콘), 알림·타일 아이콘(24dp 를 밝은/어두운 바탕에) */
@@ -451,6 +458,6 @@ class IconShots : Base(DeviceConfig.PIXEL_5.copy(screenHeight = 1500, screenWidt
             .map { small(it, 56, "#FFD23F", "#111111") }.toTypedArray()))
         col.addView(row(*listOf(R.drawable.ic_st_lock, R.drawable.ic_st_off, R.drawable.ic_st_warn, R.drawable.ic_st_hidden, R.drawable.ic_st_rest, R.drawable.ic_st_moving)
             .map { small(it, 56, "#FFD23F", "#111111") }.toTypedArray()))
-        paparazzi.snapshot(col)
+        snap(col)
     }
 }

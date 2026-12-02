@@ -23,20 +23,20 @@ object QuickFeel {
     const val EXTRA_FEEL = "feel"
     private const val CHANNEL = "quick_feel"
     const val NOTIF_ID = 9
-    val LABELS = listOf("😀 괜찮았어요", "😐 조금 불편", "🤢 불편했어요")
+    val LABELS = listOf("😀 괜찮음", "😐 조금", "🤢 불편")
 
     fun post(ctx: Context, rideId: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "탑승 끝 한 번 누르기", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "가끔(기본 5번에 1번) 탑승이 어땠는지 버튼 하나만 눌러 달라고 묻습니다. 설정에서 끌 수 있어요."
+                description = "가끔 탑승이 어땠는지 묻기(설정에서 끔)"
                 setShowBadge(false)
             })
         }
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_dots)
             .setContentTitle("방금 탑승 어땠어요?")
-            .setContentText("버튼 하나만 눌러 주세요. 예보가 나에게 맞게 배워요(안 눌러도 돼요).")
+            .setContentText("하나만 눌러요 · 안 해도 돼요")
             .setAutoCancel(true)
             .setTimeoutAfter(6 * 3_600_000L)
         LABELS.forEachIndexed { feel, label ->

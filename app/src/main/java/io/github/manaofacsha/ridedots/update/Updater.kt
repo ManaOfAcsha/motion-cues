@@ -132,7 +132,7 @@ object Updater {
             try {
                 checkNow(app, trigger)
             } catch (t: Throwable) {
-                setStatus(app, "확인 실패: 잠시 뒤 다시 시도합니다 (${t.javaClass.simpleName})")
+                setStatus(app, "확인 실패 · 잠시 뒤 다시 (${t.javaClass.simpleName})")
             } finally {
                 done?.invoke()
             }
@@ -142,10 +142,10 @@ object Updater {
     private fun checkNow(ctx: Context, trigger: Trigger) {
         cleanupOld(ctx)
         if (isWifiOnly(ctx) && trigger != Trigger.MANUAL && isMetered(ctx)) {
-            setStatus(ctx, "와이파이에 연결되면 확인합니다")
+            setStatus(ctx, "와이파이 연결 시 확인")
             return
         }
-        setStatus(ctx, "새 버전 확인 중…")
+        setStatus(ctx, "확인 중…")
         // 시도 시각을 먼저 기록: 오프라인일 때 화면을 열 때마다 다시 접속하지 않게(v0.2.2).
         sp(ctx).edit().putLong(K_LAST_CHECK, System.currentTimeMillis()).apply()
         val json = httpGet(UpdateCore.LATEST_JSON_URL, UpdateCore.MAX_JSON_BYTES.toLong(), null)
@@ -159,12 +159,12 @@ object Updater {
             // 직접 '확인'을 누르면 예전 검증 실패 기록을 무시하고 한 번 더 받아 본다(일시적 실패로 영구 차단되지 않게).
             s.getString(K_READY_SHA, null), if (trigger == Trigger.MANUAL) null else s.getString(K_BAD, null),
         )) {
-            UpdateCore.Decision.NONE -> { setStatus(ctx, "최신 버전입니다 (${BuildConfig.VERSION_NAME})"); return }
+            UpdateCore.Decision.NONE -> { setStatus(ctx, "최신 · ${BuildConfig.VERSION_NAME}"); return }
             UpdateCore.Decision.TOO_NEW_ANDROID -> {
-                setStatus(ctx, "새 버전 ${info.versionName} 은 이 휴대폰의 안드로이드 버전에서 쓸 수 없습니다"); return
+                setStatus(ctx, "${info.versionName} · 이 폰에선 못 써요"); return
             }
             UpdateCore.Decision.KNOWN_BAD -> {
-                setStatus(ctx, "새 버전 ${info.versionName} 파일 검증에 실패해 받지 않았습니다(다음 버전을 기다립니다)"); return
+                setStatus(ctx, "${info.versionName} · 파일 검증 실패, 안 받음"); return
             }
             UpdateCore.Decision.ALREADY_READY -> Unit
             UpdateCore.Decision.DOWNLOAD -> {
@@ -175,7 +175,7 @@ object Updater {
     }
 
     private fun download(ctx: Context, info: UpdateInfo): Boolean {
-        setStatus(ctx, "새 버전 ${info.versionName} 받는 중…")
+        setStatus(ctx, "${info.versionName} 받는 중…")
         val target = apkFile(ctx, info.versionCode)
         val tmp = File(dir(ctx), "download.tmp")
         tmp.delete()
@@ -184,7 +184,7 @@ object Updater {
         if (problem != null) {
             tmp.delete()
             sp(ctx).edit().putString(K_BAD, UpdateCore.key(info)).apply()
-            setStatus(ctx, "받은 파일이 안전 검사를 통과하지 못해 버렸습니다: $problem")
+            setStatus(ctx, "안전 검사 실패로 버림: $problem")
             return false
         }
         target.delete()
@@ -348,7 +348,7 @@ object Updater {
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "앱 업데이트", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "새 버전이 준비됐거나 설치에 확인이 필요할 때"
+                    description = "새 버전 준비·설치 확인"
                     setShowBadge(false)
                 }
             )
@@ -361,10 +361,9 @@ object Updater {
             ctx, 20, Intent(ctx, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION_INSTALL_NOW),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = (if (deferred) "점 표시가 끝나면 설치해도 됩니다. " else "") +
-            "누르면 설치합니다(설치 중 앱이 잠깐 닫혔다 열립니다)." +
-            if (r.changes.isNotEmpty()) "\n\n" + r.changes.joinToString("\n") { "• $it" } else ""
-        post(ctx, "업데이트 준비됨 — 누르면 설치 (${r.name})", text, tap)
+        val text = (if (deferred) "내린 뒤 누르면 설치" else "누르면 설치") +
+            if (r.changes.isNotEmpty()) "\n" + r.changes.take(2).joinToString("\n") { "• $it" } else ""
+        post(ctx, "새 버전 ${r.name}", text, tap)
     }
 
     fun post(ctx: Context, title: String, text: String, tap: PendingIntent) {

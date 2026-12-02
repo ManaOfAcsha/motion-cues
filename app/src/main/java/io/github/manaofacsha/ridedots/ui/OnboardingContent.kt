@@ -11,62 +11,68 @@ import io.github.manaofacsha.ridedots.R
 object OnboardingContent {
     enum class Step { INTRO, OVERLAY, NOTIF, BATTERY, TILE }
 
+    /**
+     * v0.10.0 글 줄이기(docs/UX.md §11): 제목 ≤ 약 10자 · 본문 한 줄 · 주 버튼은 동사 2~4자.
+     * [note] = 작은 글씨 한 줄(첫 단계의 '의료기기 아님·운전 중 금지' 고지 — 앱 전체에서 여기 한 번).
+     */
     data class Ui(
         val ill: Int, val title: String, val body: String,
         val primary: String, val secondary: String?,
         val result: String?, val resultOk: Boolean,
+        val note: String? = null,
     )
+
+    /** 첫 실행 고지(한 번만). 화면들에는 ⓘ 로만 남긴다. */
+    const val FIRST_RUN_NOTICE = "실험용 앱 · 의료기기 아님 · 운전 중엔 쓰지 마세요"
 
     fun of(
         step: Step, overlayOk: Boolean, notifOk: Boolean, batteryOk: Boolean, tried: Boolean,
         notifPermanentlyDenied: Boolean, tileResult: Boolean?, sdk: Int, samsung: Boolean = false,
     ): Ui = when (step) {
-        Step.INTRO -> Ui(R.drawable.ill_dots, "나만의 멀미 예보 · 맞춤 완화",
-            "탈수록 나를 배워 '10분 안에 불편해질 것 같아요'를 미리 알려 주고, 나에게 편한 방법(점 모양·수평선·호흡)을 찾아 줘요. 배우는 건 모두 이 폰 안에서만 해요.\n\n" +
-                "화면 양옆 점은 차의 움직임을 보여 줘요(휴대폰 자체 점 기능을 쓰면 설정에서 '예보만'으로). 연구용 실험 앱이라 효과는 아직 확인 중이에요. 운전하는 사람은 쓰지 마세요.",
-            "다음", null, null, true)
+        Step.INTRO -> Ui(R.drawable.ill_dots, "멀미를 미리 알려요",
+            "화면 옆 점이 차의 흔들림을 보여 줘요",
+            "다음", null, null, true, note = FIRST_RUN_NOTICE)
         Step.OVERLAY -> {
             val ok = overlayOk
-            Ui(R.drawable.ill_overlay, "'다른 앱 위에 표시'를 켜 주세요",
-                "유튜브·웹툰을 보는 동안에도 점을 보여 주려면 필요해요. 점은 터치를 막지 않아요.\n\n1. 아래 '설정 열기'를 누르세요.\n2. 목록에서 RideDots 를 찾아 스위치를 켜세요.\n3. 뒤로 가기로 이 화면에 돌아오세요.",
-                if (ok) "다음" else if (tried) "설정 다시 열기" else "설정 열기",
-                if (ok) null else "나중에 하기",
-                when { ok -> "켜졌어요"; tried -> "아직 꺼져 있어요. 목록에서 RideDots → 스위치를 켠 뒤 뒤로 가기를 눌러 주세요. 나중에 홈 화면에서도 켤 수 있어요."; else -> null },
+            Ui(R.drawable.ill_overlay, "다른 앱 위에 표시",
+                "1. 아래 '설정 열기' 누르기\n2. RideDots 스위치 켜기\n3. 뒤로 가기",
+                if (ok) "다음" else "설정 열기",
+                if (ok) null else "나중에",
+                when { ok -> "켜졌어요"; tried -> "아직 꺼져 있어요"; else -> null },
                 ok)
         }
         Step.NOTIF -> {
             val ok = notifOk
-            Ui(R.drawable.ill_bell, "알림을 허용해 주세요",
-                "켜져 있는 동안 알림에 '정지' 버튼이 생겨 바로 끌 수 있어요. 멀미 예보 미리 알림도 여기로 와요.",
-                if (ok) "다음" else if (notifPermanentlyDenied) "알림 설정 열기" else "알림 허용",
-                if (ok) null else "나중에 하기",
+            Ui(R.drawable.ill_bell, "알림 허용",
+                "알림에서 바로 '정지'할 수 있어요",
+                if (ok) "다음" else if (notifPermanentlyDenied) "설정 열기" else "허용",
+                if (ok) null else "나중에",
                 when {
                     ok -> "허용됐어요"
-                    notifPermanentlyDenied -> "괜찮아요. 홈의 '정지'나 빠른 설정 타일로도 끌 수 있어요. 원하면 '알림 설정 열기'에서 켜 주세요."
-                    tried -> "괜찮아요. 홈의 '정지'나 빠른 설정 타일로도 끌 수 있어요."
+                    notifPermanentlyDenied || tried -> "괜찮아요. 타일로도 꺼요"
                     else -> null
                 }, ok)
         }
         Step.BATTERY -> {
             // v0.3.1: 실제 허용 상태로 판정한다. 한 번 눌렀다고 '다음'으로 바꾸지 않는다(설정 안 했으면 계속 '설정하기').
             val ok = batteryOk
-            Ui(R.drawable.ill_battery, "백그라운드 실행을 허용해 주세요",
-                "다른 앱을 보는 동안 휴대폰이 RideDots 를 재우면 점이 굳어요.\n\n'설정하기'를 누르고, 뜨는 창에서 '허용'을 누르면 끝이에요. 배터리를 조금 더 써요(켜 둔 동안만)." +
-                    if (samsung) "\n\n삼성 폰은 설정 탭 > 백그라운드 실행에서 '절전 예외'도 함께 켜 두면 더 좋아요." else "",
-                if (ok) "다음" else if (tried) "다시 설정하기" else "설정하기",
-                if (ok) null else "나중에 하기",
+            Ui(R.drawable.ill_battery, "앱이 잠들지 않게",
+                "뜨는 창에서 '허용'만 누르세요" + if (samsung) "\n삼성 폰은 나중에 설정 탭에서 한 번 더" else "",
+                if (ok) "다음" else if (tried) "다시 설정" else "설정하기",
+                if (ok) null else "나중에",
                 when {
-                    ok -> "허용됐어요. 점이 멈추지 않게 계속 돌아요."
-                    tried -> "아직 허용되지 않았어요. '다시 설정하기'를 누르거나, 나중에 설정 탭 '백그라운드 실행'에서 켤 수 있어요."
+                    ok -> "허용됐어요"
+                    tried -> "아직 안 됐어요"
                     else -> null
                 }, ok)
         }
-        Step.TILE -> Ui(R.drawable.ill_tile, "빠른 설정에 '멀미 점' 타일",
-            "화면 위에서 아래로 쓸어 내리면 앱을 열지 않고 켜고 끌 수 있어요.\n\n이 안내는 '도움말' 탭 > '시작 안내 다시 보기'로 언제든 다시 볼 수 있어요.",
+        Step.TILE -> Ui(R.drawable.ill_tile, "빠른 설정 타일",
+            "위에서 쓸어 내려 바로 켜고 꺼요",
             when (tileResult) { null -> if (sdk >= 33) "타일 추가" else "방법 보기"; else -> "시작하기" },
-            if (tileResult == null) "지금은 건너뛰기" else null,
-            when (tileResult) { true -> "타일이 추가됐어요"; false -> SystemActions.TILE_MANUAL_STEPS; null -> null },
-            tileResult == true)
+            if (tileResult == null) "건너뛰기" else null,
+            when (tileResult) { true -> "추가됐어요"; false -> SystemActions.TILE_MANUAL_STEPS; null -> null },
+            tileResult == true,
+            note = "이 안내는 도움말 탭에서 다시 볼 수 있어요")
     }
 
     /**
@@ -96,6 +102,10 @@ object OnboardingContent {
         val title = root.findViewById<TextView>(R.id.txtTitle)
         title.text = c.title
         root.findViewById<TextView>(R.id.txtBody).text = c.body
+        root.findViewById<TextView>(R.id.txtNote).apply {
+            visibility = if (c.note == null) View.GONE else View.VISIBLE
+            text = c.note
+        }
         root.findViewById<TextView>(R.id.txtResult).apply {
             visibility = if (c.result == null) View.GONE else View.VISIBLE
             text = if (c.resultOk) "✓  ${c.result}" else c.result

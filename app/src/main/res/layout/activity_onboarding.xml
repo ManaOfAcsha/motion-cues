@@ -87,7 +87,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_s"
-                android:textSize="17sp" />
+                android:textSize="@dimen/bd_text_heading" />
+
+            <!-- v0.10.0 작은 글씨 한 줄(첫 실행 고지 등). 없으면 숨김 -->
+            <TextView
+                android:id="@+id/txtNote"
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/txtResult"

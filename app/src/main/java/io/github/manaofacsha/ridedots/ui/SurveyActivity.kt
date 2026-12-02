@@ -48,7 +48,7 @@ class SurveyActivity : Activity() {
         val remaining = prefs.pendingSurveyIds.size
         findViewById<TextView>(R.id.txtWhich).text = buildString {
             append("탑승 시작: ").append(start?.replace('T', ' ')?.dropLast(5) ?: "알 수 없음")
-            if (remaining > 1) append("  ·  남은 설문 ").append(remaining).append("건")
+            if (remaining > 1) append(" · 남은 ").append(remaining).append("건")
         }
         // v0.7.0 연구 참여 중이면: 앉은 방향(선택)을 묻고, 무엇이 서버로 가는지 밝힌다.
         val study = Research.state(this)
@@ -57,11 +57,11 @@ class SurveyActivity : Activity() {
             findViewById<TextView>(R.id.txtStudyNote).apply {
                 visibility = android.view.View.VISIBLE
                 text = if (study.consent?.health == true)
-                    "연구 참여 중: 저장하면 이 답(멀미 점수 포함)과 탑승 요약이 연구 서버로 가요. 건너뛰면 설문 없이 탑승 요약만 가요."
-                else "연구 참여 중: 저장하면 탈것·화면·앉은 방향과 탑승 요약이 연구 서버로 가요. 멀미 점수는 보내지 않아요(건강 정보 동의 안 함)."
+                    "연구 참여 중 · 저장하면 답(멀미 점수 포함)도 서버로 가요"
+                else "연구 참여 중 · 저장하면 답(멀미 점수 빼고)도 서버로 가요"
             }
         }
-        bind(R.id.seekMax, R.id.labelMax, "탑승 중 가장 심했을 때")
+        bind(R.id.seekMax, R.id.labelMax, "가장 심할 때")
         bind(R.id.seekEnd, R.id.labelEnd, "지금")
 
         findViewById<Button>(R.id.btnSave).setOnClickListener {
@@ -83,7 +83,7 @@ class SurveyActivity : Activity() {
                 else -> ""
             }
             if (R.id.seekMax !in touched || R.id.seekEnd !in touched || ride.isEmpty() || screen.isEmpty()) {
-                Toast.makeText(this, "멀미 정도 두 개(0도 괜찮아요)와 탈것·화면 사용을 모두 골라 주세요.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "네 가지 모두 골라 주세요 (0도 돼요)", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             val max = findViewById<SeekBar>(R.id.seekMax).progress
@@ -99,7 +99,7 @@ class SurveyActivity : Activity() {
             prefs.removePendingSurvey(id)
             Research.onSurveyDone(this, id)
             Toast.makeText(
-                this, if (ok) "저장했습니다. 고맙습니다!" else "해당 탑승 기록을 찾지 못해 저장하지 못했어요.",
+                this, if (ok) "저장했어요. 고마워요!" else "해당 탑승 기록을 찾지 못해 저장하지 못했어요.",
                 Toast.LENGTH_SHORT,
             ).show()
             next(prefs)
@@ -129,7 +129,7 @@ class SurveyActivity : Activity() {
         val label = findViewById<TextView>(labelId)
         seek.max = 10
         seek.progress = 0
-        label.text = "$prefix: 아직 안 고름 (막대를 움직여 주세요)"
+        label.text = "$prefix: 막대를 움직여요"
         if (Build.VERSION.SDK_INT >= 30) seek.stateDescription = "아직 안 고름"
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) {

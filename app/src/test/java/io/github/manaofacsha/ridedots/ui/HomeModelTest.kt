@@ -29,7 +29,7 @@ class HomeModelTest {
         assertEquals(NoticeKind.NOTIF_OFF, HomeModel.notice(all.copy(hasOverlay = true, lastProblem = null)))
         assertEquals(NoticeKind.SURVEY, HomeModel.notice(all.copy(hasOverlay = true, lastProblem = null, notifBlocked = false)))
         assertEquals(null, HomeModel.notice(off.copy(updateReadyName = "0.3.0")))
-        assertEquals(UpdateBanner("새 버전 0.3.0 — 누르면 설치", true), HomeModel.banner(off.copy(updateReadyName = "0.3.0")))
+        assertEquals(UpdateBanner("새 버전 0.3.0 · 설치", true), HomeModel.banner(off.copy(updateReadyName = "0.3.0")))
         assertNull(HomeModel.notice(off))
     }
 

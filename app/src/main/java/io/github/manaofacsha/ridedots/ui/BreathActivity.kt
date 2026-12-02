@@ -61,6 +61,7 @@ class BreathActivity : Activity() {
         phaseText = findViewById(R.id.txtBreathPhase)
         findViewById<Button>(R.id.btnBreathDone).setOnClickListener { finish() }
         vibe = findViewById(R.id.swBreathVibe)
+        Fold.info(findViewById(R.id.btnBreathInfo), "호흡 도우미") { getString(R.string.breath_detail) }
         handleOnset(intent)
     }
 
@@ -86,11 +87,14 @@ class BreathActivity : Activity() {
         io.github.manaofacsha.ridedots.service.CueService.markOnset(this)
         box.visibility = View.VISIBLE
         box.text = if (io.github.manaofacsha.ridedots.service.CueService.running)
-            "기록했어요. 다음부터는 이 지점 전에 미리 알려 드릴게요.\n지금은 화면을 끄고 눈을 감거나, 앞(바깥) 멀리를 보는 게 가장 좋아요. 원을 몇 번 따라 한 뒤 눈을 감고 진동에 맞춰 숨 쉬어 보세요."
-        else "점이 꺼져 있어 이번엔 기록하지 않았어요.\n화면을 끄고 눈을 감거나 앞(바깥)을 보세요."
+            ONSET_TEXT
+        else ONSET_OFF_TEXT
     }
 
     companion object {
+        /** v0.10.0 글 줄이기: ✓ 기록 + 지금 할 일 하나(눈 감기·바깥 보기가 호흡보다 근거가 앞섬) */
+        const val ONSET_TEXT = "✓ 기록했어요 · 다음엔 미리 알려요\n👀 화면 끄고 눈 감기, 또는 바깥 보기"
+        const val ONSET_OFF_TEXT = "꺼져 있어 기록 안 했어요\n👀 화면 끄고 눈 감기, 또는 바깥 보기"
         const val EXTRA_ONSET = "onset"
         const val EXTRA_FROM_WARNING = "from_warning"
     }

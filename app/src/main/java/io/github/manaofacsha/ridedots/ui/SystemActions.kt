@@ -67,7 +67,9 @@ object SystemActions {
         return openAppDetails(a)
     }
 
-    const val SAMSUNG_STEPS = "삼성 폰은 한 가지 더: 설정 > 배터리 > 백그라운드 사용 제한 → '사용하지 않는 앱을 절전 상태로 전환'을 끄거나, '절전 예외 앱'에 RideDots 를 추가하세요."
+    /** v0.10.0 짧게: 한 경로만(설정 카드 ⓘ·온보딩). 다른 길('사용하지 않는 앱 절전' 끄기)은 [SAMSUNG_STEPS_MORE]. */
+    const val SAMSUNG_STEPS = "삼성: 배터리 > 백그라운드 사용 제한 > '절전 예외 앱'에 RideDots 추가"
+    const val SAMSUNG_STEPS_MORE = "삼성 폰은 한 가지 더: 설정 > 배터리 > 백그라운드 사용 제한 → '사용하지 않는 앱을 절전 상태로 전환'을 끄거나, '절전 예외 앱'에 RideDots 를 추가하세요."
 
     /** 앱 정보 화면(배터리 > 제한 없음). 허용 창이 안 뜨는 기기의 마지막 길. */
     fun openAppDetails(a: Activity) = runCatching {
@@ -97,5 +99,5 @@ object SystemActions {
         }.onFailure { done(false) }
     }
 
-    const val TILE_MANUAL_STEPS = "1. 화면 맨 위에서 아래로 두 번 쓸어 내리세요.\n2. 연필(편집) 버튼을 누르세요.\n3. '멀미 점' 타일을 위 칸으로 끌어다 놓으세요."
+    const val TILE_MANUAL_STEPS = "① 위에서 두 번 쓸어내리기\n② 연필(편집) 누르기\n③ '멀미 점'을 위 칸으로 끌기"
 }

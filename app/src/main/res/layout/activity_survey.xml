@@ -15,13 +15,13 @@
             style="@style/Bd.Text.Title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="탑승 후 설문" />
+            android:text="탑승 설문" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="멀미 정도를 0(괜찮음)~10(구토)으로 골라 주세요. 메스꺼움은 6부터입니다." />
+            android:text="0 괜찮음 ~ 10 구토 · 6부터 메스꺼움" />
 
         <TextView
             android:id="@+id/txtWhich"
@@ -54,22 +54,22 @@
         </LinearLayout>
 
         <LinearLayout style="@style/Bd.Card">
-            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="화면으로 주로 무엇을 했나요?" />
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="화면으로 뭘 했나요?" />
             <RadioGroup
                 android:id="@+id/rgScreen"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
-                <RadioButton android:id="@+id/screenRead" style="@style/Bd.Choice" android:text="글 읽기 (기사·웹툰·메신저)" />
+                <RadioButton android:id="@+id/screenRead" style="@style/Bd.Choice" android:contentDescription="글 읽기, 기사·웹툰·메신저" android:text="글 읽기" />
                 <RadioButton android:id="@+id/screenVideo" style="@style/Bd.Choice" android:text="영상 보기" />
                 <RadioButton android:id="@+id/screenGame" style="@style/Bd.Choice" android:text="게임" />
-                <RadioButton android:id="@+id/screenMixed" style="@style/Bd.Choice" android:text="이것저것 섞어서" />
-                <RadioButton android:id="@+id/screenLittle" style="@style/Bd.Choice" android:text="화면을 거의 안 봄" />
+                <RadioButton android:id="@+id/screenMixed" style="@style/Bd.Choice" android:text="섞어서" />
+                <RadioButton android:id="@+id/screenLittle" style="@style/Bd.Choice" android:text="거의 안 봄" />
             </RadioGroup>
         </LinearLayout>
 
         <!-- v0.7.0 연구 참여 중일 때만: 앉은 방향(선택) + 무엇이 보내지는지 -->
         <LinearLayout android:id="@+id/cardSeat" style="@style/Bd.Card" android:visibility="gone">
-            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="어느 쪽을 보고 있었나요? (선택)" />
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="어느 쪽을 봤나요? (선택)" />
             <RadioGroup
                 android:id="@+id/rgSeat"
                 android:layout_width="match_parent"

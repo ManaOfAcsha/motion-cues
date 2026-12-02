@@ -100,7 +100,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (ui.tab != 0) { ui.selectTab(0); return }
-        if (CueService.running) Toast.makeText(this, "점은 계속 켜져 있어요. 끌 때는 알림이나 타일의 '정지'.", Toast.LENGTH_SHORT).show()
+        if (CueService.running) Toast.makeText(this, "점은 계속 켜져 있어요 · 알림에서 정지", Toast.LENGTH_SHORT).show()
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -155,12 +155,17 @@ class MainActivity : Activity() {
             samsung = SystemActions.isSamsung(),
             study = studyInfo(),
             forecast = AiText.forecastCard(running, CueService.forecastNow, CueService.remedyNow, ai, CueService.currentContext,
-                CueService.gaugeLine?.contains("불편 기록함") == true || CueService.onsetMarked),
+                CueService.gaugeLine?.contains("불편 기록") == true || CueService.onsetMarked),
             modelHeadline = AiText.modelHeadline(ai),
             modelDetails = AiText.modelDetails(ai),
             tailorHeadline = io.github.manaofacsha.ridedots.ai.Bandit.headline(ai.bandit, io.github.manaofacsha.ridedots.ai.Ai.tailorPause(prefs)),
             tailorDetails = if (ai.bandit.total < 1.0) emptyList() else io.github.manaofacsha.ridedots.ai.Bandit.details(ai.bandit),
             aiHasData = ai.rides.isNotEmpty(),
+            // v0.10.0 막대 그림용 원자료
+            ai = ai,
+            tailorPaused = io.github.manaofacsha.ridedots.ai.Ai.tailorPause(prefs),
+            pattern = pattern,
+            effect = effect,
         )
     }
 
@@ -204,7 +209,7 @@ class MainActivity : Activity() {
             })
             UiAction.ADD_TILE -> SystemActions.requestAddTile(this) { ok ->
                 if (!ok) BdDialog.show(this, DLG_TILE)
-                else Toast.makeText(this, "빠른 설정에 '멀미 점' 타일이 있어요.", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(this, "타일이 이미 있어요", Toast.LENGTH_SHORT).show()
             }
             UiAction.BATTERY -> SystemActions.requestIgnoreBattery(this)
             UiAction.BATTERY_SAMSUNG -> SystemActions.openSamsungBattery(this)
@@ -218,11 +223,11 @@ class MainActivity : Activity() {
             UiAction.STUDY_JOIN -> startActivity(Intent(this, ConsentActivity::class.java))
             UiAction.STUDY_SENT -> startActivity(Intent(this, SentDataActivity::class.java))
             UiAction.STUDY_PROFILE -> startActivity(Intent(this, ProfileActivity::class.java))
-            UiAction.STUDY_RETRY -> { Research.syncSoon(this); Toast.makeText(this, "보내는 중이에요…", Toast.LENGTH_SHORT).show() }
+            UiAction.STUDY_RETRY -> { Research.syncSoon(this); Toast.makeText(this, "보내는 중…", Toast.LENGTH_SHORT).show() }
             UiAction.STUDY_WITHDRAW -> BdDialog.show(this, DLG_WITHDRAW, onPositive = {
                 Research.withdraw(this)
                 render()
-                Toast.makeText(this, "연구 참여를 그만뒀어요. 이제 아무것도 보내지 않아요.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "그만뒀어요. 이제 보내지 않아요", Toast.LENGTH_LONG).show()
             })
             UiAction.LINK_PRIVACY -> SystemActions.openUrl(this, ConsentText.PRIVACY_URL)
             UiAction.SETTINGS_CHANGED -> {}
@@ -232,10 +237,10 @@ class MainActivity : Activity() {
                 listOf("차·버스", "기차·전철", "배")) { k ->
                 val c = listOf(io.github.manaofacsha.ridedots.context.Ctx.ROAD, io.github.manaofacsha.ridedots.context.Ctx.RAIL, io.github.manaofacsha.ridedots.context.Ctx.BOAT)[k]
                 CueService.correctContext(this, c)
-                Toast.makeText(this, "고쳤어요. 이번 탑승은 '${c.label}'(으)로 보고, 다음부터 비슷한 흔들림을 알아봐요.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "고쳤어요: ${c.label}", Toast.LENGTH_LONG).show()
             }
             UiAction.UPDATE_BANNER -> if (ui.bannerInstall) installNow() else {
-                Toast.makeText(this, "타는 중에는 설치하지 않아요. 내려서 '정지'를 누른 뒤 이 배너를 눌러 주세요.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "내려서 '정지' 후 설치해요", Toast.LENGTH_LONG).show()
             }
             UiAction.AI_CLEAR -> BdDialog.show(this, DLG_CLEAR_AI, onPositive = {
                 io.github.manaofacsha.ridedots.ai.Ai.clear(this)
@@ -280,8 +285,8 @@ class MainActivity : Activity() {
         // 온보딩을 건너뛴 사람만: 처음 시작할 때 한 번, 이유와 함께 알림 권한을 묻는다.
         if (Build.VERSION.SDK_INT >= 33 && !prefs.notifRequested && !SystemActions.notifGranted(this)) {
             prefs.notifRequested = true
-            BdDialog.show(this, BdDialog.Spec("알림을 허용해 주세요",
-                "켜져 있는 동안 알림에 '정지'·'속 불편해요' 버튼이 보이고, 멀미 예보 미리 알림도 여기로 와요.\n\n허용하지 않아도 앱이나 빠른 설정 타일에서 끌 수 있습니다.",
+            BdDialog.show(this, BdDialog.Spec("알림 허용",
+                "알림에서 바로 '정지'할 수 있어요.\n안 해도 앱·타일로 꺼요.",
                 "계속"),
                 onPositive = { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF) },
                 onDismiss = { CueService.start(this) })
@@ -322,13 +327,17 @@ class MainActivity : Activity() {
         private const val REQ_NOTIF = 1
 
         // 확인 창 글(화면 캡처 테스트도 같은 글을 쓴다)
-        val DLG_UNKNOWN_SOURCES = BdDialog.Spec("설치 허용이 한 번 필요해요",
-            "1. 아래 '설정 열기'를 누르세요.\n2. 'RideDots' 의 '이 출처 허용'을 켜세요.\n3. 뒤로 가기로 돌아와 '지금 설치'를 다시 누르세요.\n\n한 번만 켜 두면, 안드로이드 12 이상에서는 다음부터 대부분 확인 창 없이 자동으로 업데이트됩니다.",
-            "설정 열기", "나중에")
+        // v0.10.0 글 줄이기: 제목 짧게 · 본문 1~2줄 · 버튼은 동사. 긴 목록·근거는 details(자세히 ▸)로 접는다(지우지 않음).
+        val DLG_UNKNOWN_SOURCES = BdDialog.Spec("설치 허용 필요",
+            "1. '설정 열기'\n2. '이 출처 허용' 켜기\n3. 돌아와서 다시 설치",
+            "설정 열기", "나중에",
+            details = "한 번만 켜 두면, 안드로이드 12 이상에서는 다음부터 대부분 확인 창 없이 자동으로 업데이트됩니다.")
         val DLG_STOP_INSTALL = BdDialog.Spec("끄고 설치할까요?",
-            "점 표시를 끄고 설치합니다. 설치하는 동안 앱이 잠깐 닫혔다 열립니다.", "끄고 설치", "나중에")
-        val DLG_RESEARCH = BdDialog.Spec("연구 기록 켜기",
-            "켜 두면 탑승할 때마다 아래 내용만 이 휴대폰 안에 저장합니다.\n\n" +
+            "앱이 잠깐 닫혔다 열려요.", "설치", "나중에")
+        val DLG_RESEARCH = BdDialog.Spec("기록 켜기",
+            "탑승 요약을 이 폰에만 저장해요.\n인터넷으로 보내지 않아요.",
+            "켜기", "취소",
+            details = "저장하는 것:\n" +
                 "• 시작·끝 시각, 사용 시간, 화면이 꺼져 있던 시간\n• 흔들림 크기 요약(평균·상위 5%·최대, 움직인 비율)과 점이 보인 비율\n" +
                 "• 센서 종류·샘플 수·센서 멈춤 횟수, 앱 버전\n" +
                 "• 점 설정값·상황별 설정 이름, 이번 탑승 조건(점 보이기/숨기기)\n" +
@@ -336,19 +345,22 @@ class MainActivity : Activity() {
                 "• 설문 없이 쓰는 지표: 화면을 끊지 않고 본 최장 시간, 타는 중에 껐는지, 약한 신호(화면을 끄고 한동안 안 봄 등)\n\n" +
                 "멀미 정도는 건강과 관련된 정보입니다. 위치, 이름, 연락처, 기기 번호는 저장하지 않으며 이 기록은 인터넷으로 보내지 않습니다('연구 참여'를 따로 켜고 동의한 경우에만 요약을 보냅니다). " +
                 "직접 '기록 내보내기'를 눌러야만 파일이 밖으로 나가고, 언제든 '기록 모두 지우기'로 지울 수 있습니다. " +
-                "속이 안 좋으면 언제든 실험을 멈추세요.",
-            "동의하고 켜기", "취소")
-        val DLG_CLEAR = BdDialog.Spec("기록을 모두 지울까요?",
-            "기기에 저장된 연구 기록을 모두 지웁니다. 되돌릴 수 없습니다.", "지우기", "취소", danger = true)
-        val DLG_CLEAR_PATTERN = BdDialog.Spec("멀미 패턴 기록을 지울까요?",
-            "'속 불편해요' 기록과 탑승별 흔들림 노출량을 지웁니다. 미리 알림은 다시 3번 기록할 때까지 멈춥니다. 되돌릴 수 없습니다.",
-            "지우기", "취소", danger = true)
-        val DLG_WITHDRAW = BdDialog.Spec(ConsentText.WITHDRAW_TITLE, ConsentText.WITHDRAW_BODY, "그만두고 지우기", "취소", danger = true)
-        val DLG_CLEAR_AI = BdDialog.Spec("예보·맞춤 학습 기록을 지울까요?",
-            "멀미 예보와 맞춤 찾기가 배운 탑승 기록(1분마다의 흔들림 요약·'속 불편해요'·한 번 누르기)과 탈것 고친 기록을 지웁니다. 예보는 처음(일반 기준)부터 다시 배워요. 되돌릴 수 없습니다.",
-            "지우기", "취소", danger = true)
-        val DLG_NO_RECORDS = BdDialog.Spec(null, "아직 저장된 기록이 없습니다.", "확인")
-        val DLG_TILE = BdDialog.Spec("타일은 이렇게 추가해요", SystemActions.TILE_MANUAL_STEPS, "확인")
+                "속이 안 좋으면 언제든 실험을 멈추세요.")
+        val DLG_CLEAR = BdDialog.Spec("기록을 지울까요?",
+            "되돌릴 수 없어요.", "지우기", "취소", danger = true)
+        val DLG_CLEAR_PATTERN = BdDialog.Spec("패턴을 지울까요?",
+            "미리 알림은 3번 다시 기록할 때까지 멈춰요.\n되돌릴 수 없어요.",
+            "지우기", "취소", danger = true,
+            details = "'속 불편해요' 기록과 탑승별 흔들림 노출량을 지웁니다.")
+        val DLG_WITHDRAW = BdDialog.Spec("참여를 그만둘까요?",
+            "보내기를 멈추고 서버 기록을 지워요.", "그만두기", "취소", danger = true,
+            details = ConsentText.WITHDRAW_BODY)
+        val DLG_CLEAR_AI = BdDialog.Spec("학습 기록을 지울까요?",
+            "예보를 처음부터 다시 배워요.\n되돌릴 수 없어요.",
+            "지우기", "취소", danger = true,
+            details = "멀미 예보와 맞춤 찾기가 배운 탑승 기록(1분마다의 흔들림 요약·'속 불편해요'·한 번 누르기)과 탈것 고친 기록을 지웁니다.")
+        val DLG_NO_RECORDS = BdDialog.Spec(null, "아직 기록이 없어요.", "확인")
+        val DLG_TILE = BdDialog.Spec("타일 추가 방법", SystemActions.TILE_MANUAL_STEPS, "확인")
         private const val K_TAB = "tab"
 
         /** 이 화면이 사용자에게 보이는 중인지(업데이트가 쓰는 중에 앱을 닫지 않도록). */

@@ -13,36 +13,56 @@ object AiText {
     /** 화면에는 10% 단위로만(정밀해 보이는 숫자가 측정된 정확도처럼 읽히지 않게) */
     fun roundPct(v: Double) = "${(Math.round(v * 10).toInt() * 10).coerceIn(0, 100)}%"
 
+    /**
+     * v0.10.0 홈 예보 카드: 글 대신 신호등(level) + 큰 글자(big) + 짧은 배지. 자세한 설명·고지는 [ForecastCard.body](ⓘ 창)로.
+     * 한계·추정 표시는 지우지 않고 배지("추정"/"배우는 중")로 남긴다(docs/UX.md §11 원칙 6).
+     */
     fun forecastCard(running: Boolean, now: Forecast.Now?, remedy: Remedy?, ai: Ai.Snapshot, ctx: Ctx, onsetMarked: Boolean): ForecastCard {
+        val note = "참고용 추정이에요. 정확도는 아직 확인 전이고, 의료적 판단이 아니에요. 운전 중에는 쓰지 마세요."
         if (!running) {
             val t = ai.trained
-            val body = when {
-                t.ridesUsed == 0 -> "켜고 타면 1분마다 '앞으로 10분 안에 불편해질 가능성'을 알려 드려요. 처음엔 문헌을 참고해 정한 대략적인 기준(검증 전)으로 시작해 탈수록 나에게 맞춰져요."
-                !t.learned -> "탑승 ${t.ridesUsed}번 기록 · 아직 배우는 중이에요('속 불편해요' ${t.strongOnsets}/${Forecast.MIN_RIDES}). 불편할 때 한 번만 눌러 주세요."
-                else -> "탑승 ${t.ridesUsed}번으로 배운 나만의 예보예요. 켜고 타면 1분마다 알려 드려요."
+            val (line, badge) = when {
+                t.ridesUsed == 0 -> "켜고 타면 멀미를 미리 알려요" to null
+                !t.learned -> "불편할 때 '불편해요'를 눌러 주세요" to "배우는 중"
+                else -> "✓ 나에게 맞춰 배웠어요" to null
             }
-            return ForecastCard("멀미 예보 (참고용)", "$body\n운전 중에는 쓰지 마세요.", -1, false)
+            val more = when {
+                t.ridesUsed == 0 -> "켜고 타면 1분마다 '앞으로 10분 안에 불편해질 가능성'을 알려 드려요. 처음엔 문헌을 참고해 정한 대략적인 기준(검증 전)으로 시작해 탈수록 나에게 맞춰져요."
+                !t.learned -> "탑승 ${t.ridesUsed}번 기록 · '불편해요' ${t.strongOnsets}/${Forecast.MIN_RIDES}번. ${Forecast.MIN_RIDES}번 모이면 '내 예보'가 돼요."
+                else -> "탑승 ${t.ridesUsed}번으로 배운 나만의 예보예요."
+            }
+            return ForecastCard("멀미 예보", "$more\n\n$note", -1, false,
+                big = "", bigSub = line, badge = badge,
+                learnDone = if (t.ridesUsed > 0 && !t.learned) t.strongOnsets.coerceAtMost(Forecast.MIN_RIDES) else 0,
+                learnTotal = if (t.ridesUsed > 0 && !t.learned) Forecast.MIN_RIDES else 0)
         }
-        val ctxLine = if (ctx.vehicle) "탈것: ${ctx.label}" else ""
+        val vehicle = if (ctx.vehicle) ctx.label else null
+        val ctxLine = vehicle?.let { "탈것: $it" }.orEmpty()
         val tailor = remedy?.let { "이번 탑승: ${it.short}(맞춤 찾기)" }.orEmpty()
         if (now == null) {
-            return ForecastCard("멀미 예보 · 재는 중",
-                listOf("1분쯤 흔들림을 재고 나서 알려 드려요.", ctxLine, tailor).filter { it.isNotBlank() }.joinToString("\n"),
-                -1, true, onsetMarked)
+            return ForecastCard("멀미 예보",
+                listOf("1분쯤 흔들림을 재고 나서 알려 드려요.", ctxLine, tailor, note).filter { it.isNotBlank() }.joinToString("\n"),
+                -1, true, onsetMarked, big = "재는 중", bigSub = "1분쯤 걸려요", badge = "추정", vehicle = vehicle)
         }
         val level = when (now.level) { Forecast.Level.CLEAR -> 0; Forecast.Level.CAUTION -> 1; Forecast.Level.SOON -> 2 }
+        val (big, sub) = when {
+            now.level == Forecast.Level.SOON -> "바깥 보세요" to "2~3분 동안 화면 끄기"
+            now.minutesToSoon != null -> "${now.minutesToSoon}분 뒤" to "불편해질 수 있어요"
+            else -> "괜찮아요" to "멀미 걱정 적어요"
+        }
         val eta = when {
             now.level == Forecast.Level.SOON -> "지금 2~3분만 화면에서 눈을 떼고 앞(바깥)을 보세요."
             now.minutesToSoon != null -> "이대로면 약 ${now.minutesToSoon}분 뒤 '곧 불편'이에요."
             else -> "지금 흐름이면 당분간 낮은 편이에요."
         }
-        val why = now.reason?.takeIf { now.level != Forecast.Level.CLEAR }?.let { "이유: $it" }.orEmpty()
-        val learning = if (now.learning) "아직 배우는 중이라 대략적인 기준(검증 전)이 섞여 있어요." else ""
-        val note = "참고용 · 정확도 확인 전 · 의료적 판단 아님"
+        val why = now.reason?.takeIf { now.level != Forecast.Level.CLEAR }
+        val learning = if (now.learning) "아직 배우는 중이라 대략적인 기준(검증 전)이 섞여 있어요." else "10분 안 가능성 약 ${roundPct(now.p)}."
         return ForecastCard(
-            "멀미 예보: ${now.level.label}" + if (now.learning) " (배우는 중·참고용)" else " (10분 안 약 ${roundPct(now.p)}·참고용)",
-            listOf(eta, why, learning, listOf(ctxLine, tailor).filter { it.isNotBlank() }.joinToString(" · "), note).filter { it.isNotBlank() }.joinToString("\n"),
+            "멀미 예보",
+            listOf("지금: ${now.level.label}", eta, why?.let { "이유: $it" }.orEmpty(), learning, ctxLine, tailor, note)
+                .filter { it.isNotBlank() }.joinToString("\n"),
             level, true, onsetMarked,
+            big = big, bigSub = sub, badge = if (now.learning) "배우는 중" else "추정", reason = why, vehicle = vehicle,
         )
     }
 

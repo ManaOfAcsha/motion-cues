@@ -70,6 +70,23 @@ class Bd(val ctx: Context) {
         setOnCheckedChangeListener { _, c -> onChange(c) }
     }
 
+    /** v0.10.0 아이콘 + 한 줄(큰 글씨). 아이콘은 낭독하지 않는다. */
+    fun iconLine(icon: String, t: CharSequence, onAccent: Boolean = false) = TextView(ctx, null, 0, R.style.Bd_Text).apply {
+        text = "$icon  $t"
+        contentDescription = t
+        textSize = 17f
+        setPadding(0, px(6), 0, 0)
+        if (onAccent) setTextColor(ctx.getColor(R.color.bd_on_accent))
+    }
+
+    /** v0.10.0 '자세히 ▸' + 접힌 내용(처음엔 접힘). 반환한 두 뷰를 차례로 붙인다. */
+    fun fold(vararg kids: View): List<View> {
+        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; kids.forEach { addView(it) } }
+        val toggle = Button(ctx, null, 0, R.style.Bd_TextButton).apply { setPadding(0, 0, px(8), 0) }
+        Fold.bind(toggle, box)
+        return listOf(toggle, box)
+    }
+
     /** 칩 여러 개 중 하나만(직접 관리 — FlowLayout 은 RadioGroup 이 아니므로). */
     fun chips(options: List<Pair<String, String>>, selected: String?, onPick: (String) -> Unit): FlowLayout {
         val flow = FlowLayout(ctx)
@@ -133,7 +150,7 @@ class ConsentActivity : Activity(), ConsentViews.Actions {
     }
     override fun join(c: ResearchSchema.Consent) {
         if (Research.join(this, c)) { step = 4; show() }
-        else Toast.makeText(this, "참여를 시작하지 못했어요. 이미 참여 중인지 확인해 주세요.", Toast.LENGTH_LONG).show()
+        else Toast.makeText(this, "참여를 시작하지 못했어요", Toast.LENGTH_LONG).show()
     }
     override fun profile() { startActivity(android.content.Intent(this, ProfileActivity::class.java)); finish() }
 }
@@ -156,15 +173,22 @@ object ConsentViews {
         return sv
     }
 
+    private fun inkOnAccent(v: View) {
+        if (v is TextView) v.setTextColor(v.context.getColor(R.color.bd_on_accent))
+        if (v is ViewGroup) for (i in 0 until v.childCount) inkOnAccent(v.getChildAt(i))
+    }
+
     private fun onAccent(b: Bd, t: CharSequence) = b.body(t).apply { setTextColor(b.ctx.getColor(R.color.bd_on_accent)) }
 
     private fun intro(b: Bd, col: LinearLayout, a: Actions) {
         col.addView(b.tag("연구 참여 · 1/4"))
         col.addView(b.title(ConsentText.INTRO_TITLE))
-        col.addView(b.card(R.drawable.bd_card_sky, *ConsentText.INTRO.map { onAccent(b, Bd.rich("• $it")) }.toTypedArray()))
-        col.addView(b.button("개인정보처리방침 전문 보기", R.style.Bd_Button_Link) { a.privacy() })
+        val card = b.card(R.drawable.bd_card_sky, *ConsentText.INTRO_SHORT.map { (i, t) -> b.iconLine(i, t, onAccent = true) }.toTypedArray())
+        b.fold(*ConsentText.INTRO.map { onAccent(b, Bd.rich("• $it")) }.toTypedArray()).forEach { card.addView(it.also { v -> (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_on_accent)) }) }
+        col.addView(card)
         col.addView(b.button("다음", R.style.Bd_Button_Yellow) { a.next() })
         col.addView(b.button(ConsentText.LATER_BUTTON) { a.later() })
+        col.addView(b.button("개인정보처리방침", R.style.Bd_Button_Link) { a.privacy() })
     }
 
     private fun question(b: Bd, col: LinearLayout, a: Actions, step: Int, q: String, yes: String, noMsg: String) {
@@ -178,24 +202,34 @@ object ConsentViews {
         val on = preChecked.toMutableSet()
         col.addView(b.tag("연구 참여 · 4/4"))
         col.addView(b.title("무엇에 동의하나요?"))
-        col.addView(b.muted("항목마다 따로 골라 주세요. 필수 두 개에 동의해야 참여할 수 있고, 선택은 안 해도 돼요. 연구 참여 자체를 안 해도 앱은 똑같아요."))
+        col.addView(b.muted("필수 2개에 동의하면 참여돼요"))
         var join: Button? = null
         fun refresh() { join?.isEnabled = ConsentText.RIDE in on && ConsentText.OVERSEAS in on }
         for (item in ConsentText.ITEMS) {
             val card = b.card(if (item == ConsentText.HEALTH) R.drawable.bd_card_pink else R.drawable.bd_card_surface)
             card.addView(b.tag(item.tag))
-            card.addView(b.heading(item.title))
+            card.addView(b.heading(item.headline).apply { if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
+            // 핵심 고지(무엇·왜·얼마나·거부권)는 늘 보이게 한 줄씩. 전문은 접어 둔다(지우지 않음).
+            for ((k, v) in item.short) card.addView(b.body(Bd.rich("**$k** $v")))
+            val full = mutableListOf<View>(b.body(Bd.rich("**${item.title}**")))
             for ((what, why, keep) in item.rows) {
-                card.addView(b.body(Bd.rich("**무엇을** $what")))
-                card.addView(b.body(Bd.rich("**왜** $why")))
-                card.addView(b.body(Bd.rich("**얼마나** $keep")))
+                full += b.body(Bd.rich("**무엇을** $what"))
+                full += b.body(Bd.rich("**왜** $why"))
+                full += b.body(Bd.rich("**얼마나** $keep"))
             }
-            card.addView(b.muted(item.note))
+            full += b.muted(item.note)
+            b.fold(*full.toTypedArray()).forEach { card.addView(it) }
             card.addView(b.check(Bd.rich(item.check)) { c -> if (c) on += item else on -= item; refresh() }.apply { isChecked = item in on })
+            // 분홍 카드 위 글자는 다크 모드에서도 검정(대비 4.5:1)
+            if (item == ConsentText.HEALTH) inkOnAccent(card)
             col.addView(card)
         }
-        col.addView(b.card(R.drawable.bd_card_lime, *ConsentText.WHERE.map { onAccent(b, "• $it") }.toTypedArray()))
-        col.addView(b.button("개인정보처리방침 전문 보기", R.style.Bd_Button_Link) { a.privacy() })
+        val where = b.card(R.drawable.bd_card_lime, *ConsentText.WHERE_SHORT.map { (i, t) -> b.iconLine(i, t, onAccent = true) }.toTypedArray())
+        b.fold(*ConsentText.WHERE.map { onAccent(b, "• $it") }.toTypedArray()).forEach { v ->
+            (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_on_accent)); where.addView(v)
+        }
+        col.addView(where)
+        col.addView(b.button("개인정보처리방침", R.style.Bd_Button_Link) { a.privacy() })
         join = b.button(ConsentText.JOIN_BUTTON, R.style.Bd_Button_Yellow) {
             a.join(ResearchSchema.Consent(ride = ConsentText.RIDE in on, health = ConsentText.HEALTH in on, profile = ConsentText.PROFILE in on,
                 overseas = ConsentText.OVERSEAS in on, age19 = true, korea = true))
@@ -206,12 +240,14 @@ object ConsentViews {
     }
 
     private fun done(b: Bd, col: LinearLayout, a: Actions, offerProfile: Boolean) {
-        col.addView(b.title("참여해 주셔서 고마워요"))
-        col.addView(b.card(R.drawable.bd_card_lime,
-            onAccent(b, "이제 탑승이 끝나면(한 번 누르기를 물었으면 답하거나 하루 뒤) 요약이 연구 서버로 가요. 보낸 내용은 내 기록 탭 > 연구 참여 > '보낸 데이터 보기'에서 볼 수 있어요."),
-            onAccent(b, "참여를 시작하기 전에 탄 기록은 보내지 않아요. 그만두기도 같은 곳에 있어요."),
-        ))
-        if (offerProfile) col.addView(b.button("나에 대한 질문 답하기 (1~2분, 선택)", R.style.Bd_Button_Yellow) { a.profile() })
+        col.addView(b.title("고마워요!"))
+        val card = b.card(R.drawable.bd_card_lime,
+            b.iconLine("✓", "탑승이 끝나면 요약을 보내요", onAccent = true),
+            b.iconLine("👀", "내 기록 › 보낸 데이터 보기", onAccent = true))
+        b.fold(onAccent(b, "한 번 누르기를 물었으면 답한 뒤, 아니면 하루 뒤에 보내요. 참여를 시작하기 전에 탄 기록은 보내지 않아요. 그만두기도 내 기록 탭 > 연구 참여에 있어요."))
+            .forEach { v -> (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_on_accent)); card.addView(v) }
+        col.addView(card)
+        if (offerProfile) col.addView(b.button("나에 대한 질문 (선택)", R.style.Bd_Button_Yellow) { a.profile() })
         col.addView(b.button("닫기") { a.later() })
     }
 }
@@ -234,14 +270,14 @@ class ProfileActivity : Activity() {
         val b = Bd(this)
         val (sv, col) = b.page()
         col.addView(b.title("나에 대한 질문 (선택)"))
-        col.addView(b.muted("모두 선택이에요. 모르겠거나 답하기 싫으면 비워 두거나 '답하지 않음'을 고르세요. 저장하면 예전 답은 서버에서 지우고 새 답으로 바꿔요."))
+        col.addView(b.muted("모두 선택 · 비워 둬도 돼요"))
         if (c.profile) {
             col.addView(b.card(R.drawable.bd_card_surface, b.heading("나이대"),
                 b.chips(listOf("19-29" to "19~29세", "30s" to "30대", "40s" to "40대", "50s" to "50대", "60s" to "60대", "70+" to "70세 이상", "na" to "답하지 않음"), age) { age = it }))
             col.addView(b.card(R.drawable.bd_card_surface, b.heading("성별"),
                 b.chips(listOf("f" to "여성", "m" to "남성", "na" to "답하지 않음"), sex) { sex = it }))
-            val mssq = b.card(R.drawable.bd_card_surface, b.heading("평소 멀미 정도 (MSSQ 단축형)"),
-                b.muted("각 탈것에서 멀미(메스꺼움·구역질)를 얼마나 자주 느꼈나요? 12살 이전과 최근 10년을 따로 골라 주세요. 타 본 적이 없으면 '안 타 봄'."))
+            val mssq = b.card(R.drawable.bd_card_surface, b.heading("평소 멀미 (MSSQ)"),
+                b.muted("얼마나 자주 멀미했나요?"))
             mssqItems.forEachIndexed { i, name ->
                 mssq.addView(b.body(Bd.rich("**${i + 1}. $name** · 12살 이전")))
                 mssq.addView(b.chips(mssqScale, child[i].toString().takeIf { it != "n" }) { child[i] = it[0] })
@@ -252,15 +288,15 @@ class ProfileActivity : Activity() {
             col.addView(mssq)
         }
         if (c.health) {
-            col.addView(b.card(R.drawable.bd_card_pink, b.heading("편두통·어지럼 진단 (건강 정보)"),
-                b.body("의사에게 편두통이나 어지럼증(전정 질환) 진단을 받은 적이 있나요?").apply { setTextColor(getColor(R.color.bd_on_accent)) },
+            col.addView(b.card(R.drawable.bd_card_pink, b.heading("편두통·어지럼 진단"),
+                b.body("진단받은 적이 있나요?").apply { setTextColor(getColor(R.color.bd_on_accent)) },
                 b.chips(listOf("yes" to "예", "no" to "아니요", "na" to "답하지 않음"), migraine) { migraine = it }))
         }
         col.addView(b.button("저장", R.style.Bd_Button_Yellow) {
             val cs = String(child).takeIf { it != "nnnnnnnnn" }
             val ad = String(adult).takeIf { it != "nnnnnnnnn" }
             Research.setProfile(this, ResearchSchema.Profile(age, sex, cs, ad, migraine))
-            Toast.makeText(this, "저장했어요. 고마워요!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "저장했어요", Toast.LENGTH_SHORT).show()
             finish()
         })
         col.addView(b.button("나중에") { finish() })
@@ -279,8 +315,8 @@ class SentDataActivity : Activity() {
         fun build(ctx: Context, s: ResearchStore.State, close: () -> Unit): View {
             val b = Bd(ctx)
             val (sv, col) = b.page()
-            col.addView(b.title("보낸 데이터 보기"))
-            col.addView(b.muted("연구 서버는 앱에서 아무도(나 자신도) 읽을 수 없게 막아 두었어요. 그래서 이 화면은 보낼 때 이 휴대폰에 남긴 사본이에요. 여기 없는 것은 보내지 않았어요."))
+            col.addView(b.title("보낸 데이터"))
+            col.addView(b.muted("이 폰에 남긴 사본 · 여기 없으면 안 보낸 것"))
             col.addView(b.tag("보냄 ${s.sent.size}건 · 보낼 예정 ${s.pending.count { it.method == "create" }}건" +
                 if (s.rejected > 0) " · 서버가 거절 ${s.rejected}건" else ""))
             val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA)
@@ -295,7 +331,7 @@ class SentDataActivity : Activity() {
                     b.heading("${kind(x.kind)} · ${fmt.format(Date(x.sentMs))} 보냄"),
                     b.body(ResearchSchema.describe(x.fields))))
             }
-            if (s.sent.isEmpty() && s.pending.none { it.method == "create" }) col.addView(b.body("아직 보낸 것이 없어요."))
+            if (s.sent.isEmpty() && s.pending.none { it.method == "create" }) col.addView(b.body("아직 보낸 게 없어요"))
             col.addView(b.button("닫기") { close() })
             return sv
         }

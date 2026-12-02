@@ -26,6 +26,8 @@ object BdDialog {
         val negative: String? = null,
         /** 되돌릴 수 없는 동작(지우기 등) → 확인 버튼을 분홍으로 */
         val danger: Boolean = false,
+        /** v0.10.0 긴 설명(목록·근거). 처음엔 접혀 있고 '자세히 ▸'로 펼친다 — 지우지 않고 접는다. */
+        val details: String? = null,
     )
 
     class Views(val root: View, val positive: Button, val negative: Button)
@@ -40,6 +42,13 @@ object BdDialog {
         root.findViewById<TextView>(R.id.dlgMessage).apply {
             text = s.message
             if (s.title == null) (layoutParams as ViewGroup.MarginLayoutParams).topMargin = 0
+        }
+        val more = root.findViewById<Button>(R.id.dlgMore)
+        val details = root.findViewById<TextView>(R.id.dlgDetails)
+        if (s.details != null) {
+            more.visibility = View.VISIBLE
+            details.text = s.details
+            Fold.bind(more, details)
         }
         val pos = root.findViewById<Button>(R.id.dlgPositive)
         val neg = root.findViewById<Button>(R.id.dlgNegative)
@@ -92,7 +101,7 @@ object BdDialog {
     fun choose(a: Activity, title: String, options: List<String>, onPick: (Int) -> Unit): Dialog? {
         if (a.isFinishing || a.isDestroyed) return null
         val d = Dialog(a, R.style.Bd_DialogWindow)
-        val v = buildView(d.context, Spec(title, "누르면 이번 탑승은 그 탈것으로 보고, 다음부터 비슷한 흔들림을 기억해 알아봐요(이 폰 안에서만).", "", "취소"))
+        val v = buildView(d.context, Spec(title, "다음부터 비슷한 흔들림을 기억해요.", "", "취소"))
         val row = v.root.findViewById<LinearLayout>(R.id.dlgButtons)
         row.orientation = LinearLayout.VERTICAL
         row.removeView(v.positive)

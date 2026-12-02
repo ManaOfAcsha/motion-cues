@@ -57,7 +57,7 @@ class DiagnosticsActivity : Activity() {
 
     private fun startMotionTest() {
         if (!CueService.running) {
-            verdict.text = "점이 꺼져 있어요. 홈에서 '시작'을 누른 뒤 다시 와 주세요."
+            verdict.text = "꺼져 있어요 · 홈에서 '시작' 먼저"
             return
         }
         CueService.motionTestUntilMs = SystemClock.elapsedRealtime() + TEST_MS
@@ -87,25 +87,26 @@ class DiagnosticsActivity : Activity() {
         val running = CueService.running
         val testLeft = CueService.motionTestUntilMs - now
         val testing = running && testLeft > 0
-        testBtn.text = if (testing) "지금 폰을 좌우로 흔들어 보세요 (${(testLeft + 999) / 1000}초)" else "움직임 확인 (10초 동안 손 움직임 감지 끄기)"
+        testBtn.text = if (testing) "폰을 좌우로 흔드세요 (${(testLeft + 999) / 1000}초)" else "움직임 확인"
         testBtn.isEnabled = !testing
         val prefs = Prefs(this)
         val windows = DotsOverlayViewCount.attached()
         val age = d.lastFrameAgeMs
 
         verdict.text = when {
-            !running -> "점이 꺼져 있습니다."
-            !CueService.currentShowCues -> "연구 비교용 '점 숨김' 탑승이라 점이 보이지 않는 게 정상입니다."
-            !d.screenOn -> "화면이 꺼져 있다고 인식했습니다(센서 멈춤 상태)."
+            // v0.10.0 글 줄이기: 판정은 한 줄(✓ 정상 / ⚠ 문제). 숫자는 아래 '자세히 ▸'.
+            !running -> "꺼져 있어요"
+            !CueService.currentShowCues -> "✓ 비교용 '점 숨김' 탑승 · 정상"
+            !d.screenOn -> "화면 꺼짐으로 인식 (센서 쉼)"
             d.stalledNow || age < 0 || age > SensorWatchdog.STALL_MS ->
-                "⚠ 센서 신호가 ${if (age < 0) "아직 안 왔습니다" else "${age / 1000}초째 안 옵니다"}. 다시 켜는 중입니다. 이 화면을 캡처해 주세요."
-            windows > 2 -> "⚠ 점 창이 ${windows}개 붙어 있습니다(정상 2개). 멈춘 옛 창이 남았을 수 있어요. 캡처해 주세요."
-            windows < 2 -> "⚠ 점 창이 ${windows}개뿐입니다(정상 2개). 캡처해 주세요."
-            testing -> "움직임 확인 중: 흔들면 가장자리 점이 따라 움직여야 정상입니다."
-            !d.active -> "30초 넘게 조용해서 점을 숨겼습니다(움직일 때만 보이기). 정상입니다."
-            d.resting -> "조용한 상태(정차·등속)라 점이 거의 안 움직입니다. 정상입니다."
-            d.handMoving -> "손으로 폰을 움직이는 중이라 점을 제자리에 잡아 두었습니다(점은 계속 보임). 손을 멈추면 바로 다시 따라갑니다."
-            else -> "정상: 센서가 들어오고 점이 움직임을 따라가고 있습니다."
+                "⚠ 센서 신호 ${if (age < 0) "아직 없음" else "${age / 1000}초째 없음"} · 다시 켜는 중 · 기록을 보내 주세요"
+            windows > 2 -> "⚠ 점 창 ${windows}개 (정상 2개) · 기록을 보내 주세요"
+            windows < 2 -> "⚠ 점 창 ${windows}개 (정상 2개) · 기록을 보내 주세요"
+            testing -> "흔들면 점이 따라오면 정상"
+            !d.active -> "✓ 조용해서 숨김 (30초) · 정상"
+            d.resting -> "✓ 정차·등속이라 거의 안 움직여요 · 정상"
+            d.handMoving -> "✓ 손으로 움직이는 중 · 점 잠깐 고정"
+            else -> "✓ 정상 · 점이 움직임을 따라가요"
         }
         val lines = listOf(
             "버전 ${BuildConfig.VERSION_NAME} · 안드로이드 ${Build.VERSION.RELEASE} · ${Build.MANUFACTURER} ${Build.MODEL}",
@@ -125,24 +126,33 @@ class DiagnosticsActivity : Activity() {
             "상황 특징: ${d.contextFeatures}",
         )
         body.text = lines.joinToString("\n")
-        body.visibility = View.VISIBLE
     }
 
     class Views(val root: View, val verdict: TextView, val testBtn: Button, val body: TextView, val appInfoBtn: Button, val shareBtn: Button)
 
     companion object {
         private const val TEST_MS = 10_000L
+        const val HELP = "• 점이 멈췄다면 '기록 보내기'를 눌러 보내 주세요. 화면 꺼짐·켜짐 시각과 센서·그리기 횟수가 들어 있어 원인을 가릴 수 있어요(위치·개인 정보 없음).\n" +
+            "• 차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상이에요. 점은 그대로 보여요(쉼).\n" +
+            "• '움직임 확인'(10초 동안 손 움직임 감지 끄기)을 누르고 폰을 좌우로 흔들었을 때 가장자리 점이 따라 움직이면 센서와 점은 정상이에요.\n" +
+            "• 센서 멈춤이 자주 보이면 '배터리 설정' > 배터리에서 'RideDots'를 '제한 없음'으로 바꿔 보세요."
 
         /** 화면 뼈대(캡처 테스트도 같은 함수를 쓴다). */
         fun buildView(ctx: android.content.Context): Views {
             val dp = ctx.resources.displayMetrics.density
             val pad = (16 * dp).toInt()
             val col = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
-            col.addView(TextView(ctx).apply {
-                text = "진단 — 점이 멈춘 것 같으면 '진단 기록 공유'를 눌러 보내 주세요"
-                textSize = 22f; setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD))
+            val head = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+            col.addView(head)
+            head.addView(TextView(ctx).apply {
+                text = "진단"
+                textSize = 26f; setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD))
                 if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
-            })
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            // v0.10.0: 긴 안내는 ⓘ 창으로
+            val info = Button(ctx, null, 0, R.style.Bd_TextButton).apply { text = "ⓘ" }
+            head.addView(info, LinearLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt()))
+            Fold.info(info, "진단") { HELP }
             // 정적 카드(그림자 없음, v0.9.0): 누를 수 있는 버튼과 헷갈리지 않게
             fun card(v: View, bg: Int) {
                 v.setBackgroundResource(bg)
@@ -163,21 +173,21 @@ class DiagnosticsActivity : Activity() {
             val body = TextView(ctx).apply {
                 textSize = 14f; typeface = Typeface.MONOSPACE; setTextIsSelectable(true)
             }
-            col.addView(body); card(body, R.drawable.bd_card_surface)
             val shareBtn = Button(ctx, null, 0, R.style.Bd_Button_Lime).apply {
-                text = "진단 기록 공유 (최근 30분)"
+                text = "기록 보내기"
+                contentDescription = "진단 기록 공유, 최근 30분"
                 minHeight = (56 * dp).toInt()
             }
             col.addView(shareBtn)
             (shareBtn.layoutParams as LinearLayout.LayoutParams).topMargin = pad
-            col.addView(TextView(ctx).apply {
-                text = "도움말\n• 점이 멈췄다면 바로 위 '진단 기록 공유'를 눌러 보내 주세요. 화면 꺼짐·켜짐 시각과 센서·그리기 횟수가 들어 있어 원인을 가릴 수 있어요(위치·개인 정보 없음).\n• 차가 멈춰 있거나 일정한 속도로 달릴 때는 점이 거의 안 움직이는 게 정상입니다. 점은 그대로 보입니다(쉼).\n" +
-                    "• '움직임 확인'을 누르고 폰을 좌우로 흔들었을 때 가장자리 점이 따라 움직이면 센서와 점은 정상입니다.\n" +
-                    "• 센서 멈춤이 자주 보이면 아래 버튼으로 앱 정보 > 배터리에서 'RideDots'를 '제한 없음'으로 바꿔 보세요."
-                textSize = 14f; setTextColor(ctx.getColor(R.color.bd_ink_muted)); setPadding(0, pad, 0, 0)
-            })
+            // 측정값(숫자 목록)은 접어 둔다 — 공유 기록에는 늘 들어간다
+            val more = Button(ctx, null, 0, R.style.Bd_TextButton).apply { contentDescription = "측정값 자세히" }
+            col.addView(more, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = pad / 2 })
+            col.addView(body); card(body, R.drawable.bd_card_surface)
+            Fold.bind(more, body)
             val appInfoBtn = Button(ctx).apply {
-                text = "앱 정보(배터리 설정) 열기"
+                text = "배터리 설정"
+                contentDescription = "앱 정보, 배터리 설정 열기"
                 minHeight = (48 * dp).toInt()
             }
             col.addView(appInfoBtn)
