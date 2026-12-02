@@ -17,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.i18n.T
 import io.github.manaofacsha.ridedots.research.ConsentText
 import io.github.manaofacsha.ridedots.research.Research
 import io.github.manaofacsha.ridedots.research.ResearchSchema
@@ -155,11 +156,11 @@ class ConsentActivity : Activity(), ConsentViews.Actions {
     override fun later() = finish()
     override fun privacy() { SystemActions.openUrl(this, ConsentText.PRIVACY_URL) }
     override fun refuse(msg: String) {
-        BdDialog.show(this, BdDialog.Spec(null, msg, "확인"), onPositive = { finish() }, onDismiss = { finish() })
+        BdDialog.show(this, BdDialog.Spec(null, msg, T.r("확인", "OK")), onPositive = { finish() }, onDismiss = { finish() })
     }
     override fun join(c: ResearchSchema.Consent) {
         if (Research.join(this, c)) { step = 4; show() }
-        else Toast.makeText(this, "참여를 시작하지 못했어요", Toast.LENGTH_LONG).show()
+        else Toast.makeText(this, T.r("참여를 시작하지 못했어요", "Couldn't join the study"), Toast.LENGTH_LONG).show()
     }
     override fun profile() { startActivity(android.content.Intent(this, ProfileActivity::class.java)); finish() }
 }
@@ -174,8 +175,8 @@ object ConsentViews {
         val (sv, col) = b.page()
         when (step) {
             0 -> intro(b, col, a)
-            1 -> question(b, col, a, step, ConsentText.AGE_Q, "네, 만 19세 이상이에요", ConsentText.AGE_NO)
-            2 -> question(b, col, a, step, ConsentText.KOREA_Q, "네, 대한민국에 살아요", ConsentText.KOREA_NO)
+            1 -> question(b, col, a, step, ConsentText.AGE_Q, T.r("네, 만 19세 이상이에요", "Yes, I'm 19 or older"), ConsentText.AGE_NO)
+            2 -> question(b, col, a, step, ConsentText.KOREA_Q, T.r("네, 대한민국에 살아요", "Yes, I live in South Korea"), ConsentText.KOREA_NO)
             3 -> consents(b, col, a, checked)
             else -> done(b, col, a, offerProfile)
         }
@@ -184,42 +185,47 @@ object ConsentViews {
 
     private fun onAccent(b: Bd, t: CharSequence) = b.body(t).apply { setTextColor(b.ctx.getColor(R.color.bd_ink)) }
 
+    private fun stepTag(n: Int) = T.r("연구 참여 $n/4", "Study $n/4")
+    private val privacyLabel get() = T.r("개인정보처리방침", "Privacy policy")
+
     private fun intro(b: Bd, col: LinearLayout, a: Actions) {
-        col.addView(b.tag("연구 참여 · 1/4"))
+        col.addView(b.tag(stepTag(1)))
         col.addView(b.title(ConsentText.INTRO_TITLE))
         val card = b.card(R.drawable.bd_card_sky, *ConsentText.INTRO_SHORT.map { (i, t) -> b.iconLine(i, t, onAccent = true) }.toTypedArray())
         b.fold(*ConsentText.INTRO.map { onAccent(b, Bd.rich("• $it")) }.toTypedArray()).forEach { card.addView(it.also { v -> b.ink(v) }) }
         col.addView(card)
-        col.addView(b.button("다음", R.style.Bd_Button_Yellow) { a.next() })
+        col.addView(b.button(T.r("다음", "Next"), R.style.Bd_Button_Yellow) { a.next() })
         col.addView(b.button(ConsentText.LATER_BUTTON) { a.later() })
-        col.addView(b.button("개인정보처리방침", R.style.Bd_Button_Link) { a.privacy() })
+        col.addView(b.button(privacyLabel, R.style.Bd_Button_Link) { a.privacy() })
     }
 
     private fun question(b: Bd, col: LinearLayout, a: Actions, step: Int, q: String, yes: String, noMsg: String) {
-        col.addView(b.tag("연구 참여 · ${step + 1}/4"))
+        col.addView(b.tag(stepTag(step + 1)))
         col.addView(b.title(q))
         col.addView(b.button(yes, R.style.Bd_Button_Yellow) { a.next() })
-        col.addView(b.button("아니요") { a.refuse(noMsg) })
+        col.addView(b.button(T.r("아니요", "No")) { a.refuse(noMsg) })
     }
 
     private fun consents(b: Bd, col: LinearLayout, a: Actions, preChecked: Set<ConsentText.Item>) {
         val on = preChecked.toMutableSet()
-        col.addView(b.tag("연구 참여 · 4/4"))
-        col.addView(b.title("무엇에 동의하나요?"))
-        col.addView(b.muted("필수 2개에 동의하면 참여돼요"))
+        col.addView(b.tag(stepTag(4)))
+        col.addView(b.title(T.r("무엇에 동의하나요?", "What are you agreeing to?")))
+        col.addView(b.muted(T.r("필수 항목 2개에 동의하면 참여할 수 있어요", "Agree to the 2 required items to join")))
+        // 문구는 getter 라 부를 때마다 새로 만든다. 같은 화면 안에서는 한 번 만든 것을 같이 쓴다.
+        val ride = ConsentText.RIDE; val overseas = ConsentText.OVERSEAS; val health = ConsentText.HEALTH; val profile = ConsentText.PROFILE
         var join: Button? = null
-        fun refresh() { join?.isEnabled = ConsentText.RIDE in on && ConsentText.OVERSEAS in on }
-        for (item in ConsentText.ITEMS) {
-            val card = b.card(if (item == ConsentText.HEALTH) R.drawable.bd_card_pink else R.drawable.bd_card_surface)
+        fun refresh() { join?.isEnabled = ride in on && overseas in on }
+        for (item in listOf(ride, overseas, health, profile)) {
+            val card = b.card(if (item == health) R.drawable.bd_card_pink else R.drawable.bd_card_surface)
             card.addView(b.tag(item.tag))
             card.addView(b.heading(item.headline).apply { if (android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true })
             // 핵심 고지(무엇·왜·얼마나·거부권)는 늘 보이게 한 줄씩. 전문은 접어 둔다(지우지 않음).
             for ((k, v) in item.short) card.addView(b.body(Bd.rich("**$k** $v")))
             val full = mutableListOf<View>(b.body(Bd.rich("**${item.title}**")))
             for ((what, why, keep) in item.rows) {
-                full += b.body(Bd.rich("**무엇을** $what"))
-                full += b.body(Bd.rich("**왜** $why"))
-                full += b.body(Bd.rich("**얼마나** $keep"))
+                full += b.body(Bd.rich("**${ConsentText.K_WHAT}** $what"))
+                full += b.body(Bd.rich("**${ConsentText.K_WHY}** $why"))
+                full += b.body(Bd.rich("**${ConsentText.K_KEEP}** $keep"))
             }
             full += b.muted(item.note)
             b.fold(*full.toTypedArray()).forEach { card.addView(it) }
@@ -233,10 +239,10 @@ object ConsentViews {
             b.ink(v); where.addView(v)
         }
         col.addView(where)
-        col.addView(b.button("개인정보처리방침", R.style.Bd_Button_Link) { a.privacy() })
+        col.addView(b.button(privacyLabel, R.style.Bd_Button_Link) { a.privacy() })
         join = b.button(ConsentText.JOIN_BUTTON, R.style.Bd_Button_Yellow) {
-            a.join(ResearchSchema.Consent(ride = ConsentText.RIDE in on, health = ConsentText.HEALTH in on, profile = ConsentText.PROFILE in on,
-                overseas = ConsentText.OVERSEAS in on, age19 = true, korea = true))
+            a.join(ResearchSchema.Consent(ride = ride in on, health = health in on, profile = profile in on,
+                overseas = overseas in on, age19 = true, korea = true))
         }
         col.addView(join!!)
         col.addView(b.button(ConsentText.LATER_BUTTON) { a.later() })
@@ -244,22 +250,31 @@ object ConsentViews {
     }
 
     private fun done(b: Bd, col: LinearLayout, a: Actions, offerProfile: Boolean) {
-        col.addView(b.title("고마워요!"))
+        col.addView(b.title(T.r("고마워요", "Thank you")))
         val card = b.card(R.drawable.bd_card_lime,
-            b.iconLine("✓", "탑승이 끝나면 요약을 보내요", onAccent = true),
-            b.iconLine("👀", "내 기록 › 보낸 데이터 보기", onAccent = true))
-        b.fold(onAccent(b, "한 번 누르기를 물었으면 답한 뒤, 아니면 하루 뒤에 보내요. 참여를 시작하기 전에 탄 기록은 보내지 않아요. 그만두기도 내 기록 탭 > 연구 참여에 있어요."))
+            b.iconLine("✓", T.r("탑승이 끝나면 요약을 보내요", "A summary is sent after each ride"), onAccent = true),
+            b.iconLine("👀", T.r("내 기록 › 보낸 데이터 보기", "My records › View sent data"), onAccent = true))
+        b.fold(onAccent(b, T.r(
+            "탑승 끝에 한 번 누르기를 물었다면 답한 뒤에 보내고, 아니면 하루 뒤에 보내요. 참여를 시작하기 전에 탄 기록은 보내지 않아요. '그만두기'도 내 기록 탭 > 연구 참여에 있어요.",
+            "If you're asked for a one-tap rating after a ride, the summary is sent after you answer. Otherwise it's sent a day later. Rides from before you joined are not sent. \"Leave the study\" is also in My records tab > Study.")))
             .forEach { v -> b.ink(v); card.addView(v) }
         col.addView(card)
-        if (offerProfile) col.addView(b.button("나에 대한 질문 (선택)", R.style.Bd_Button_Yellow) { a.profile() })
-        col.addView(b.button("닫기") { a.later() })
+        if (offerProfile) col.addView(b.button(PROFILE_TITLE, R.style.Bd_Button_Yellow) { a.profile() })
+        col.addView(b.button(T.r("닫기", "Close")) { a.later() })
     }
+
+    val PROFILE_TITLE: String get() = T.r("내 정보 입력 (선택)", "About you (optional)")
 }
 
 /** 1회성 프로필(선택): 나이대·성별·MSSQ-short(프로필 동의), 편두통·어지럼 진단 여부(건강 동의). 언제든 고침. */
 class ProfileActivity : Activity() {
-    private val mssqItems = listOf("승용차", "버스·고속버스", "기차", "비행기", "작은 배", "큰 배(여객선)", "놀이터 그네", "놀이터 회전기구", "놀이공원 놀이기구")
-    private val mssqScale = listOf("t" to "안 타 봄", "0" to "0 전혀", "1" to "1 드물게", "2" to "2 가끔", "3" to "3 자주")
+    // 영어는 MSSQ-short 원문(Golding 2006)의 항목 이름을 따른다.
+    private val mssqItems get() = listOf(
+        T.r("승용차", "Cars"), T.r("버스, 고속버스", "Buses or coaches"), T.r("기차", "Trains"), T.r("비행기", "Aircraft"),
+        T.r("작은 배", "Small boats"), T.r("큰 배(여객선)", "Ships (e.g. ferries)"), T.r("놀이터 그네", "Swings in playgrounds"),
+        T.r("놀이터 회전기구", "Roundabouts in playgrounds"), T.r("놀이공원 놀이기구", "Big dippers, funfair rides"))
+    private val mssqScale get() = listOf("t" to T.r("안 타 봄", "Never tried"), "0" to T.r("0 전혀", "0 Never"), "1" to T.r("1 드물게", "1 Rarely"),
+        "2" to T.r("2 가끔", "2 Sometimes"), "3" to T.r("3 자주", "3 Frequently"))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -273,37 +288,42 @@ class ProfileActivity : Activity() {
 
         val b = Bd(this)
         val (sv, col) = b.page()
-        col.addView(b.title("나에 대한 질문 (선택)"))
-        col.addView(b.muted("모두 선택 · 비워 둬도 돼요"))
+        val na = T.r("답하지 않음", "Prefer not to say")
+        col.addView(b.title(ConsentViews.PROFILE_TITLE))
+        col.addView(b.muted(T.r("모두 선택이에요. 비워 둬도 돼요", "All optional. You can leave any of them blank")))
         if (c.profile) {
-            col.addView(b.card(R.drawable.bd_card_surface, b.heading("나이대"),
-                b.chips(listOf("19-29" to "19~29세", "30s" to "30대", "40s" to "40대", "50s" to "50대", "60s" to "60대", "70+" to "70세 이상", "na" to "답하지 않음"), age) { age = it }))
-            col.addView(b.card(R.drawable.bd_card_surface, b.heading("성별"),
-                b.chips(listOf("f" to "여성", "m" to "남성", "na" to "답하지 않음"), sex) { sex = it }))
-            val mssq = b.card(R.drawable.bd_card_surface, b.heading("평소 멀미 (MSSQ)"),
-                b.muted("얼마나 자주 멀미했나요?"))
+            col.addView(b.card(R.drawable.bd_card_surface, b.heading(T.r("나이대", "Age group")),
+                b.chips(listOf("19-29" to T.r("19~29세", "19 to 29"), "30s" to T.r("30대", "30s"), "40s" to T.r("40대", "40s"), "50s" to T.r("50대", "50s"),
+                    "60s" to T.r("60대", "60s"), "70+" to T.r("70세 이상", "70 or older"), "na" to na), age) { age = it }))
+            col.addView(b.card(R.drawable.bd_card_surface, b.heading(T.r("성별", "Sex")),
+                b.chips(listOf("f" to T.r("여성", "Female"), "m" to T.r("남성", "Male"), "na" to na), sex) { sex = it }))
+            val mssq = b.card(R.drawable.bd_card_surface, b.heading(T.r("평소 멀미 (MSSQ)", "Usual motion sickness (MSSQ)")),
+                b.muted(T.r("얼마나 자주 멀미했나요?", "How often did you feel sick or nauseated?")))
+            val scale = mssqScale
+            val childLabel = T.r("12살 이전", "before age 12")
+            val adultLabel = T.r("최근 10년", "last 10 years")
             mssqItems.forEachIndexed { i, name ->
-                mssq.addView(b.body(Bd.rich("**${i + 1}. $name** · 12살 이전")))
-                mssq.addView(b.chips(mssqScale, child[i].toString().takeIf { it != "n" }) { child[i] = it[0] })
-                mssq.addView(b.body(Bd.rich("**${i + 1}. $name** · 최근 10년")))
-                mssq.addView(b.chips(mssqScale, adult[i].toString().takeIf { it != "n" }) { adult[i] = it[0] })
+                mssq.addView(b.body(Bd.rich("**${i + 1}. $name** ($childLabel)")))
+                mssq.addView(b.chips(scale, child[i].toString().takeIf { it != "n" }) { child[i] = it[0] })
+                mssq.addView(b.body(Bd.rich("**${i + 1}. $name** ($adultLabel)")))
+                mssq.addView(b.chips(scale, adult[i].toString().takeIf { it != "n" }) { adult[i] = it[0] })
             }
-            mssq.addView(b.muted("출처: Golding JF (2006) Motion sickness susceptibility questionnaire revised (MSSQ-short)."))
+            mssq.addView(b.muted(T.r("출처: ", "Source: ") + "Golding JF (2006) Motion sickness susceptibility questionnaire revised (MSSQ-short)."))
             col.addView(mssq)
         }
         if (c.health) {
-            col.addView(b.card(R.drawable.bd_card_pink, b.heading("편두통·어지럼 진단"),
-                b.body("진단받은 적이 있나요?").apply { setTextColor(getColor(R.color.bd_ink)) },
-                b.chips(listOf("yes" to "예", "no" to "아니요", "na" to "답하지 않음"), migraine) { migraine = it }))
+            col.addView(b.card(R.drawable.bd_card_pink, b.heading(T.r("편두통, 어지럼 진단", "Migraine or dizziness diagnosis")),
+                b.body(T.r("진단받은 적이 있나요?", "Have you ever been diagnosed with either?")).apply { setTextColor(getColor(R.color.bd_ink)) },
+                b.chips(listOf("yes" to T.r("예", "Yes"), "no" to T.r("아니요", "No"), "na" to na), migraine) { migraine = it }))
         }
-        col.addView(b.button("저장", R.style.Bd_Button_Yellow) {
+        col.addView(b.button(T.r("저장", "Save"), R.style.Bd_Button_Yellow) {
             val cs = String(child).takeIf { it != "nnnnnnnnn" }
             val ad = String(adult).takeIf { it != "nnnnnnnnn" }
             Research.setProfile(this, ResearchSchema.Profile(age, sex, cs, ad, migraine))
-            Toast.makeText(this, "저장했어요", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, T.r("저장했어요", "Saved"), Toast.LENGTH_SHORT).show()
             finish()
         })
-        col.addView(b.button("나중에") { finish() })
+        col.addView(b.button(T.r("나중에", "Later")) { finish() })
         setContentView(sv)
     }
 }
@@ -319,24 +339,29 @@ class SentDataActivity : Activity() {
         fun build(ctx: Context, s: ResearchStore.State, close: () -> Unit): View {
             val b = Bd(ctx)
             val (sv, col) = b.page()
-            col.addView(b.title("보낸 데이터"))
-            col.addView(b.muted("이 폰에 남긴 사본 · 여기 없으면 안 보낸 것"))
-            col.addView(b.tag("보냄 ${s.sent.size}건 · 보낼 예정 ${s.pending.count { it.method == "create" }}건" +
-                if (s.rejected > 0) " · 서버가 거절 ${s.rejected}건" else ""))
+            col.addView(b.title(T.r("보낸 데이터", "Sent data")))
+            col.addView(b.muted(T.r("이 폰에 남긴 사본이에요. 여기 없으면 보내지 않은 거예요", "A copy kept on this phone. If something isn't here, it wasn't sent")))
+            val queued = s.pending.count { it.method == "create" }
+            col.addView(b.tag(T.r("보냄 ${s.sent.size}건, 보낼 예정 ${queued}건", "Sent ${s.sent.size}, waiting $queued") +
+                if (s.rejected > 0) T.r(", 서버가 거절 ${s.rejected}건", ", rejected by server ${s.rejected}") else ""))
             val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA)
-            fun kind(k: String) = when (k) { "consent" -> "동의 기록"; "profile" -> "나에 대한 정보"; "ride" -> "탑승 요약"; "deletion" -> "삭제 요청"; else -> k }
+            fun kind(k: String) = when (k) {
+                "consent" -> T.r("동의 기록", "Consent record"); "profile" -> T.r("내 정보", "About you")
+                "ride" -> T.r("탑승 요약", "Ride summary"); "deletion" -> T.r("삭제 요청", "Deletion request"); else -> k
+            }
             s.pending.filter { it.method == "create" }.forEach { op ->
                 col.addView(b.card(R.drawable.bd_card_yellow,
-                    b.heading("보낼 예정 · ${kind(op.kind)}").apply { setTextColor(ctx.getColor(R.color.bd_ink)) },
+                    b.heading(T.r("보낼 예정: ${kind(op.kind)}", "Waiting: ${kind(op.kind)}")).apply { setTextColor(ctx.getColor(R.color.bd_ink)) },
                     b.body(ResearchSchema.describe(op.fields.orEmpty())).apply { setTextColor(ctx.getColor(R.color.bd_ink)) }))
             }
             s.sent.sortedByDescending { it.sentMs }.forEach { x ->
+                val at = fmt.format(Date(x.sentMs))
                 col.addView(b.card(R.drawable.bd_card_surface,
-                    b.heading("${kind(x.kind)} · ${fmt.format(Date(x.sentMs))} 보냄"),
+                    b.heading(T.r("${kind(x.kind)}, $at 보냄", "${kind(x.kind)}, sent $at")),
                     b.body(ResearchSchema.describe(x.fields))))
             }
-            if (s.sent.isEmpty() && s.pending.none { it.method == "create" }) col.addView(b.body("아직 보낸 게 없어요"))
-            col.addView(b.button("닫기") { close() })
+            if (s.sent.isEmpty() && queued == 0) col.addView(b.body(T.r("아직 보낸 게 없어요", "Nothing sent yet")))
+            col.addView(b.button(T.r("닫기", "Close")) { close() })
             return sv
         }
     }

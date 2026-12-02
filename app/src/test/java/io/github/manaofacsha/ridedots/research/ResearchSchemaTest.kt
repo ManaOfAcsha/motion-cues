@@ -123,12 +123,51 @@ class ResearchSchemaTest {
             ResearchSchema.AGE_BANDS + ResearchSchema.MIGRAINE) assertTrue("허용값 $v", rules.contains("'$v'"))
     }
 
-    @Test fun consentTextCoversLegalItems() {
-        val all = (ConsentText.INTRO + ConsentText.WHERE + ConsentText.ITEMS.flatMap { i -> i.rows.flatMap { listOf(it.first, it.second, it.third) } + i.note + i.check }).joinToString(" ")
+    private fun consentAll() = (ConsentText.INTRO + ConsentText.WHERE + ConsentText.ITEMS.flatMap { i ->
+        i.rows.flatMap { listOf(it.first, it.second, it.third) } + i.note + i.check + i.short.flatMap { listOf(it.first, it.second) } + i.tag + i.title + i.headline
+    } + ConsentText.INTRO_SHORT.map { it.second } + ConsentText.WHERE_SHORT.map { it.second } + ConsentText.WITHDRAW_BODY).joinToString(" ")
+
+    private fun <R> lang(l: String, f: () -> R): R {
+        io.github.manaofacsha.ridedots.i18n.T.override = l
+        try { return f() } finally { io.github.manaofacsha.ridedots.i18n.T.override = null }
+    }
+
+    @Test fun consentTextCoversLegalItems() = lang("ko") {
+        val all = consentAll()
         for (w in listOf("민감정보", "국외", "미국", "Google LLC", "general_privacy_form", "서울", "그만두기", "동의하지 않을 수", "IRB",
-            "앱을 지우면", "1년", "비공개", "118", "증빙")) assertTrue(w, all.contains(w))
+            "앱을 지우면", "1년", "비공개", "118", "1833-6972", "증빙", "2031년 12월 31일")) assertTrue(w, all.contains(w))
         assertTrue(ConsentText.AGE_Q.contains("19"))
         assertNotNull(ConsentText.PRIVACY_URL.takeIf { it.startsWith("https://") })
+    }
+
+    /** 영어 동의문도 같은 필수 고지를 담는다(충실한 번역). */
+    @Test fun consentTextCoversLegalItemsInEnglish() = lang("en") {
+        val all = consentAll()
+        for (w in listOf("sensitive data", "abroad", "United States", "Google LLC", "general_privacy_form", "Seoul", "Leave the study",
+            "You may refuse", "IRB", "uninstall", "1 year", "private channel", "118", "1833-6972", "proof of deletion", "December 31, 2031"))
+            assertTrue(w, all.contains(w))
+        assertTrue(ConsentText.AGE_Q.contains("19"))
+        assertFalse("한국어가 섞이면 안 됨", Regex("[가-힣]").containsMatchIn(all))
+    }
+
+    /** 표기 규칙: 보이는 문구에 가운뎃점, 줄표(em/en dash), 말줄임표를 쓰지 않는다. */
+    @Test fun consentTextHasNoMiddleDotOrDash() {
+        for (l in listOf("ko", "en")) lang(l) {
+            val all = consentAll() + ResearchSchema.LABELS.values + ResearchSchema.VALUE_LABELS.values + ResearchSchema.TIME_BANDS +
+                ConsentText.AGE_NO + ConsentText.KOREA_NO + ConsentText.KEEP_UNTIL
+            for (bad in listOf("·", "—", "–", "…")) assertFalse("$l: '$bad'", all.contains(bad))
+        }
+    }
+
+    /** 보낸 데이터 보기: 필드 이름은 언어에 따라, 서버 값(코드)은 그대로. */
+    @Test fun describeIsLocalizedButDocUnchanged() {
+        val d = ResearchSchema.rideDoc(row(), full, 1, "0.15.0")!!
+        val ko = lang("ko") { ResearchSchema.describe(d) }
+        val en = lang("en") { ResearchSchema.describe(d) }
+        assertTrue(ko, ko.contains("시간대: 출근 시간(6~9시)"))
+        assertTrue(en, en.contains("Time of day: Morning commute (6 to 9 h)"))
+        assertEquals("cues_on", d["condition"])
+        assertFalse(Regex("[가-힣]").containsMatchIn(en))
     }
 
     @Test fun jsonRoundTrip() {

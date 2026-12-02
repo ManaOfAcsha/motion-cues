@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.research
 
+import io.github.manaofacsha.ridedots.i18n.T
 import java.net.URLEncoder
 
 /**
@@ -51,10 +52,10 @@ class ResearchSync(
                 val token = token(s) ?: run {
                     val s2 = store.load()
                     if (s2.phase == ResearchStore.Phase.WITHDRAWING && s2.uid != null && s2.refreshToken == null) {
-                        store.finishWithdrawWithoutAccount(clock(), "로그인 정보 없음")
+                        store.finishWithdrawWithoutAccount(clock(), T.r("로그인 정보 없음", "no sign-in data"))
                     }
                     if (s2.phase == ResearchStore.Phase.NONE) return if (done > 0) Outcome.PARTIAL else Outcome.DONE
-                    store.noteSync(clock(), "로그인 실패"); return if (done > 0) Outcome.PARTIAL else Outcome.OFFLINE_OR_LATER
+                    store.noteSync(clock(), T.r("로그인 실패", "Sign-in failed")); return if (done > 0) Outcome.PARTIAL else Outcome.OFFLINE_OR_LATER
                 }
                 val uid = store.load().uid ?: return Outcome.OFFLINE_OR_LATER
                 when (val r = perform(op, uid, token)) {
@@ -63,21 +64,21 @@ class ResearchSync(
                     Result.AUTH -> {
                         store.update { it.copy(idToken = null, idTokenExpMs = 0L) }
                         // 한 번만 다시 받아 본다. 그래도 안 되면 다음에.
-                        val again = token(store.load()) ?: run { store.noteSync(clock(), "로그인 만료"); return Outcome.OFFLINE_OR_LATER }
+                        val again = token(store.load()) ?: run { store.noteSync(clock(), T.r("로그인 만료", "Sign-in expired")); return Outcome.OFFLINE_OR_LATER }
                         when (perform(op, uid, again)) {
                             Result.OK -> { store.opDone(op, clock()); done++ }
                             Result.REJECTED -> { store.opDone(op, clock(), rejected = true); done++ }
-                            else -> { store.noteSync(clock(), "서버 인증 오류"); return Outcome.OFFLINE_OR_LATER }
+                            else -> { store.noteSync(clock(), T.r("서버 인증 오류", "Server authentication error")); return Outcome.OFFLINE_OR_LATER }
                         }
                     }
-                    Result.LATER -> { store.noteSync(clock(), "서버가 바빠요"); return if (done > 0) Outcome.PARTIAL else Outcome.OFFLINE_OR_LATER }
+                    Result.LATER -> { store.noteSync(clock(), T.r("서버가 바빠요", "Server is busy")); return if (done > 0) Outcome.PARTIAL else Outcome.OFFLINE_OR_LATER }
                 }
             }
         } catch (e: Exception) {
-            store.noteSync(clock(), "인터넷 연결 안 됨")
+            store.noteSync(clock(), T.r("인터넷 연결 안 됨", "No internet connection"))
             return if (done > 0) Outcome.PARTIAL else Outcome.OFFLINE_OR_LATER
         }
-        store.noteSync(clock(), store.load().lastError?.takeIf { it.startsWith("서버가 참여 기록") })
+        store.noteSync(clock(), store.load().lastError?.takeIf { ResearchStore.isConsentRejected(it) })
         Outcome.DONE
     }
 
@@ -131,7 +132,7 @@ class ResearchSync(
                 // 계정이 지워졌거나 토큰이 무효(400) — 참여 중이면 새 계정이 필요하지만, 데이터가 다른 번호로 흩어지지 않도록 사용자가 다시 참여하게 둔다.
                 if (r.code == 400 && s.phase == ResearchStore.Phase.WITHDRAWING) {
                     store.update { it.copy(refreshToken = null) }
-                    store.finishWithdrawWithoutAccount(now, "익명 계정이 이미 없음")
+                    store.finishWithdrawWithoutAccount(now, T.r("익명 계정이 이미 없음", "anonymous account already gone"))
                 }
                 return null
             }

@@ -22,8 +22,21 @@ class ResearchStoreTest {
     private var now = fmt.parse("2026-12-01T08:00:00+0900")!!.time
 
     @Before fun setUp() {
+        io.github.manaofacsha.ridedots.i18n.T.override = "ko" // 아래 안내 문구 검사는 한국어 기준
         dir = createTempDir("rstore")
         store = ResearchStore(File(dir, ResearchStore.FILE_NAME))
+    }
+
+    @org.junit.After fun tearDown() { io.github.manaofacsha.ridedots.i18n.T.override = null }
+
+    @Test fun consentRejectedRecognizedInBothLanguages() {
+        val ko = ResearchStore.consentRejectedMessage()
+        io.github.manaofacsha.ridedots.i18n.T.override = "en"
+        val en = ResearchStore.consentRejectedMessage()
+        assertTrue(ResearchStore.isConsentRejected(ko)); assertTrue(ResearchStore.isConsentRejected(en))
+        assertFalse(ResearchStore.isConsentRejected("No internet connection"))
+        // 홈 카드는 첫 문장(마침표 앞)만 보여 준다
+        assertEquals("You've left the study", ResearchStore.withdrawDoneMessage(2).substringBefore('.'))
     }
 
     private fun row(id: String, startMs: Long, durS: Long = 1800, vararg extra: Pair<String, String>) = mapOf(

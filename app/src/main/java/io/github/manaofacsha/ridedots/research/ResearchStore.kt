@@ -2,6 +2,7 @@ package io.github.manaofacsha.ridedots.research
 
 import io.github.manaofacsha.ridedots.research.ResearchSchema.Consent
 import io.github.manaofacsha.ridedots.research.ResearchSchema.Profile
+import io.github.manaofacsha.ridedots.i18n.T
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -142,7 +143,8 @@ class ResearchStore(val file: File) {
         val s = load()
         if (s.phase == Phase.NONE) return false
         if (s.uid == null) {
-            save(State(wifiOnly = s.wifiOnly, withdrawResult = "그만뒀어요. 서버로 보낸 기록이 없어서 지울 것도 없어요. 기기 안 대기열은 지웠어요.", withdrawMs = nowMs))
+            save(State(wifiOnly = s.wifiOnly, withdrawResult = T.r("그만뒀어요. 서버로 보낸 기록이 없어서 지울 것도 없어요. 기기 안 대기열은 지웠어요.",
+                "You've left the study. Nothing was sent to the server, so there was nothing to delete there. The queue on this device was deleted."), withdrawMs = nowMs))
             return false
         }
         if (s.phase == Phase.WITHDRAWING) return true
@@ -182,12 +184,12 @@ class ResearchStore(val file: File) {
         var next = s.copy(pending = pending, sent = sent, rejected = s.rejected + if (rejected) 1 else 0)
         if (rejected && op.kind == "consent" && op.method == "create") {
             // 동의 기록이 거절되면 뒤의 탑승도 모두 거절된다 — 사용자에게 알린다(휴대폰 날짜가 틀렸거나 수집이 멈춘 경우).
-            next = next.copy(lastError = "서버가 참여 기록을 받지 않았어요(휴대폰 날짜 확인, 또는 연구 수집이 잠시 멈춤)")
+            next = next.copy(lastError = consentRejectedMessage())
         }
         if (s.phase == Phase.WITHDRAWING && op.method == "delete_account") {
             val n = op.docId.toIntOrNull() ?: 0
             next = State(wifiOnly = s.wifiOnly, withdrawMs = nowMs,
-                withdrawResult = "그만뒀어요. 서버에 있던 내 기록(탑승 ${n}건 포함)을 지웠고, 기기 안 대기열도 지웠어요.")
+                withdrawResult = withdrawDoneMessage(n))
         }
         save(next)
     }
@@ -217,11 +219,26 @@ class ResearchStore(val file: File) {
         val onlyAccount = s.pending.all { it.method == "delete_account" }
         val n = s.pending.firstOrNull { it.method == "delete_account" }?.docId?.toIntOrNull() ?: s.sent.count { it.kind == "ride" }
         save(State(wifiOnly = s.wifiOnly, withdrawMs = nowMs,
-            withdrawResult = if (onlyAccount) "그만뒀어요. 서버에 있던 내 기록(탑승 ${n}건 포함)을 지웠고, 기기 안 대기열도 지웠어요."
-            else "그만뒀어요. 서버 삭제를 끝까지 못 했어요($why). 남은 기록은 1년 안에 자동으로 지워지고, 더 빨리 지우려면 비공개 창구로 참여 번호 ${s.uid?.take(8) ?: "-"} 를 보내 주세요."))
+            withdrawResult = if (onlyAccount) withdrawDoneMessage(n) else {
+                val id = s.uid?.take(8) ?: "-"
+                T.r("그만뒀어요. 서버 삭제를 끝까지 못 했어요($why). 남은 기록은 1년 안에 자동으로 지워져요. 더 빨리 지우려면 비공개 창구로 참여 번호($id)를 보내 주세요.",
+                    "You've left the study. Server deletion didn't finish ($why). Remaining records are deleted automatically within 1 year. To delete them sooner, send your participant ID ($id) through the private channel.")
+            }))
     }
 
     companion object {
+        /** 동의 기록이 거절됐을 때의 안내. [isConsentRejected] 로 다시 알아본다(두 언어 모두). */
+        private const val CONSENT_REJECTED_KO = "서버가 참여 기록을 받지 않았어요"
+        private const val CONSENT_REJECTED_EN = "The server didn't accept your participation record"
+        fun consentRejectedMessage(): String = T.r(
+            "$CONSENT_REJECTED_KO(휴대폰 날짜를 확인해 주세요. 연구 수집이 잠시 멈췄을 수도 있어요)",
+            "$CONSENT_REJECTED_EN (check your phone's date, or data collection may be paused)")
+        fun isConsentRejected(msg: String?): Boolean =
+            msg != null && (msg.startsWith(CONSENT_REJECTED_KO) || msg.startsWith(CONSENT_REJECTED_EN))
+        fun withdrawDoneMessage(rides: Int): String = T.r(
+            "그만뒀어요. 서버에 있던 내 기록(탑승 ${rides}건 포함)을 지웠고, 기기 안 대기열도 지웠어요.",
+            "You've left the study. Your records on the server (including $rides rides) and the queue on this device were deleted.")
+
         private val LOCK = Any()
         const val FILE_NAME = "research_state.json"
         const val UID = "{uid}"
