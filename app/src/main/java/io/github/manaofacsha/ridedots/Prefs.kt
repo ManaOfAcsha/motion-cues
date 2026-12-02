@@ -80,6 +80,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_AUTO_CTX, false)
         set(v) = sp.edit().putBoolean(K_AUTO_CTX, v).apply()
 
+    /** v0.13.0 큰 화면(펼친 폴더블·태블릿)에서 위·아래 테두리에도 점(기본 켬, 근거: 자극 면적 — CueLayout) */
+    var frameDots: Boolean
+        get() = sp.getBoolean(K_FRAME_DOTS, true)
+        set(v) = sp.edit().putBoolean(K_FRAME_DOTS, v).apply()
+
     var researchEnabled: Boolean
         get() = sp.getBoolean(K_RESEARCH, false)
         set(v) = sp.edit().putBoolean(K_RESEARCH, v).apply()
@@ -233,6 +238,7 @@ class Prefs(context: Context) {
         const val K_HORIZON = "horizon"
         const val K_MIGRATED_040 = "migrated_040"
         const val K_AUTO_CTX = "auto_context"
+        const val K_FRAME_DOTS = "frame_dots"
         const val K_DEPTH = "depth_dots"
         const val K_SYSTEM_DOTS = "system_dots"
         const val K_TAILOR = "tailor"

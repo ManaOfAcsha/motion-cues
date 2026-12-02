@@ -13,7 +13,19 @@ import android.view.View
  * '가려진 화면 위 터치'로 받아, 은행·결제 앱이나 설치 확인 버튼처럼 이를 거부하는 버튼이 눌리지 않을 수 있었다.
  * 점은 흰 테두리가 있는 어두운 원이라 밝은 화면·어두운 화면 모두에서 보인다. 이 뷰는 터치를 받지 않는다.
  */
-class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(context) {
+class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context) {
+    constructor(context: Context, rightSide: Boolean) : this(context, if (rightSide) CueLayout.Edge.RIGHT else CueLayout.Edge.LEFT)
+    private val rightSide = edge == CueLayout.Edge.RIGHT
+    private val horizontalBand = edge == CueLayout.Edge.TOP || edge == CueLayout.Edge.BOTTOM
+
+    /** v0.13.0 큰 화면 배율(점 크기·줄 위치·이동 폭). CueLayout 참고. */
+    var scale = 1f
+        set(v) { if (field != v) { field = v; invalidate() } }
+    /** 위·아래 띠: 좌우 띠와 겹치는 모서리(이 폭만큼 양끝)에는 점을 그리지 않는다. */
+    var cornerSkipPx = 0f
+        set(v) { field = v; invalidate() }
+    /** 위·아래 띠의 점 간격을 좌우 줄과 맞추려고 화면 높이(px)를 안다. */
+    private var screenH = 0f
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 40); style = Paint.Style.FILL }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE }
 
@@ -98,6 +110,11 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
                 (context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).currentWindowMetrics.bounds.width().toFloat()
             } else resources.displayMetrics.widthPixels.toFloat()
         }.getOrNull()?.takeIf { it > 0f } ?: resources.displayMetrics.widthPixels.toFloat()
+        screenH = runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                (context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).currentWindowMetrics.bounds.height().toFloat()
+            } else resources.displayMetrics.heightPixels.toFloat()
+        }.getOrNull()?.takeIf { it > 0f } ?: resources.displayMetrics.heightPixels.toFloat()
         post { getLocationOnScreen(loc); screenX = loc[0].toFloat() }
     }
 
@@ -142,18 +159,20 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
-        val spacing = h / dotCount
-        val maxShiftY = minOf(spacing * 0.8f, MAX_SHIFT_Y_DP * density)
+        val k = density * scale
         val alpha = (255 * fade).toInt().coerceIn(0, 255)
-        val inner = INNER_DP * density
-        val outer = OUTER_DP * density
+        val inner = INNER_DP * k
+        val outer = OUTER_DP * k
+        if (horizontalBand) { drawBand(canvas, w, h, k, alpha); return }
+        val spacing = h / dotCount
+        val maxShiftY = minOf(spacing * 0.8f, MAX_SHIFT_Y_DP * k)
         drawHorizon(canvas, density, alpha)
         val columns = if (rightSide) floatArrayOf(w - inner, w - outer) else floatArrayOf(inner, outer)
         for ((ci, cx) in columns.withIndex()) {
             // 줄 0 = 가장자리(가까운 층), 줄 1 = 안쪽(먼 층). 균일하면 두 줄이 같다.
             val layer = DepthLayers.layer(ci, depth)
-            val r = DepthLayers.sizeDp(dotSizeDp, layer, MAX_DOT_DP) * density / 2f
-            val dx = DepthLayers.shiftPx(offX, MAX_SHIFT_X_DP * density, layer)
+            val r = DepthLayers.sizeDp(dotSizeDp, layer, MAX_DOT_DP) * k / 2f
+            val dx = DepthLayers.shiftPx(offX, MAX_SHIFT_X_DP * k, layer)
             val dy = DepthLayers.shiftPx(offY, maxShiftY, layer)
             val a = (alpha * layer.alphaScale).toInt().coerceIn(0, 255)
             fill.alpha = a
@@ -167,6 +186,37 @@ class DotsOverlayView(context: Context, private val rightSide: Boolean) : View(c
                 val x = cx + dx
                 canvas.drawCircle(x, cy, r, fill)
                 canvas.drawCircle(x, cy, r, ring)
+            }
+        }
+    }
+
+    /**
+     * v0.13.0 위·아래 띠(큰 화면): 점 줄이 테두리와 나란히 가로로 놓인다. 좌우 띠와 같은 규칙으로 움직인다 —
+     * 좌우 가속 → 점이 줄을 따라 가로로, 앞뒤 가속 → 위아래로(띠 안에서 좌우 띠의 가로 이동과 같은 폭까지).
+     */
+    private fun drawBand(canvas: Canvas, w: Float, h: Float, k: Float, alpha: Int) {
+        val inner = INNER_DP * k
+        val outer = OUTER_DP * k
+        val n = CueLayout.countAlong(w, screenH, dotCount)
+        val spacing = w / n
+        val rows = if (edge == CueLayout.Edge.BOTTOM) floatArrayOf(h - inner, h - outer) else floatArrayOf(inner, outer)
+        val maxAlong = minOf(spacing * 0.8f, MAX_SHIFT_Y_DP * k)
+        for ((ri, cy0) in rows.withIndex()) {
+            val layer = DepthLayers.layer(ri, depth)
+            val r = DepthLayers.sizeDp(dotSizeDp, layer, MAX_DOT_DP) * k / 2f
+            val dx = DepthLayers.shiftPx(offX, maxAlong, layer)
+            val dy = DepthLayers.shiftPx(offY, MAX_SHIFT_X_DP * k, layer)
+            val a = (alpha * layer.alphaScale).toInt().coerceIn(0, 255)
+            fill.alpha = a; ring.alpha = a
+            ring.strokeWidth = maxOf(1f, r * 0.25f)
+            val stagger = if (ri % 2 == 1) spacing / 2f else 0f
+            for (i in -1..n) {
+                val cx = (i + 0.5f) * spacing + stagger + dx
+                if (cx < cornerSkipPx - r || cx > w - cornerSkipPx + r) continue
+                if (cx < -r || cx > w + r) continue
+                val cy = cy0 + dy
+                canvas.drawCircle(cx, cy, r, fill)
+                canvas.drawCircle(cx, cy, r, ring)
             }
         }
     }

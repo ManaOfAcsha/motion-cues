@@ -829,28 +829,40 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         wm = manager
         val density = ctx.resources.displayMetrics.density
         overlayDensityDpi = ctx.resources.configuration.densityDpi
-        val widthPx = (DotsOverlayView.STRIP_WIDTH_DP * density).toInt()
-        for (right in listOf(false, true)) {
-            val v = DotsOverlayView(ctx, right)
+        // v0.13.0 화면 크기에 맞춘 배치: 큰 화면(가장 짧은 변 ≥ 600dp)은 위·아래 테두리에도 점, 점·이동 폭 1.25배(CueLayout).
+        overlaySw = ctx.resources.configuration.smallestScreenWidthDp
+        val plan = io.github.manaofacsha.ridedots.ui.CueLayout.plan(overlaySw, prefs.frameDots)
+        cueLayoutNow = plan
+        val widthPx = (DotsOverlayView.STRIP_WIDTH_DP * plan.scale * density).toInt()
+        for (edge in plan.edges) {
+            val band = edge == io.github.manaofacsha.ridedots.ui.CueLayout.Edge.TOP || edge == io.github.manaofacsha.ridedots.ui.CueLayout.Edge.BOTTOM
+            val right = edge == io.github.manaofacsha.ridedots.ui.CueLayout.Edge.RIGHT
+            val v = DotsOverlayView(ctx, edge)
+            v.scale = plan.scale
+            if (band) v.cornerSkipPx = widthPx.toFloat()
             v.onDrawn = { onOverlayDrawn() }
             var flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             if (Build.VERSION.SDK_INT < 30) flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
             val lp = WindowManager.LayoutParams(
-                widthPx,
-                WindowManager.LayoutParams.MATCH_PARENT,
+                if (band) WindowManager.LayoutParams.MATCH_PARENT else widthPx,
+                if (band) widthPx else WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 flags,
                 PixelFormat.TRANSLUCENT,
             )
-            lp.gravity = Gravity.TOP or (if (right) Gravity.RIGHT else Gravity.LEFT)
+            lp.gravity = when (edge) {
+                io.github.manaofacsha.ridedots.ui.CueLayout.Edge.TOP -> Gravity.TOP or Gravity.LEFT
+                io.github.manaofacsha.ridedots.ui.CueLayout.Edge.BOTTOM -> Gravity.BOTTOM or Gravity.LEFT
+                else -> Gravity.TOP or (if (right) Gravity.RIGHT else Gravity.LEFT)
+            }
             // 안드로이드 12+ 는 불투명도 0.8 을 넘는 오버레이 아래로는 터치를 넘기지 않는다.
             lp.alpha = alphaFor(prefs.opacityPct)
             if (Build.VERSION.SDK_INT >= 30) {
                 // 상태바·내비게이션바·카메라 구멍을 피해서 배치(가로 화면에서 점이 내비바 밑에 숨지 않게).
                 lp.fitInsetsTypes = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
             }
-            lp.title = if (right) "RideDots-R" else "RideDots-L"
+            lp.title = "RideDots-${edge.tag}"
             try {
                 manager.addView(v, lp)
                 overlays += v
@@ -860,8 +872,11 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             }
         }
         applySettings()
+        diag("점 배치: ${plan.edges.joinToString("") { it.tag }} · 크기 ×${plan.scale} (가장 짧은 변 ${overlaySw}dp)")
         return true
     }
+
+    private var overlaySw = 0
 
     private fun onOverlayDrawn() {
         drawRate.tick(SystemClock.elapsedRealtime())
@@ -880,7 +895,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // 접이식 기기 안/바깥 화면 전환 등으로 밀도가 바뀌면 띠 창을 다시 만든다.
-        if (running && overlays.isNotEmpty() && newConfig.densityDpi != overlayDensityDpi) {
+        // v0.13.0: 펼치기·접기로 화면 크기 등급이 바뀌어도(같은 밀도라도) 배치(좌우/네 변)를 다시 정한다.
+        if (running && overlays.isNotEmpty() && (newConfig.densityDpi != overlayDensityDpi ||
+                io.github.manaofacsha.ridedots.ui.CueLayout.plan(newConfig.smallestScreenWidthDp, prefs.frameDots) != cueLayoutNow)) {
             if (!addOverlay()) stopEverything("overlay_lost")
         }
     }
@@ -911,6 +928,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     }
 
     override fun onSharedPreferenceChanged(sp: SharedPreferences?, key: String?) {
+        if (key == Prefs.K_FRAME_DOTS && running && overlays.isNotEmpty()) {
+            if (!addOverlay()) stopEverything("overlay_lost")
+            return
+        }
         if (key == null || key in Prefs.VISUAL_KEYS) {
             if (running) settingsChanged = true
             applySettings()
@@ -1342,6 +1363,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
         /** v0.6.0 지금 인식된 상황(홈·타일용) */
         @Volatile var currentContext: Ctx = Ctx.UNKNOWN
+            private set
+
+        /** v0.13.0 지금 점 배치(진단용) */
+        @Volatile var cueLayoutNow: io.github.manaofacsha.ridedots.ui.CueLayout.Plan? = null
             private set
 
         /** 탑승 중 멀미 게이지 한 줄(홈 화면용). 꺼져 있으면 null. */

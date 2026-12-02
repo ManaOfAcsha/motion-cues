@@ -266,6 +266,17 @@
                 android:layout_height="wrap_content"
                 android:text="30초 멈추면 숨겨요" />
             <Switch
+                android:id="@+id/swFrameDots"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="큰 화면에서 위·아래에도 점" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="펼친 폴더블·태블릿만 · 읽기에 거슬리면 끄세요" />
+            <Switch
                 android:id="@+id/swAutoContext"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -101,8 +101,9 @@ class DiagnosticsActivity : Activity() {
             !d.screenOn -> "화면 꺼짐으로 인식 (센서 쉼)"
             d.stalledNow || age < 0 || age > SensorWatchdog.STALL_MS ->
                 "⚠ 센서 신호 ${if (age < 0) "아직 없음" else "${age / 1000}초째 없음"} · 다시 켜는 중 · 기록을 보내 주세요"
-            windows > 2 -> "⚠ 점 창 ${windows}개 (정상 2개) · 기록을 보내 주세요"
-            windows < 2 -> "⚠ 점 창 ${windows}개 (정상 2개) · 기록을 보내 주세요"
+            // v0.13.0: 큰 화면은 위·아래 띠까지 4개가 정상(CueLayout)
+            windows != (CueService.cueLayoutNow?.edges?.size ?: 2) ->
+                "⚠ 점 창 ${windows}개 (정상 ${CueService.cueLayoutNow?.edges?.size ?: 2}개) · 기록을 보내 주세요"
             testing -> "흔들면 점이 따라오면 정상"
             !d.active -> "✓ 조용해서 숨김 (30초) · 정상"
             d.resting -> "✓ 정차·등속이라 거의 안 움직여요 · 정상"
@@ -120,7 +121,7 @@ class DiagnosticsActivity : Activity() {
             "점 이동: 가로 ${pct(d.offX)} · 세로 ${pct(d.offY)} (최대 ±100%)",
             "손 움직임: ${if (d.handMoving) "감지(점 제자리 유지)" else if (d.handHold) "짧은 회전(잠깐 제자리)" else "없음"} · 회전 ${f(d.gyroRate)} rad/s (기준 ${f(Defaults.HAND_GYRO_RAD_S, 1)} · ${Defaults.HAND_SUSTAIN_MS}ms 연속) · 점은 숨기지 않음",
             "보임: 진하기 ${(d.fade * 100).toInt()}% · ${if (d.resting) "쉼" else if (d.active) "보임" else "숨김"} · 움직일 때만 보이기 ${if (prefs.autoHide) "켬" else "끔"}",
-            "점 창: 화면에 ${windows}개 · 서비스 목록 ${d.windowsInList}개 (켜짐일 때 정상 2·2)",
+            "점 창: 화면에 ${windows}개 · 서비스 목록 ${d.windowsInList}개 (켜짐일 때 두 숫자가 같으면 정상) · 배치 ${io.github.manaofacsha.ridedots.service.CueService.cueLayoutNow?.let { p -> p.edges.joinToString("") { it.tag } + " ×" + p.scale } ?: "-"}",
             "센서 멈춤: 감지 ${d.stalls}회 · 재시도 실패 ${d.failures}회 · 회복 ${d.recoveries}회${if (d.altSensorDelay) " · 지금 다른 속도(UI)" else ""}",
             "그리기/초: ${f(d.drawPerSec, 0)} · 화면 켜짐 회복 ${d.wakes}회 · 그리기 멈춤 ${d.drawStalls}회 · 점 창 다시 만듦 ${d.recreates}회",
             "상황 인식: ${d.context} (마지막 10초: ${d.contextWindow}) · 자기장 수신/초 ${f(d.magPerSec, 0)}",
