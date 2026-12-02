@@ -748,10 +748,21 @@ class MainUi(
         }
         setBadge(TAB_RECORDS, pending > 0, "내 기록, 설문 ${pending}건 대기")
         setBadge(TAB_SETTINGS, s.home.updateReadyName != null, "설정, 새 버전 준비됨")
+        // v0.14.0 회장 지시(2026-12-02 '연구 때문에 주객전도'): 점 켬/끔 비교(점이 효과 있나?)·로컬 '연구 기록' 스위치·조건 카드를 없앴다.
+        // 남은 기록이 있으면 '기록 모두 지우기'만 보인다.
+        v<View>(R.id.cardEffect).visibility = View.GONE
+        v<View>(R.id.cardResearchToggle).visibility = View.GONE
+        v<View>(R.id.researchBox).visibility = View.GONE
     }
+
 
     private fun renderStudy(st: StudyInfo) {
         val active = st.phase == "ACTIVE"
+        // v0.14.0: 연구 참여 중이면 '이 폰 안에서만'은 사실이 아니다(탑승 요약을 보냄).
+        v<TextView>(R.id.txtPrivacyTag).apply {
+            text = if (active) "📤 연구 참여 중" else "🔒 이 폰 안에서만"
+            contentDescription = if (active) "연구 참여 중. 탑승 요약 숫자를 익명으로 보내요." else "이 폰 안에서만 배워요. 인터넷으로 보내지 않아요."
+        }
         val withdrawing = st.phase == "WITHDRAWING"
         v<TextView>(R.id.txtStudyStatus).text = when {
             active -> "✓ 참여 중"

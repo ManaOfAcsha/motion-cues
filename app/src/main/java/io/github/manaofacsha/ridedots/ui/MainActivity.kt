@@ -256,7 +256,14 @@ class MainActivity : Activity() {
             UiAction.LINK_RESEARCH -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/RESEARCH.md")
             UiAction.LINK_PROTOCOL -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/STUDY_PROTOCOL.md")
             UiAction.LINK_RELEASES -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/releases")
-            UiAction.STUDY_JOIN -> startActivity(Intent(this, ConsentActivity::class.java))
+            // v0.14.0 확인 창 한 번으로 참여(4단계 동의 화면 대신). 멀미 점수·내 정보는 보내지 않는다(Research.quickJoin).
+            UiAction.STUDY_JOIN -> BdDialog.show(this, BdDialog.Spec("연구에 참여할까요?",
+                Research.QUICK_TEXT.replace(" · ", "\n") + "\n\n'참여하기'를 누르면 만 19세 이상·한국 거주이고 이 내용(익명 계정 미국 보관 포함)에 동의하는 거예요.",
+                "참여하기", "취소"), onPositive = {
+                    val ok = Research.quickJoin(this)
+                    Toast.makeText(this, if (ok) "참여를 시작했어요" else "참여를 시작하지 못했어요", Toast.LENGTH_SHORT).show()
+                    render()
+                })
             UiAction.STUDY_SENT -> startActivity(Intent(this, SentDataActivity::class.java))
             UiAction.STUDY_PROFILE -> startActivity(Intent(this, ProfileActivity::class.java))
             UiAction.STUDY_RETRY -> { Research.syncSoon(this); Toast.makeText(this, "보내는 중…", Toast.LENGTH_SHORT).show() }

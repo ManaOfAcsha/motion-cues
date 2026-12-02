@@ -98,6 +98,36 @@
                 android:layout_marginTop="@dimen/bd_space_m"
                 android:visibility="gone" />
 
+            <!-- v0.14.0 마지막 단계에만: 연구 참여 체크 하나(선택) -->
+            <LinearLayout
+                android:id="@+id/boxStudy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_l"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <CheckBox
+                    android:id="@+id/chkStudy"
+                    style="@style/Bd.Check"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/txtStudyNote"
+                    style="@style/Bd.Text.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" />
+
+                <Button
+                    android:id="@+id/btnStudyPolicy"
+                    style="@style/Bd.Button.Link"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="개인정보처리방침" />
+            </LinearLayout>
+
             <TextView
                 android:id="@+id/txtResult"
                 style="@style/Bd.Card"

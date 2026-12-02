@@ -46,6 +46,11 @@ class OnboardingActivity : Activity() {
             tileResult = if (it.containsKey("tile")) it.getBoolean("tile") else null
         }
         findViewById<Button>(R.id.btnSkip).setOnClickListener { finishOnboarding() }
+        findViewById<android.widget.CheckBox>(R.id.chkStudy).text = io.github.manaofacsha.ridedots.research.Research.QUICK_CHECK
+        findViewById<android.widget.TextView>(R.id.txtStudyNote).text = io.github.manaofacsha.ridedots.research.Research.QUICK_TEXT
+        findViewById<Button>(R.id.btnStudyPolicy).setOnClickListener {
+            SystemActions.openUrl(this, io.github.manaofacsha.ridedots.research.ConsentText.PRIVACY_URL)
+        }
         findViewById<Button>(R.id.btnPrimary).setOnClickListener { primary() }
         findViewById<Button>(R.id.btnSecondary).setOnClickListener { next() }
         findViewById<Button>(R.id.btnBack).setOnClickListener { back() }
@@ -131,6 +136,13 @@ class OnboardingActivity : Activity() {
     }
 
     private fun finishOnboarding() {
+        // v0.14.0: 마지막 단계에서 체크했으면 바로 연구 참여(체크 = 동의). 건너뛰기로 끝내면 참여하지 않는다.
+        val chk = findViewById<android.widget.CheckBox>(R.id.chkStudy)
+        if (chk.isChecked && !io.github.manaofacsha.ridedots.research.Research.participating(this)) {
+            val ok = io.github.manaofacsha.ridedots.research.Research.quickJoin(this)
+            android.widget.Toast.makeText(this, if (ok) "연구 참여를 시작했어요 · 내 기록에서 그만둘 수 있어요" else "참여를 시작하지 못했어요",
+                android.widget.Toast.LENGTH_LONG).show()
+        }
         prefs.onboardingDone = true
         finish()
     }
@@ -144,6 +156,8 @@ class OnboardingActivity : Activity() {
 
     private fun render(announce: Boolean) {
         val title = OnboardingContent.render(findViewById(android.R.id.content), content(), index, steps.size, onDot = ::goTo)
+        findViewById<android.view.View>(R.id.boxStudy).visibility =
+            if (index == steps.lastIndex && !io.github.manaofacsha.ridedots.research.Research.participating(this)) android.view.View.VISIBLE else android.view.View.GONE
         if (announce) {
             // 단계가 바뀌면 TalkBack 초점을 제목으로(제목부터 읽게)
             title.post { title.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) }

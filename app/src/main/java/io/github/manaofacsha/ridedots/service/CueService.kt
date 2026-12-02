@@ -254,15 +254,12 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         research = prefs.researchEnabled || Research.participating(this)
         // v0.8.0 '점은 시스템 것 쓰고 예보·맞춤만': 점 창을 띄우지 않는다(무작위 비교 배정도 쓰지 않는다 — 조건이 섞이지 않게).
         systemMode = prefs.systemDots
+        // v0.14.0 회장 지시(2026-12-02 '점은 무조건 떠야지, 연구 때문에 주객전도'): 비교용 '점 숨김' 탑승을 없앴다.
+        // 점을 안 띄우는 경우는 사용자가 직접 고른 '예보만 쓰기(점은 폰 기본 기능)' 하나뿐이다.
         if (systemMode) {
             showCues = false; assignment = "manual"; scheduleIndex = 0
-        } else if (research && prefs.researchEnabled && prefs.researchRandomize) {
-            val (cond, idx) = prefs.takeNextCondition()
-            showCues = cond; assignment = "random_block"; scheduleIndex = idx
-            takenCondition = cond
         } else {
-            showCues = !prefs.researchEnabled || prefs.researchCuesOn
-            assignment = "manual"; scheduleIndex = 0
+            showCues = true; assignment = "manual"; scheduleIndex = 0
         }
 
         // v0.8.0 기기 안 AI 준비: 지난 기록으로 예보 모델 학습, 맞춤 찾기(켜져 있고 쉴 이유가 없을 때만) 완화법 고르기.

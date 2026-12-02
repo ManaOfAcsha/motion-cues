@@ -99,7 +99,7 @@ class DiagnosticsActivity : Activity() {
         verdict.text = when {
             // v0.10.0 글 줄이기: 판정은 한 줄(✓ 정상 / ⚠ 문제). 숫자는 아래 '자세히 ▸'.
             !running -> "꺼져 있어요"
-            !CueService.currentShowCues -> "✓ 비교용 '점 숨김' 탑승 · 정상"
+            !CueService.currentShowCues -> "✓ '예보만 쓰기' 중 · 점은 폰 기본 기능"
             !d.screenOn -> "화면 꺼짐으로 인식 (센서 쉼)"
             d.stalledNow || age < 0 || age > SensorWatchdog.STALL_MS ->
                 "⚠ 센서 신호 ${if (age < 0) "아직 없음" else "${age / 1000}초째 없음"} · 다시 켜는 중 · 기록을 보내 주세요"
