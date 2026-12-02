@@ -654,6 +654,8 @@ class MainUi(
     }
 
     private fun renderSettings(s: MainState) {
+        // v0.15.0 플레이스토어판은 스토어가 업데이트한다(앱 안 업데이트 카드 숨김)
+        if (!io.github.manaofacsha.ridedots.BuildConfig.SELF_UPDATE) v<View>(R.id.cardUpdate).visibility = View.GONE
         // 백그라운드 실행 카드(맨 위): 상태 꼬리표 + 설정하기
         val bgOk = !s.home.batteryRestricted
         v<View>(R.id.cardBackground).setBackgroundResource(if (bgOk) R.drawable.bd_card_surface else R.drawable.bd_card_pink)

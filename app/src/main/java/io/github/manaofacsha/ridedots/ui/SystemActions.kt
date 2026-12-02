@@ -41,6 +41,10 @@ object SystemActions {
      */
     fun requestIgnoreBattery(a: Activity): Boolean {
         if (ignoringBattery(a)) return openAppDetails(a)
+        // v0.15.0 플레이스토어판은 '허용' 창을 바로 띄우는 권한이 없다 → 배터리 최적화 목록으로 안내
+        if (io.github.manaofacsha.ridedots.BuildConfig.PLAY) return runCatching {
+            a.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }.isSuccess || openAppDetails(a)
         return runCatching {
             a.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${a.packageName}")))
         }.recoverCatching {

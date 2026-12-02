@@ -34,7 +34,8 @@ object UpdateInstaller {
     @Volatile var installing = false
         private set
 
-    fun canInstall(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
+    // v0.15.0 플레이스토어판은 설치 권한이 없어 이 API 를 부르면 SecurityException(안드로이드 15 에뮬레이터에서 실행 즉시 꺼짐 재현)
+    fun canInstall(ctx: Context): Boolean = BuildConfig.SELF_UPDATE && ctx.packageManager.canRequestPackageInstalls()
 
     fun unknownSourcesSettings(ctx: Context): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))

@@ -212,9 +212,9 @@ v0.3.0 부터 한 화면에 몰려 있던 기능을 **첫 실행 안내 + 하단
 
 ```bash
 # JDK 17, Android SDK (platforms;android-34, build-tools;34.0.0)
-./gradlew :app:testDebugUnitTest :app:assembleDebug
+./gradlew :app:testGithubDebugUnitTest :app:assembleGithubDebug   # 플레이스토어판: :app:assemblePlayDebug
 # 릴리스 서명: 저장소 밖 ~/.config/motion-cues/keystore.properties (storeFile, storePassword, keyAlias, keyPassword)
-./gradlew :app:assembleRelease
+./gradlew :app:assembleGithubRelease   # 플레이스토어판: :app:bundlePlayRelease
 ```
 
 외부 라이브러리 없이(androidx 도 없음) Kotlin 표준 라이브러리와 안드로이드 프레임워크만 씁니다.
@@ -224,7 +224,7 @@ v0.3.0 부터 한 화면에 몰려 있던 기능을 **첫 실행 안내 + 하단
 캡처 도구 [Paparazzi](https://github.com/cashapp/paparazzi)(Apache-2.0)는 **테스트 전용**이고 `-Pscreenshots` 를 줄 때만 붙습니다(앱 APK·평소 테스트에는 들어가지 않음).
 
 ```bash
-ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :app:recordPaparazziDebug
+ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :app:recordPaparazziGithubDebug
 # 결과: app/src/test/snapshots/images/*.png → docs/screenshots/ 로 복사
 ```
 캡처 코드: [`app/src/screenshotTest`](app/src/screenshotTest/kotlin/io/github/manaofacsha/ridedots/shots/Screens.kt) — 홈 상태 8가지, 탭 4개, 온보딩 단계별, 확인 창 6종, 설문, 진단, 다크 모드, 글자 200%, 아이콘.

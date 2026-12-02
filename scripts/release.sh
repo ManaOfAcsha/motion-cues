@@ -58,8 +58,9 @@ restore() { [[ -n "${DONE:-}" ]] || git checkout -- "$GRADLE_FILE" 2>/dev/null |
 trap restore EXIT
 
 # 2) 테스트·빌드
-./gradlew --no-daemon -q :app:testReleaseUnitTest :app:assembleRelease
-APK_SRC="app/build/outputs/apk/release/app-release.apk"
+# v0.15.0: GitHub 배포판(github)을 올리고, 플레이스토어판(play)은 빌드가 깨지지 않았는지만 확인한다.
+./gradlew --no-daemon -q :app:testGithubReleaseUnitTest :app:assembleGithubRelease :app:assemblePlayRelease
+APK_SRC="app/build/outputs/apk/github/release/app-github-release.apk"
 [[ -f "$APK_SRC" ]] || die "서명된 release APK 가 없습니다(서명 설정 확인)"
 
 # 3) 서명 확인

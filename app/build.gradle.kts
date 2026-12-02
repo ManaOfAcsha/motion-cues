@@ -17,7 +17,7 @@ val signingProps = Properties().apply {
 
 android {
     namespace = "io.github.manaofacsha.ridedots"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "io.github.manaofacsha.ridedots"
@@ -40,6 +40,25 @@ android {
 
     if (signingProps.isEmpty()) {
         logger.warn("RideDots: 서명 설정($signingPropsFile)이 없어 release APK 가 서명되지 않습니다. 배포하지 마세요.")
+    }
+
+    // v0.15.0 배포 경로별 빌드:
+    //  - github: 지금처럼 GitHub 릴리스로 배포, 앱 안 자동 업데이트 포함(targetSdk 34 유지 — 타일로 켜기 등 실기기 검증된 동작).
+    //  - play: 플레이스토어용. 자동 업데이트(설치 권한)·배터리 예외 직접 요청 권한을 빼고 targetSdk 35(스토어 요구).
+    flavorDimensions += "dist"
+    productFlavors {
+        create("github") {
+            dimension = "dist"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+            buildConfigField("boolean", "PLAY", "false")
+        }
+        create("play") {
+            dimension = "dist"
+            targetSdk = 35
+            versionNameSuffix = "-play"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("boolean", "PLAY", "true")
+        }
     }
 
     buildTypes {

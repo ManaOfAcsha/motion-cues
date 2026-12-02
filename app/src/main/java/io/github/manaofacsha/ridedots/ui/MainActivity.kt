@@ -119,9 +119,9 @@ class MainActivity : Activity() {
         Updater.listeners += refresh
         Research.listeners += refresh
         Research.syncSoon(this)
-        Updater.schedule(this)
+        if (BuildConfig.SELF_UPDATE) Updater.schedule(this)
         Updater.cleanupOld(this)
-        Updater.checkAsync(this, Updater.Trigger.APP_OPEN)
+        if (BuildConfig.SELF_UPDATE) Updater.checkAsync(this, Updater.Trigger.APP_OPEN)
         ui.syncControls()
         render()
     }
@@ -267,7 +267,7 @@ class MainActivity : Activity() {
             UiAction.OPEN_SURVEY -> startActivity(Intent(this, SurveyActivity::class.java))
             UiAction.INSTALL_UPDATE -> installNow()
             UiAction.ALLOW_UNKNOWN -> runCatching { startActivity(UpdateInstaller.unknownSourcesSettings(this)) }
-            UiAction.CHECK_UPDATE -> Updater.checkAsync(this, Updater.Trigger.MANUAL)
+            UiAction.CHECK_UPDATE -> if (BuildConfig.SELF_UPDATE) Updater.checkAsync(this, Updater.Trigger.MANUAL)
             UiAction.RESEARCH_ON_REQUEST -> confirmResearch()
             UiAction.EXPORT -> export()
             UiAction.CLEAR -> confirmClear()
