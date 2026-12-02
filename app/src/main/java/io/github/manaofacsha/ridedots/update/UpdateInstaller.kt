@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import io.github.manaofacsha.ridedots.BuildConfig
+import io.github.manaofacsha.ridedots.i18n.T
 import io.github.manaofacsha.ridedots.service.CueService
 import io.github.manaofacsha.ridedots.ui.MainActivity
 
@@ -44,11 +45,11 @@ object UpdateInstaller {
     fun install(ctx: Context, r: Updater.Ready) {
         val app = ctx.applicationContext
         if (!canInstall(app)) {
-            Updater.setStatus(app, "새 버전 ${r.name} · 설치 허용 필요")
+            Updater.setStatus(app, T.r("새 버전(${r.name})을 설치하려면 허용이 필요해요", "Allow app installs to get version ${r.name}"))
             if (!MainActivity.visible) {
                 Updater.post(
-                    app, "설치 허용이 필요해요",
-                    "앱 설정 > '설치 허용' 한 번만 켜요",
+                    app, T.r("설치 허용이 필요해요", "Allow app installs"),
+                    T.r("앱 설정 > '설치 허용'을 한 번만 켜 주세요", "Turn on Settings > Allow from this source once"),
                     Updater.openAppIntent(app),
                 )
             }
@@ -61,7 +62,7 @@ object UpdateInstaller {
                 doInstall(app, r)
             } catch (t: Throwable) {
                 installing = false
-                Updater.recordInstallFailure(app, "설치 못 함(${t.javaClass.simpleName}) · 다음에 다시")
+                Updater.recordInstallFailure(app, T.r("설치하지 못했어요(${t.javaClass.simpleName}). 다음에 다시 해요", "Couldn't install (${t.javaClass.simpleName}). Will try again later"))
             }
         }.start()
     }
@@ -100,7 +101,7 @@ object UpdateInstaller {
                 Updater.postReadyNotification(ctx, r, deferred = true)
                 return
             }
-            Updater.setStatus(ctx, "${r.name} 설치 중… 잠깐 닫혀요")
+            Updater.setStatus(ctx, T.r("${r.name} 설치 중이에요. 앱이 잠깐 닫혀요", "Installing ${r.name}. The app will close briefly"))
             session.commit(result.intentSender)
         } catch (t: Throwable) {
             runCatching { session.abandon() }
@@ -121,13 +122,13 @@ object UpdateInstaller {
                 else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val name = Updater.ready(ctx)?.name ?: ""
-                Updater.setStatus(ctx, "$name · 확인 창에서 '업데이트' 누르기")
+                Updater.setStatus(ctx, T.r("$name: 확인 창에서 '업데이트'를 눌러 주세요", "$name: tap Update in the prompt"))
                 val shown = MainActivity.visible && !CueService.running && runCatching { ctx.startActivity(confirm) }.isSuccess
                 if (!shown) {
                     // v0.2.2: 확인 창을 바로 여는 대신 '지금 설치' 경로로 보낸다 — 점 표시 중이면 먼저 끄고 새 세션으로 설치.
                     Updater.post(
-                        ctx, "설치 확인 필요 ($name)",
-                        "누르면 확인 창이 열려요",
+                        ctx, T.r("설치를 확인해 주세요($name)", "Confirm install ($name)"),
+                        T.r("누르면 확인 창이 열려요", "Tap to open the prompt"),
                         PendingIntent.getBroadcast(
                             ctx, 22, Intent(ctx, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION_INSTALL_NOW),
                             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -135,12 +136,12 @@ object UpdateInstaller {
                     )
                 }
             }
-            PackageInstaller.STATUS_SUCCESS -> Updater.setStatus(ctx, "업데이트 완료")
+            PackageInstaller.STATUS_SUCCESS -> Updater.setStatus(ctx, T.r("업데이트 완료", "Update complete"))
             PackageInstaller.STATUS_FAILURE_ABORTED ->
-                Updater.recordInstallFailure(ctx, "설치 취소됨 · '설치'로 다시")
+                Updater.recordInstallFailure(ctx, T.r("설치를 취소했어요. '설치'를 누르면 다시 해요", "Install canceled. Tap Install to try again"))
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty().take(120)
-                Updater.recordInstallFailure(ctx, "설치 실패(코드 $status) · 다음에 다시 $msg".trim())
+                Updater.recordInstallFailure(ctx, T.r("설치하지 못했어요(코드 $status). 다음에 다시 해요. $msg", "Install failed (code $status). Will try again later. $msg").trim())
             }
         }
     }
@@ -185,7 +186,7 @@ class PackageReplacedReceiver : BroadcastReceiver() {
         runCatching {
             Updater.cancelNotification(context)
             Updater.cleanupOld(context)
-            Updater.setStatus(context, "업데이트 완료 · ${BuildConfig.VERSION_NAME}")
+            Updater.setStatus(context, T.r("업데이트 완료(${BuildConfig.VERSION_NAME})", "Updated to ${BuildConfig.VERSION_NAME}"))
             Updater.schedule(context, force = true)
         }
     }

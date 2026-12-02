@@ -12,6 +12,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.manaofacsha.ridedots.R
+import io.github.manaofacsha.ridedots.i18n.T
 
 /**
  * 호흡 도우미(v0.4.0): 원이 커질 때 들이쉬고(4초) 작아질 때 내쉰다(6초) — 분당 6회. 소리 없음.
@@ -45,9 +46,11 @@ class BreathActivity : Activity() {
                 lastInhale = p.inhale
                 if (vibe.isChecked) pulse(if (p.inhale) longArrayOf(0, 60) else longArrayOf(0, 60, 120, 60))
             }
-            phaseText.text = (if (p.inhale) "들이쉬기" else "내쉬기") + " · ${p.secondsLeft}"
-            circle.contentDescription = if (p.inhale) "들이쉬기" else "내쉬기"
-            findViewById<TextView>(R.id.txtBreathCount).text = "${cycles}번 · ${el / 60000}분 ${(el / 1000) % 60}초"
+            val phase = if (p.inhale) T.r("들이쉬기", "Breathe in") else T.r("내쉬기", "Breathe out")
+            phaseText.text = "$phase ${p.secondsLeft}"
+            circle.contentDescription = phase
+            findViewById<TextView>(R.id.txtBreathCount).text =
+                T.r("${cycles}번, ${el / 60000}분 ${(el / 1000) % 60}초", "$cycles breaths, ${el / 60000}m ${(el / 1000) % 60}s")
             circle.postOnAnimation(this)
         }
     }
@@ -62,7 +65,7 @@ class BreathActivity : Activity() {
         phaseText = findViewById(R.id.txtBreathPhase)
         findViewById<Button>(R.id.btnBreathDone).setOnClickListener { finish() }
         vibe = findViewById(R.id.swBreathVibe)
-        Fold.info(findViewById(R.id.btnBreathInfo), "호흡 도우미") { getString(R.string.breath_detail) }
+        Fold.info(findViewById(R.id.btnBreathInfo), T.r("호흡 도우미", "Breathing guide")) { getString(R.string.breath_detail) }
         handleOnset(intent)
     }
 
@@ -94,8 +97,14 @@ class BreathActivity : Activity() {
 
     companion object {
         /** v0.10.0 글 줄이기: ✓ 기록 + 지금 할 일 하나(눈 감기·바깥 보기가 호흡보다 근거가 앞섬) */
-        const val ONSET_TEXT = "✓ 기록했어요 · 다음엔 미리 알려요\n👀 화면 끄고 눈 감기, 또는 바깥 보기"
-        const val ONSET_OFF_TEXT = "꺼져 있어 기록 안 했어요\n👀 화면 끄고 눈 감기, 또는 바깥 보기"
+        val ONSET_TEXT: String get() = T.r(
+            "✓ 기록했어요. 다음엔 미리 알려 드려요\n👀 화면을 끄고 눈을 감거나 바깥을 보세요",
+            "✓ Logged. Next time you'll get a heads-up earlier\n👀 Turn off the screen and close your eyes, or look outside",
+        )
+        val ONSET_OFF_TEXT: String get() = T.r(
+            "RideDots가 꺼져 있어서 기록하지 않았어요\n👀 화면을 끄고 눈을 감거나 바깥을 보세요",
+            "RideDots is off, so nothing was logged\n👀 Turn off the screen and close your eyes, or look outside",
+        )
         const val EXTRA_ONSET = "onset"
         const val EXTRA_FROM_WARNING = "from_warning"
     }

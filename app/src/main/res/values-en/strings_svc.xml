@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Breathing guide and ride survey screens (English). Korean default is values/strings_svc.xml -->
+<resources>
+    <!-- Breathing guide -->
+    <string name="svc_breath_title">Breathing guide</string>
+    <string name="svc_breath_inhale">Breathe in</string>
+    <string name="svc_breath_evidence">Evidence: weak to moderate. Stop if you feel dizzy.</string>
+    <string name="svc_breath_vibe">Vibration pace</string>
+    <string name="svc_breath_vibe_desc">Vibrates to keep the pace: once to breathe in, twice to breathe out</string>
+    <string name="svc_breath_done">Done</string>
+
+    <!-- Ride survey -->
+    <string name="svc_survey_title">Ride survey</string>
+    <string name="svc_survey_scale">0 is fine, 10 is vomiting. Nausea starts at 6.</string>
+    <string name="svc_survey_level">Motion sickness level</string>
+    <string name="svc_survey_ride_q">What did you ride?</string>
+    <string name="svc_survey_ride_car_front">Car, front seat</string>
+    <string name="svc_survey_ride_car_back">Car, back seat</string>
+    <string name="svc_survey_ride_bus">Bus</string>
+    <string name="svc_survey_ride_train">Train or subway</string>
+    <string name="svc_survey_ride_boat">Boat</string>
+    <string name="svc_survey_ride_other">Other</string>
+    <string name="svc_survey_screen_q">What did you do on your phone?</string>
+    <string name="svc_survey_screen_read">Reading</string>
+    <string name="svc_survey_screen_read_desc">Reading, like articles, comics, or chats</string>
+    <string name="svc_survey_screen_video">Watching videos</string>
+    <string name="svc_survey_screen_game">Gaming</string>
+    <string name="svc_survey_screen_mixed">A mix</string>
+    <string name="svc_survey_screen_little">Barely looked</string>
+    <string name="svc_survey_seat_q">Which way were you facing? (optional)</string>
+    <string name="svc_survey_seat_forward">Forward (direction of travel)</string>
+    <string name="svc_survey_seat_backward">Backward</string>
+    <string name="svc_survey_seat_sideways">Sideways</string>
+    <string name="svc_survey_seat_standing">Standing</string>
+    <string name="svc_survey_save">Save</string>
+    <string name="svc_survey_skip">Skip</string>
+</resources>
