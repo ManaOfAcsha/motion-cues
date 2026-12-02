@@ -138,3 +138,25 @@ class UpdateCoreTest {
         assertFalse(UpdateCore.sameSigners(emptySet(), emptySet()))
     }
 }
+
+class UpdateRolloutTest {
+    private val base = """{"versionCode":30,"versionName":"0.15.0","apkUrl":"https://github.com/ManaOfAcsha/motion-cues/releases/download/v0.15.0/RideDots-0.15.0.apk","sha256":"${"a".repeat(64)}","size":1000,"minSdk":26,"changes":[]}"""
+
+    @org.junit.Test fun holdStopsEveryone() {
+        val i = UpdateCore.parse(base.replace("\"changes\"", "\"hold\":true,\"changes\""))
+        org.junit.Assert.assertEquals(UpdateCore.Decision.HELD, UpdateCore.decide(i, 20, 34, 0, null, null, bucket = 0, manual = true))
+    }
+
+    @org.junit.Test fun rolloutByBucketButManualSkipsQueue() {
+        val i = UpdateCore.parse(base.replace("\"changes\"", "\"rolloutPct\":30,\"changes\""))
+        org.junit.Assert.assertEquals(UpdateCore.Decision.DOWNLOAD, UpdateCore.decide(i, 20, 34, 0, null, null, bucket = 29))
+        org.junit.Assert.assertEquals(UpdateCore.Decision.NOT_YET, UpdateCore.decide(i, 20, 34, 0, null, null, bucket = 30))
+        org.junit.Assert.assertEquals(UpdateCore.Decision.DOWNLOAD, UpdateCore.decide(i, 20, 34, 0, null, null, bucket = 99, manual = true))
+    }
+
+    @org.junit.Test fun oldJsonMeansEveryone() {
+        val i = UpdateCore.parse(base)
+        org.junit.Assert.assertFalse(i.hold); org.junit.Assert.assertEquals(100, i.rolloutPct)
+        org.junit.Assert.assertEquals(UpdateCore.Decision.DOWNLOAD, UpdateCore.decide(i, 20, 34, 0, null, null, bucket = 99))
+    }
+}

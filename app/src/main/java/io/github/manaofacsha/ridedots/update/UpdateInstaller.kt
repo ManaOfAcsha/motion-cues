@@ -92,6 +92,13 @@ object UpdateInstaller {
                 Intent(ctx, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION_RESULT).setPackage(ctx.packageName),
                 flags,
             )
+            // v0.15.0: 파일을 쓰는 사이에 점을 켰으면 설치를 미룬다(탑승 중 앱이 꺼지지 않게).
+            if (CueService.running) {
+                runCatching { session.abandon() }
+                installing = false
+                Updater.postReadyNotification(ctx, r, deferred = true)
+                return
+            }
             Updater.setStatus(ctx, "${r.name} 설치 중… 잠깐 닫혀요")
             session.commit(result.intentSender)
         } catch (t: Throwable) {

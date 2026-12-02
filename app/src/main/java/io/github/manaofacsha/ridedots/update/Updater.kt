@@ -36,6 +36,7 @@ object Updater {
     const val K_AUTO = "auto_update"
     const val K_WIFI_ONLY = "wifi_only"
     private const val K_LAST_CHECK = "last_check_ms"
+    private const val K_BUCKET = "rollout_bucket"
     private const val K_READY_CODE = "ready_code"
     private const val K_READY_NAME = "ready_name"
     private const val K_READY_SHA = "ready_sha"
@@ -158,7 +159,10 @@ object Updater {
             s.getInt(K_READY_CODE, 0).takeIf { apkFile(ctx, it).isFile } ?: 0,
             // 직접 '확인'을 누르면 예전 검증 실패 기록을 무시하고 한 번 더 받아 본다(일시적 실패로 영구 차단되지 않게).
             s.getString(K_READY_SHA, null), if (trigger == Trigger.MANUAL) null else s.getString(K_BAD, null),
+            bucket = bucket(ctx), manual = trigger == Trigger.MANUAL,
         )) {
+            UpdateCore.Decision.HELD -> { setStatus(ctx, "${info.versionName} · 배포 잠시 멈춤"); return }
+            UpdateCore.Decision.NOT_YET -> { setStatus(ctx, "${info.versionName} · 차례대로 배포 중"); return }
             UpdateCore.Decision.NONE -> { setStatus(ctx, "최신 · ${BuildConfig.VERSION_NAME}"); return }
             UpdateCore.Decision.TOO_NEW_ANDROID -> {
                 setStatus(ctx, "${info.versionName} · 이 폰에선 못 써요"); return
@@ -310,6 +314,16 @@ object Updater {
      * - 앱 화면이 열려 있음: 화면에 '지금 설치' 버튼을 보여 준다(쓰는 중에 앱이 갑자기 꺼지지 않게).
      * - 그 밖(하루 1회 백그라운드 확인): 바로 설치 시도.
      */
+    /** 설치마다 고정된 0~99 번호(단계 배포용). 처음 한 번 무작위로 정해 저장한다. 기기 식별자는 쓰지 않는다. */
+    fun bucket(ctx: Context): Int {
+        val s = sp(ctx)
+        val b = s.getInt(K_BUCKET, -1)
+        if (b in 0..99) return b
+        val n = kotlin.random.Random.nextInt(100)
+        s.edit().putInt(K_BUCKET, n).apply()
+        return n
+    }
+
     fun onReady(ctx: Context, trigger: Trigger) {
         val r = ready(ctx) ?: return
         setStatus(ctx, "새 버전 ${r.name} 준비됨")

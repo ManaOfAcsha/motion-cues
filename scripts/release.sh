@@ -94,6 +94,9 @@ lines = [l.strip().lstrip("-•* ").strip() for l in open(changes, encoding="utf
 lines = [l for l in lines if l][:20]
 data = {"versionCode": int(code), "versionName": name, "apkUrl": url, "sha256": sha,
         "size": int(size), "minSdk": int(min_sdk), "changes": lines}
+import os
+pct = int(os.environ.get("ROLLOUT_PCT", "100"))  # v0.15.0 단계 배포(예: ROLLOUT_PCT=20 이면 약 20%만 자동으로 받음)
+if pct < 100: data["rolloutPct"] = max(0, pct)
 with open(out, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2); f.write("\n")
 PY

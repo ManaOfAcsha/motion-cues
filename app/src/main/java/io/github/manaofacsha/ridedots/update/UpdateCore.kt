@@ -26,6 +26,10 @@ data class UpdateInfo(
     val size: Long,
     val minSdk: Int,
     val changes: List<String>,
+    /** v0.15.0 비상 정지: true 면 아무도 받지 않는다(문제 있는 버전을 급히 멈출 때 latest.json 만 고쳐 올림) */
+    val hold: Boolean = false,
+    /** v0.15.0 단계 배포: 0~100. 설치마다 정해진 번호(0~99)가 이 값보다 작으면 받는다. 없으면 100(모두) */
+    val rolloutPct: Int = 100,
 )
 
 object UpdateCore {
@@ -68,6 +72,8 @@ object UpdateCore {
             size = size,
             minSdk = (root["minSdk"] as? Number)?.toInt() ?: 1,
             changes = changes.take(20).map { it.take(300) },
+            hold = root["hold"] as? Boolean ?: false,
+            rolloutPct = ((root["rolloutPct"] as? Number)?.toInt() ?: 100).coerceIn(0, 100),
         )
     }
 
@@ -84,7 +90,7 @@ object UpdateCore {
     /** 다운그레이드·같은 버전은 절대 받지 않는다. */
     fun isNewer(remoteCode: Int, installedCode: Int): Boolean = remoteCode > installedCode
 
-    enum class Decision { NONE, TOO_NEW_ANDROID, KNOWN_BAD, ALREADY_READY, DOWNLOAD }
+    enum class Decision { NONE, TOO_NEW_ANDROID, KNOWN_BAD, ALREADY_READY, DOWNLOAD, HELD, NOT_YET }
 
     /**
      * 받을지 판단.
@@ -95,8 +101,12 @@ object UpdateCore {
     fun decide(
         info: UpdateInfo, installedCode: Int, deviceSdk: Int,
         readyCode: Int, readySha: String?, badKey: String?,
+        bucket: Int = 0, manual: Boolean = false,
     ): Decision = when {
         !isNewer(info.versionCode, installedCode) -> Decision.NONE
+        info.hold -> Decision.HELD
+        // 직접 '확인'을 누른 사람은 단계 배포 순서를 기다리지 않는다(비상 정지는 따른다)
+        !manual && bucket >= info.rolloutPct -> Decision.NOT_YET
         deviceSdk < info.minSdk -> Decision.TOO_NEW_ANDROID
         badKey == key(info) -> Decision.KNOWN_BAD
         readyCode == info.versionCode && readySha == info.sha256 -> Decision.ALREADY_READY
