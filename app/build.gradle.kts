@@ -71,6 +71,9 @@ android {
 }
 
 dependencies {
+    // v0.12.0 폴더블: 접히는 선 위치·반쯤 접힘 자세(Jetpack WindowManager, Apache-2.0). 화면 그리기는 안 함 — docs/FOLDABLE.md
+    implementation("androidx.window:window-java:1.3.0")
+    implementation("androidx.core:core:1.8.0") // window-java 가 이미 끌어오는 버전 그대로(콜백 타입 Consumer 를 쓰려고 이름만 드러냄)
     testImplementation("junit:junit:4.13.2")
 }
 

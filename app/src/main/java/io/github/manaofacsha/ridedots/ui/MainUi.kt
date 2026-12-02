@@ -117,6 +117,8 @@ class MainUi(
     private val onAutoUpdate: (Boolean) -> Unit = {},
     private val onWifiOnly: (Boolean) -> Unit = {},
     private val onStudyWifi: (Boolean) -> Unit = {},
+    /** v0.12.0 넓은 화면 두 칸(홈 | 내 기록): Adaptive.applyMain 이 만든 묶음. null 이면 한 칸 */
+    private val dualPane: View? = null,
 ) {
     private val ctx: Context = root.context
     private val dp = ctx.resources.displayMetrics.density
@@ -298,9 +300,15 @@ class MainUi(
 
     private fun click(id: Int, a: UiAction) = v<View>(id).setOnClickListener { onAction(a) }
 
-    fun selectTab(i: Int, announce: Boolean = true) {
+    fun selectTab(i0: Int, announce: Boolean = true) {
+        // 두 칸 모드: 내 기록은 홈 오른쪽에 늘 보이므로 '내 기록'을 고르면 홈(두 칸)으로.
+        // (테이블톱의 위·아래 나눔은 홈만 담으므로 해당 없음 — 내 기록이 두 칸 묶음 안에 있을 때만)
+        val beside = dualPane != null && pages[1].parent === dualPane
+        val i = if (beside && i0 == 1) 0 else i0
         tab = i
-        pages.forEachIndexed { k, p -> p.visibility = if (k == i) View.VISIBLE else View.GONE }
+        val shown = if (beside && i == 0) setOf(0, 1) else setOf(i)
+        pages.forEachIndexed { k, p -> p.visibility = if (k in shown) View.VISIBLE else View.GONE }
+        dualPane?.visibility = if (i == 0) View.VISIBLE else View.GONE
         tabs.forEachIndexed { k, t -> t.isSelected = k == i }
         if (announce) onAction(UiAction.TAB_CHANGED)
     }

@@ -48,7 +48,11 @@ class MainActivity : Activity() {
         prefs = Prefs(this)
         prefs.migrate()
         log = SessionLog(this)
+        // v0.12.0 폴더블·큰 화면: 창 크기에 맞춰 탭 위치·두 칸·내용 폭을 바꾼다(펼치기·접기마다 다시 만들어짐).
+        layoutSpec = Adaptive.current(this)
+        val dual = Adaptive.applyMain(findViewById(R.id.mainRoot), layoutSpec)
         ui = MainUi(
+            dualPane = dual,
             root = findViewById(R.id.mainRoot),
             prefs = prefs,
             onAction = ::onAction,
@@ -71,6 +75,37 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(K_TAB, ui.tab)
+    }
+
+    // v0.12.0 폴더블: 접히는 선·자세(펼침/반쯤 접힘)를 받아, 배치 방식이 바뀌면 화면을 다시 만든다.
+    private lateinit var layoutSpec: Adaptive.Spec
+    private val windowInfo by lazy {
+        androidx.window.java.layout.WindowInfoTrackerCallbackAdapter(androidx.window.layout.WindowInfoTracker.getOrCreate(this))
+    }
+    private val onWindowLayout = androidx.core.util.Consumer<androidx.window.layout.WindowLayoutInfo> { info ->
+        val f = info.displayFeatures.filterIsInstance<androidx.window.layout.FoldingFeature>().firstOrNull()
+        val h = f?.let {
+            Adaptive.Hinge(
+                vertical = it.orientation == androidx.window.layout.FoldingFeature.Orientation.VERTICAL,
+                halfOpened = it.state == androidx.window.layout.FoldingFeature.State.HALF_OPENED,
+                left = it.bounds.left, top = it.bounds.top, right = it.bounds.right, bottom = it.bounds.bottom,
+            )
+        }
+        val c = resources.configuration
+        Adaptive.lastHinge = Triple(c.screenWidthDp, c.screenHeightDp, h)
+        val next = Adaptive.spec(c.screenWidthDp, c.screenHeightDp, h)
+        android.util.Log.i("RideDotsFold", "창 ${c.screenWidthDp}x${c.screenHeightDp}dp 접히는 선=$h → ${next.mode} (지금 ${layoutSpec.mode})")
+        if (next.mode != layoutSpec.mode || (next.hinge != null && next.hinge != layoutSpec.hinge)) recreate()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        runCatching { windowInfo.addWindowLayoutInfoListener(this, mainExecutor, onWindowLayout) }
+    }
+
+    override fun onStop() {
+        runCatching { windowInfo.removeWindowLayoutInfoListener(onWindowLayout) }
+        super.onStop()
     }
 
     override fun onResume() {

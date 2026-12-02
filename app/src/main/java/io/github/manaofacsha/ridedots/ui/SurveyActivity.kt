@@ -37,6 +37,7 @@ class SurveyActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_survey)
+        Adaptive.capActivity(this) // v0.12.0 넓은 화면에서 내용 폭 제한
         val prefs = Prefs(this)
         val log = SessionLog(this)
         val id = prefs.pendingSurveyIds.firstOrNull()

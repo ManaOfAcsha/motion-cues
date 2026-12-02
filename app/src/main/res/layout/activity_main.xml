@@ -54,6 +54,7 @@
     </FrameLayout>
 
     <View
+        android:id="@+id/navDivider"
         android:layout_width="match_parent"
         android:layout_height="@dimen/bd_stroke"
         android:background="@color/bd_ink"

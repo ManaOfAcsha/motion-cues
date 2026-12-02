@@ -55,6 +55,7 @@ class BreathActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_breath)
+        Adaptive.capActivity(this) // v0.12.0 넓은 화면에서 내용 폭 제한
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         circle = BreathCircle(this)
         findViewById<FrameLayout>(R.id.breathBox).addView(circle, FrameLayout.LayoutParams(-1, -1))

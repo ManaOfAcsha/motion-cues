@@ -15,6 +15,14 @@ iOS 18 의 Vehicle Motion Cues 와 비슷한 아이디어이며, 효과를 함�
 - 안드로이드 8.0(API 26) 이상.
 - **v0.2.1 부터 앱 안 자동 업데이트**가 있습니다. **v0.1.0 · v0.2.0 을 쓰는 분은 이번 한 번만** 위 링크에서 손으로 받아 덮어 설치해 주세요(그 버전들엔 업데이트 기능이 없습니다).
 
+## v0.12.0 — 폴더블·큰 화면
+
+펼치면 메뉴가 왼쪽 세로 탭으로 옮겨 가고, 접히는 선이 있으면 그 자리에서 **홈 | 내 기록** 두 칸으로 나뉩니다. 가로로 반쯤 접어 세우면 위는 예보, 아래는 큰 시작/정지 버튼이 됩니다. 설계·근거·한계: **[docs/FOLDABLE.md](docs/FOLDABLE.md)**
+
+| 펼친 세로 | 책 모양(접히는 선에서 두 칸) | 가로 두 칸 | 테이블톱 |
+|---|---|---|---|
+| <img src="docs/screenshots/fold_unfolded_rail.png" width="160"> | <img src="docs/screenshots/fold_book_split.png" width="160"> | <img src="docs/screenshots/fold_landscape_two_pane.png" width="200"> | <img src="docs/screenshots/fold_tabletop.png" width="200"> |
+
 ## v0.8.0 — 나만의 멀미 예보 · 맞춤 완화 (기기 안 AI)
 
 점 표시는 안드로이드 'Motion Assist'·KineStop 같은 다른 앱·기능에도 있습니다. RideDots 의 차별점은 **나를 배워 멀미 오기 전에 알려 주는 것**입니다. 배우는 건 모두 **이 폰 안에서만**(클라우드·LLM 없음, 외부 라이브러리 0) — 설계·근거·한계: [docs/AI.md](docs/AI.md).

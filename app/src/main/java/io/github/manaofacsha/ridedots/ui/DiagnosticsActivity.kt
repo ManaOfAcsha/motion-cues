@@ -49,6 +49,7 @@ class DiagnosticsActivity : Activity() {
             }
         }
         setContentView(v.root)
+        Adaptive.capActivity(this) // v0.12.0 넓은 화면에서 내용 폭 제한
     }
 
 

@@ -35,6 +35,7 @@ class OnboardingActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_onboarding)
+        Adaptive.capActivity(this) // v0.12.0 넓은 화면에서 내용 폭 제한
         prefs = Prefs(this)
         // 안드로이드 12 이하는 알림 권한을 묻지 않는다.
         if (Build.VERSION.SDK_INT < 33) steps = steps - OnboardingContent.Step.NOTIF
