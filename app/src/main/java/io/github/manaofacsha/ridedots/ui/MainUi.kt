@@ -503,7 +503,10 @@ class MainUi(
         val sub = if (running) f.bigSub else (f.bigSub.ifBlank { T.r("켜고 타면 1분마다 알려요", "Turn on when you ride for updates every minute") })
         v<TextView>(R.id.txtForecastBody).apply {
             text = sub
-            (layoutParams as android.view.ViewGroup.MarginLayoutParams).marginStart = if (big.isBlank()) 0 else (8 * dp).toInt()
+            // v0.15.0: 큰 글자와 작은 글 사이가 붙어 보이던 것(예: '재는 중1분쯤'). 다시 넣어 줘야 간격이 실제로 반영된다.
+            val gap = if (big.isBlank()) 0 else (10 * dp).toInt()
+            val lp = layoutParams as android.view.ViewGroup.MarginLayoutParams
+            if (lp.marginStart != gap || lp.leftMargin != gap) { lp.marginStart = gap; lp.leftMargin = gap; layoutParams = lp }
         }
         // 낭독: 신호등 칸은 읽지 않고 카드 한 문장으로
         v<View>(R.id.rowForecastBig).contentDescription = if (live) T.r("멀미 예보 ${meterNames()[f.level]}. $big $sub. ${f.badge.orEmpty()}", "Sickness forecast ${meterNames()[f.level]}. $big $sub. ${f.badge.orEmpty()}") else null
