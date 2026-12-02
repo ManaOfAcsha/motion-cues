@@ -79,6 +79,15 @@ class Bd(val ctx: Context) {
         if (onAccent) setTextColor(ctx.getColor(R.color.bd_ink))
     }
 
+    /**
+     * v0.11.2 강조 카드 안 '읽는 글자'만 테마 글자색(bd_ink)으로. 누르는 것(Button·체크·칩·스위치 = CompoundButton 도 Button)은
+     * 건드리지 않는다 — 그것들은 자기 바탕(칩 면)이 상태마다 바뀌므로 상태별 색 selector(bd_chip_text 등)를 그대로 써야 한다.
+     * (v0.10.0 회장 제보 "멀미 점수 보내기 미선택일 때 글자가 안 보인다": 카드 전체를 검정으로 칠해 다크 모드 빈 체크 칩에서 1.1:1)
+     */
+    fun ink(v: View) {
+        if (v is TextView && v !is Button) v.setTextColor(ctx.getColor(R.color.bd_ink))
+    }
+
     /** v0.10.0 '자세히 ▸' + 접힌 내용(처음엔 접힘). 반환한 두 뷰를 차례로 붙인다. */
     fun fold(vararg kids: View): List<View> {
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; kids.forEach { addView(it) } }
@@ -179,7 +188,7 @@ object ConsentViews {
         col.addView(b.tag("연구 참여 · 1/4"))
         col.addView(b.title(ConsentText.INTRO_TITLE))
         val card = b.card(R.drawable.bd_card_sky, *ConsentText.INTRO_SHORT.map { (i, t) -> b.iconLine(i, t, onAccent = true) }.toTypedArray())
-        b.fold(*ConsentText.INTRO.map { onAccent(b, Bd.rich("• $it")) }.toTypedArray()).forEach { card.addView(it.also { v -> (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_ink)) }) }
+        b.fold(*ConsentText.INTRO.map { onAccent(b, Bd.rich("• $it")) }.toTypedArray()).forEach { card.addView(it.also { v -> b.ink(v) }) }
         col.addView(card)
         col.addView(b.button("다음", R.style.Bd_Button_Yellow) { a.next() })
         col.addView(b.button(ConsentText.LATER_BUTTON) { a.later() })
@@ -221,7 +230,7 @@ object ConsentViews {
         }
         val where = b.card(R.drawable.bd_card_lime, *ConsentText.WHERE_SHORT.map { (i, t) -> b.iconLine(i, t, onAccent = true) }.toTypedArray())
         b.fold(*ConsentText.WHERE.map { onAccent(b, "• $it") }.toTypedArray()).forEach { v ->
-            (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_ink)); where.addView(v)
+            b.ink(v); where.addView(v)
         }
         col.addView(where)
         col.addView(b.button("개인정보처리방침", R.style.Bd_Button_Link) { a.privacy() })
@@ -240,7 +249,7 @@ object ConsentViews {
             b.iconLine("✓", "탑승이 끝나면 요약을 보내요", onAccent = true),
             b.iconLine("👀", "내 기록 › 보낸 데이터 보기", onAccent = true))
         b.fold(onAccent(b, "한 번 누르기를 물었으면 답한 뒤, 아니면 하루 뒤에 보내요. 참여를 시작하기 전에 탄 기록은 보내지 않아요. 그만두기도 내 기록 탭 > 연구 참여에 있어요."))
-            .forEach { v -> (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_ink)); card.addView(v) }
+            .forEach { v -> b.ink(v); card.addView(v) }
         col.addView(card)
         if (offerProfile) col.addView(b.button("나에 대한 질문 (선택)", R.style.Bd_Button_Yellow) { a.profile() })
         col.addView(b.button("닫기") { a.later() })

@@ -130,7 +130,7 @@
                 <Button
                     android:id="@+id/btnPatternClear"
                     style="@style/Bd.TextButton"
-                    android:textColor="@color/bd_ink"
+                    android:textColor="@color/bd_text_borderless"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="멀미 패턴 기록 지우기"
@@ -181,7 +181,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
-                android:textColor="@color/bd_ink"
+                android:textColor="@color/bd_text_borderless"
                 android:text="연구 기록" />
             <TextView
                 android:id="@+id/txtResearchIntro"
@@ -327,7 +327,7 @@
                 android:id="@+id/swStudyWifi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/bd_ink"
+                android:textColor="@color/bd_text_borderless"
                 android:text="와이파이에서만" />
             <Button
                 android:id="@+id/btnStudyPrivacy"

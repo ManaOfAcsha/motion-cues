@@ -114,6 +114,7 @@ object ContrastAudit {
         // 스크롤 밖까지: 너비 고정 · 높이 제한 없음
         root.measure(View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         root.layout(0, 0, root.measuredWidth, min(root.measuredHeight, 20000))
+        lastTexts.clear()
         val texts = ArrayList<TextView>(); val images = ArrayList<ImageView>()
         walk(root) { v -> if (shown(v, root)) { if (v is TextView) texts += v; if (v is ImageView) images += v } }
 
@@ -185,6 +186,7 @@ object ContrastAudit {
             if (worst == Double.MAX_VALUE) continue
             val name = "${t.javaClass.simpleName}#${idName(t)}${stateName(t)}"
             rows.append(row(screen, name, s, wFg, wBg, worst, need))
+            lastTexts += Measured(t, name, worst, need)
             if (worst < need) out += Issue(screen, name, s.take(30).replace('\n', ' '), wFg, wBg, worst, need)
         }
 
@@ -225,6 +227,10 @@ object ContrastAudit {
     private fun row(screen: String, name: String, text: String, fg: Int, bg: Int, r: Double, need: Double) =
         listOf(screen, name, text.take(30).replace('\n', ' ').replace('\t', ' '), hex(fg), hex(bg), "%.2f".format(r), "%.1f".format(need), (r >= need).toString())
             .joinToString("\t") + "\n"
+
+    /** 마지막 audit 에서 실제로 잰 글자(뷰 · 이름 · 대비 · 기준). '이 위젯을 정말 쟀나'를 테스트가 확인하는 데 쓴다(v0.11.2) */
+    data class Measured(val view: TextView, val name: String, val ratio: Double, val need: Double)
+    val lastTexts = ArrayList<Measured>()
 
     /** 강조색 원색 면적 비율(밝은·다크 각자 테마 값). '너무 튄다' 회귀 방지용 */
     var lastAccentShare = 0.0

@@ -51,8 +51,15 @@
 `app/src/screenshotTest/.../ContrastAudit.kt` — 캡처마다 뷰를 실제로 3번 그려(전부 / 글자만 투명 / 글자+아이콘 투명) **글자 픽셀 바로 뒤의 실제 배경색**과 글자색(눌림·비활성·선택 상태 반영)을 비교한다. 스크롤 밖까지 본다.
 기준: 글 4.5:1, 큰 글(24dp·굵은 18.66dp) 3:1, 아이콘(ImageView·글자 옆 아이콘) 3:1, **원색 면적 ≤ 40%**. 하나라도 어기면 테스트 실패.
 대상: 모든 화면(`PhoneShots` 62개)을 밝은 · 다크(`DarkAllShots`) · 글자 200%(`BigFontAllShots`) · 강제 다크 흉내(`ForceDarkSimShots`, HWUI 규칙대로 배경 밝기 반전·글자 밝게) 4벌 + 모든 버튼·칩·체크·탭·스위치의 보통/눌림/꺼짐 견본(`StateShots`, 다크·200%) + 테마 강제 다크 차단 확인(`ThemeGuardShots`). 결과 표: `app/build/contrast.tsv`.
-실행: `ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :app:recordPaparazziDebug` (459개). v0.10.0 코드에 같은 감사를 돌리면 다크 62화면 중 20화면 실패(글자 대비 1.1~1.6:1 15곳 + 원색 면적 41~67%) — [전/후](screenshots/before_after_v0110_dark.png).
+실행: `ANDROID_HOME=~/android-sdk ./gradlew -Pscreenshots -Pandroid.useAndroidX=true :app:recordPaparazziDebug` (v0.11.2 468개). v0.10.0 코드에 같은 감사를 돌리면 다크 62화면 중 20화면 실패(글자 대비 1.1~1.6:1 15곳 + 원색 면적 41~67%) — [전/후](screenshots/before_after_v0110_dark.png).
 견본: [밝은](screenshots/states.png) · [다크](screenshots/states_dark.png) · 다크 전 화면 [screenshots/dark/](screenshots/dark/).
+
+**v0.11.2 동의 화면 '멀미 점수 보내기' 고정 조합** (회장 제보 2026-12-02 "미선택일 때 글자가 아예 안 보인다", v0.10.0):
+- 원인: 분홍 카드 안 모든 TextView 를 검정(`bd_on_accent`)으로 칠하는 함수가 CheckBox(=TextView)까지 칠함 → 다크 모드 빈 칩(#1E1E1E) 위 검정 글자 **1.1:1**. 체크하면 노랑 칩이라 보였다. 이 코드는 v0.11.0 에서 이미 지워졌다.
+- 직전 감사(v0.11.0)는 이걸 **잡았다** — `DarkAllShots.s5c_consent_health`(건강 항목 미체크)가 1.1:1 로 실패해서 고쳤다. 다만 캡처는 미체크 한 가지뿐이라 체크 상태는 우연히(다른 테스트 없이) 맞았을 뿐이고, 밝은 모드에선 검정 고정색이 우연히 통과해 '상태 무시 고정색' 자체는 못 잡았다.
+- 이제: `ConsentHealthLight/Dark × health_unchecked/health_checked` 4조합을 이름으로 고정. ① 대비 감사가 그 체크 칩 글자를 **실제로 쟀는지** ② 기준 통과 ③ 칩 글자색이 상태별 selector 인지(`isStateful` — 고정색으로 덮이면 밝은 모드에서도 실패). 예전 코드를 일부러 되살리면 4개 모두 실패함을 확인. `PhoneShots.s5e_consent_health_checked` 도 추가(다크·200%·강제 다크 흉내 자동 포함).
+- 코드 규칙: 강조 카드 안 글자색은 `Bd.ink(v)` 로만 — 읽는 글자(TextView)만 칠하고 **Button·CheckBox·RadioButton·Switch 는 건너뜀**(자기 면이 상태마다 바뀌므로 selector 유지). XML 의 글자 버튼·스위치도 고정 `bd_ink` 대신 `bd_text_borderless`(꺼짐 상태 포함).
+- 캡처: [4조합](screenshots/consent_health_4way.png) (밝은 미체크·체크 / 다크 미체크·체크).
 
 ### 크기 (`res/values/dimens.xml`)
 

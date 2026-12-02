@@ -359,6 +359,10 @@ abstract class PhoneShotsBase(config: DeviceConfig) : Base(config) {
     @Test fun s5b_consent_overseas() = snap(tail(consentItems(), 4))
     @Test fun s5c_consent_health() = snap(tail(consentItems(), 5))
     @Test fun s5d_consent_where() = snap(tail(consentItems(), 7))
+    /** v0.11.2 '멀미 점수 보내기'를 고른 상태(노랑 칩) — s5c 는 안 고른 상태(빈 칩). 다크·200%·강제 다크 흉내에서도 돈다 */
+    @Test fun s5e_consent_health_checked() = snap(tail(io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 3, noop,
+        checked = setOf(io.github.manaofacsha.ridedots.research.ConsentText.RIDE, io.github.manaofacsha.ridedots.research.ConsentText.OVERSEAS,
+            io.github.manaofacsha.ridedots.research.ConsentText.HEALTH)), 5))
     @Test fun s6_sent_data() {
         val c = io.github.manaofacsha.ridedots.research.ResearchSchema.Consent(true, true, true, true, true, true, date = "2026-12-01")
         val row = mapOf("session_id" to "x", "start_local" to "2026-12-01T08:12:00+0900", "duration_s" to "1980", "condition" to "cues_on",
@@ -551,3 +555,43 @@ class ThemeGuardShots : Base(DeviceConfig.PIXEL_5) {
         }
     }
 }
+
+
+// ---------------- v0.11.2 회귀 방지: 동의 화면 '멀미 점수 보내기' × 밝은/다크 × 체크/미체크 ----------------
+/**
+ * 회장 제보(2026-12-02, v0.10.0) "멀미 점수 보내기 선택 화면이 미선택일 때 텍스트가 아예 안 보인다".
+ * 원인: 분홍 카드 안 TextView 를 전부 검정(bd_on_accent)으로 칠했는데 체크 칩(CheckBox)도 TextView 라 같이 검정 →
+ * 다크 모드 빈 칩(#1E1E1E) 위 검정 글자 1.1:1. v0.11.0 에서 고쳤지만 감사 캡처는 '미체크'만 있어 체크 쪽은 우연히만 덮였다.
+ * 여기서는 네 조합을 이름으로 못 박고, ① 체크 칩 글자를 감사가 **실제로 쟀는지** ② 기준 통과인지 ③ 칩 글자색이
+ * 상태별 selector(체크/미체크 색이 다름)로 남아 있는지(누가 고정색으로 덮어쓰지 않았는지)를 직접 확인한다.
+ */
+abstract class ConsentHealthMatrix(config: DeviceConfig) : Base(config) {
+    private val noop = object : io.github.manaofacsha.ridedots.ui.ConsentViews.Actions {
+        override fun next() {}; override fun later() {}; override fun privacy() {}; override fun refuse(msg: String) {}
+        override fun join(c: io.github.manaofacsha.ridedots.research.ResearchSchema.Consent) {}; override fun profile() {}
+    }
+    private fun healthCard(checked: Boolean): View {
+        val T = io.github.manaofacsha.ridedots.research.ConsentText
+        val v = io.github.manaofacsha.ridedots.ui.ConsentViews.build(paparazzi.context, 3, noop,
+            checked = setOf(T.RIDE, T.OVERSEAS) + (if (checked) setOf(T.HEALTH) else emptySet()))
+        val col = (v as ViewGroup).getChildAt(0) as ViewGroup
+        repeat(5) { col.removeViewAt(0) }   // 맨 위가 '멀미 점수 보내기' 카드
+        return v
+    }
+    private fun run(checked: Boolean) {
+        val v = healthCard(checked)
+        v.jumpDrawablesToCurrentState()  // 체크 동그라미 상태 애니메이션을 끝 상태로(캡처가 매번 같게)
+        snap(v)  // 캡처 + 전체 대비 감사(미달이면 여기서 실패)
+        val box = ContrastAudit.lastTexts.firstOrNull { it.view is android.widget.CheckBox && it.view.text.contains("건강 관련 정보 제공") }
+            ?: throw AssertionError("'멀미 점수 보내기'(건강) 체크 칩 글자를 대비 감사가 재지 못했다(가려졌거나 빠짐)")
+        val cb = box.view as android.widget.CheckBox
+        check(cb.isChecked == checked) { "체크 상태가 기대와 다름" }
+        if (box.ratio < box.need) throw AssertionError("체크 칩 글자 대비 %.2f:1 < %.1f (checked=%s)".format(box.ratio, box.need, checked))
+        // setTextColor(int) 로 덮으면 상태 없는 단색 목록이 된다(밝은 모드는 체크/미체크 글자색이 둘 다 #111 이라 색 비교로는 못 잡음)
+        if (!cb.textColors.isStateful) throw AssertionError("체크 칩 글자색이 상태와 무관한 고정색 #%06X — 칩 면은 상태마다 바뀌므로 selector(bd_chip_text)를 유지해야 함".format(cb.currentTextColor and 0xFFFFFF))
+    }
+    @Test fun health_unchecked() = run(false)
+    @Test fun health_checked() = run(true)
+}
+class ConsentHealthLight : ConsentHealthMatrix(DeviceConfig.PIXEL_5)
+class ConsentHealthDark : ConsentHealthMatrix(DeviceConfig.PIXEL_5.copy(nightMode = NightMode.NIGHT))
