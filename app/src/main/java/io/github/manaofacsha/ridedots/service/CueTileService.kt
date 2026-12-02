@@ -30,7 +30,8 @@ class CueTileService : TileService() {
     private fun handleClick() {
         if (CueService.running) {
             CueService.stop(this)
-        } else if (!Settings.canDrawOverlays(this)) {
+        } else if (!Settings.canDrawOverlays(this) && !io.github.manaofacsha.ridedots.Prefs(this).systemDots) {
+            // '예보만 쓰기'는 점 창을 띄우지 않으므로 다른 앱 위 표시 권한이 없어도 켤 수 있다(v0.15.0 검토 지적).
             openApp()
         } else {
             try {
@@ -59,8 +60,9 @@ class CueTileService : TileService() {
     private fun update() {
         val t = qsTile ?: return
         t.state = if (CueService.running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        t.label = "멀미 점"
-        if (Build.VERSION.SDK_INT >= 29) t.subtitle = if (CueService.running) "켜짐" else "꺼짐"
+        t.label = "RideDots"
+        if (Build.VERSION.SDK_INT >= 29) t.subtitle = if (!CueService.running) "꺼짐" else CueService.statusLine(
+            true, io.github.manaofacsha.ridedots.Prefs(this).systemDots, CueDiagnostics.stalledNow, CueDiagnostics.active)
         t.updateTile()
     }
 }

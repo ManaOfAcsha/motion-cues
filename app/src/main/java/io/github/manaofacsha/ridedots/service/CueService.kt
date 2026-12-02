@@ -644,7 +644,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             .setTimeoutAfter(10 * 60_000L)
             .setContentIntent(breathIntent(5, onset = false, fromWarning = true))
             .addAction(Notification.Action.Builder(null, "호흡", breathIntent(5, onset = false, fromWarning = true)).build())
-            .addAction(Notification.Action.Builder(null, "불편해요", breathIntent(6, onset = true)).build())
+            .addAction(Notification.Action.Builder(null, "불편할 때 누르기", breathIntent(6, onset = true)).build())
             .build()
         runCatching { nm.notify(WARN_NOTIF_ID, n) }
     }
@@ -1209,13 +1209,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             this, 1, Intent(this, CueService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val base = when {
-            !running -> "시작하는 중…"
-            systemMode -> "예보만 켜짐"
-            research -> "점 표시 · 기록 중"
-            chosenByBandit -> "이번 방법: ${remedy.short}"
-            else -> "점 표시 중"
-        }
+        // v0.15.0 알림·타일·홈이 같은 상태를 말하게(검토 지적: 점이 숨어도 알림은 '점 표시 중'이었다).
+        val base = statusLine(running, systemMode, CueDiagnostics.stalledNow, CueDiagnostics.active) +
+            if (running && chosenByBandit) "\n이번 방법: ${remedy.short}" else ""
         val text = gaugeLine?.let { "$it\n$base" } ?: base
         val b = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
@@ -1226,7 +1222,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             // v0.5.0: '속 불편해요' = 나의 멀미 시작점 기록 + 바로 할 일(호흡·눈 감기) 화면.
-            .addAction(Notification.Action.Builder(null, if (onsetDose == null) "불편해요" else "호흡", breathIntent(4, onset = onsetDose == null)).build())
+            .addAction(Notification.Action.Builder(null, if (onsetDose == null) "불편할 때 누르기" else "호흡하기", breathIntent(4, onset = onsetDose == null)).build())
             .addAction(Notification.Action.Builder(null, "정지", stop).build())
 
         return b.build()
@@ -1322,6 +1318,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         /** v0.6.0 지금 인식된 상황(홈·타일용) */
         @Volatile var currentContext: Ctx = Ctx.UNKNOWN
             private set
+
+        /** 알림·타일·홈이 함께 쓰는 지금 상태 한 줄 */
+        fun statusLine(running: Boolean, systemMode: Boolean, stalled: Boolean, active: Boolean): String = when {
+            !running -> "시작하는 중"
+            systemMode -> "예보만 켜짐"
+            stalled -> "센서 다시 켜는 중, 점은 그대로 있어요"
+            !active -> "점 잠깐 숨김, 흔들리면 다시 떠요"
+            else -> "점 표시 중"
+        }
 
         /** v0.13.0 지금 점 배치(진단용) */
         @Volatile var cueLayoutNow: io.github.manaofacsha.ridedots.ui.CueLayout.Plan? = null

@@ -664,7 +664,7 @@ class MainUi(
         v<TextView>(R.id.txtBgBody).apply {
             setTextColor(onCard)
             // v0.10.0 한 줄: 결과(점이 멈추나)만. 삼성은 경로 한 줄 더.
-            text = (if (bgOk) "다른 앱을 봐도 점이 안 멈춰요" else "점이 굳을 수 있어요 · 뜨는 창에서 '허용'") +
+            text = (if (bgOk) "다른 앱을 봐도 점이 안 멈춰요" else "점이 멈출 수 있어요, 뜨는 창에서 '허용'") +
                 (if (s.samsung) "\n${SystemActions.SAMSUNG_STEPS}" else "")
         }
         v<Button>(R.id.btnBgSetup).apply {

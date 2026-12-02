@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v0.15.0 안드로이드 13+: 한국어를 낱말(어절) 단위로 줄바꿈. 글자 200%에서 '알려\n요'처럼 낱말 중간이 잘리던 문제. -->
+    <style name="AppTheme" parent="Base.AppTheme">
+        <item name="android:windowLightNavigationBar">@bool/bd_light_bars</item>
+        <item name="android:textViewStyle">@style/Bd.PhraseText</item>
+        <item name="android:buttonStyle">@style/Bd.PhraseButton</item>
+    </style>
+    <style name="Bd.PhraseText" parent="Bd.Text">
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="Bd.PhraseButton" parent="Bd.Button">
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+</resources>
