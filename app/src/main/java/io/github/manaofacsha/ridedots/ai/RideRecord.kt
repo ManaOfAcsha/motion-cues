@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ai
 
+import io.github.manaofacsha.ridedots.i18n.T
 import java.io.File
 import java.util.Locale
 
@@ -8,13 +9,15 @@ import java.util.Locale
  * 어느 것도 멀미를 '감지'한다고 검증된 적이 없다 — 그래서 무게(신뢰도)를 낮게 시작하고,
  * 확실한 라벨('속 불편해요'·이모지)과 같이 나온 횟수로 사람마다 신뢰도를 고쳐 간다([SignalReliability]).
  */
-enum class Signal(val label: String, val priorA: Double, val priorB: Double) {
+enum class Signal(private val ko: String, private val en: String, val priorA: Double, val priorB: Double) {
     /** 호흡 도우미를 스스로 열었다('속 불편해요'로 연 것은 확실한 라벨이라 따로 센다) */
-    BREATH("호흡 도우미를 열었어요", 2.0, 2.0),
+    BREATH("호흡하기를 열었어요", "Opened Breathe", 2.0, 2.0),
     /** 화면을 3분 넘게 보다가 끄고, 탈것 안에서 5분 넘게 다시 안 봤다(바깥 보기·눈 감기 = 흔한 대처) */
-    SCREEN_AWAY("화면을 끄고 한동안 안 봤어요", 1.0, 4.0),
+    SCREEN_AWAY("화면을 끄고 한동안 안 봤어요", "Turned the screen off for a while", 1.0, 4.0),
     /** 탈것에서 내리기 전에(탈것으로 인식된 채) 5분 넘게 탄 뒤 직접 끈 경우 */
-    STOP_EARLY("타는 중에 점을 껐어요", 1.0, 5.0),
+    STOP_EARLY("타는 중에 점을 껐어요", "Turned dots off mid-ride", 1.0, 5.0);
+
+    val label: String get() = T.r(ko, en)
 }
 
 data class SignalEvent(val type: Signal, val minute: Int)

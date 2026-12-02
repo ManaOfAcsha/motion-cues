@@ -1,11 +1,15 @@
 package io.github.manaofacsha.ridedots.ai
 
+import io.github.manaofacsha.ridedots.i18n.T
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
 class BanditTest {
+    // 글 확인은 한국어 기준(기기 언어와 상관없이)
+    init { T.override = "ko" }
+
     private val w: (Signal) -> Double = { 0.3 }
 
     @Test fun beta_sampler_has_right_mean() {

@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.effect
 
+import io.github.manaofacsha.ridedots.i18n.T
 import io.github.manaofacsha.ridedots.effect.EffectReport.Verdict
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -8,6 +9,9 @@ import org.junit.Test
 import kotlin.random.Random
 
 class EffectReportTest {
+    // 글 확인은 한국어 기준(기기 언어와 상관없이)
+    init { T.override = "ko" }
+
     private var seq = 0
     private fun row(on: Boolean, misc: Int?, ride: String = "car_back", min: Int = 30, preset: String = "default",
                     random: Boolean = true, end: String = "user", horizon: Boolean = false, start: String = "") = mapOf(

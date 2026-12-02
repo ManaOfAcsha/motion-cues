@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ui
 
+import io.github.manaofacsha.ridedots.i18n.T
 import android.app.Activity
 import android.view.Gravity
 import android.view.View
@@ -240,7 +241,7 @@ object Adaptive {
                 minHeight = dp(52)
                 setPadding(dp(14), dp(6), dp(14), dp(10))
                 isClickable = true; isFocusable = true
-                contentDescription = "$label 로 이동"
+                contentDescription = T.r("$label 항목으로 이동", "Go to $label")
                 setOnClickListener { scroll.smoothScrollTo(0, (card.top - dp(12)).coerceAtLeast(0)) }
             }.also { index.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) }) }
         }

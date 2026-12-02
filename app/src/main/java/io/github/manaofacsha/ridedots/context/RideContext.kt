@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.context
 
+import io.github.manaofacsha.ridedots.i18n.T
 import kotlin.math.sqrt
 
 /**
@@ -14,13 +15,16 @@ import kotlin.math.sqrt
  * 기준값은 모두 [추정]이다(실차 기록으로 조정 필요 — docs/CONTEXT.md). 그래서
  * ① 10초 창 하나로 정하지 않고 최근 1분 중 다수로 정하며 ② 확실하지 않으면 '모름'으로 두고 아무것도 바꾸지 않는다.
  */
-enum class Ctx(val label: String, val vehicle: Boolean) {
-    UNKNOWN("확인 중", false),
-    STILL("멈춰 있음", false),
-    WALKING("걷는 중", false),
-    ROAD("차·버스", true),
-    RAIL("기차·전철", true),
-    BOAT("배", true),
+enum class Ctx(private val ko: String, private val en: String, val vehicle: Boolean) {
+    UNKNOWN("확인 중", "Checking", false),
+    STILL("멈춰 있음", "Stopped", false),
+    WALKING("걷는 중", "Walking", false),
+    ROAD("차나 버스", "Car or bus", true),
+    RAIL("기차나 전철", "Train or subway", true),
+    BOAT("배", "Boat", true);
+
+    /** 화면에 보이는 이름(언어에 따라) */
+    val label: String get() = T.r(ko, en)
 }
 
 /** 10초 창 하나의 특징값(테스트·진단 화면용으로 공개). */

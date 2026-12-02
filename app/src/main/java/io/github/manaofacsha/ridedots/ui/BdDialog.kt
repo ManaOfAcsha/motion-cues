@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ui
 
+import io.github.manaofacsha.ridedots.i18n.T
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
@@ -101,7 +102,7 @@ object BdDialog {
     fun choose(a: Activity, title: String, options: List<String>, onPick: (Int) -> Unit): Dialog? {
         if (a.isFinishing || a.isDestroyed) return null
         val d = Dialog(a, R.style.Bd_DialogWindow)
-        val v = buildView(d.context, Spec(title, "다음부터 비슷한 흔들림을 기억해요.", "", "취소"))
+        val v = buildView(d.context, Spec(title, T.r("다음부터 비슷한 흔들림을 기억해요.", "RideDots will remember similar motion next time."), "", T.r("취소", "Cancel")))
         val row = v.root.findViewById<LinearLayout>(R.id.dlgButtons)
         row.orientation = LinearLayout.VERTICAL
         row.removeView(v.positive)

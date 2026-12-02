@@ -1,5 +1,7 @@
 package io.github.manaofacsha.ridedots.ui
 
+import io.github.manaofacsha.ridedots.i18n.T
+
 /**
  * 홈 화면이 보여 줄 상태·알림 카드를 고르는 순수 로직(안드로이드 의존 없음, JVM 테스트 대상).
  * 설계: docs/UX.md 4.2 · 레드팀 반영(알림 카드 우선순위, 탑승 중 업데이트 설치 숨김, 상태 깜빡임 억제).
@@ -85,28 +87,28 @@ object HomeModel {
      */
     fun toggle(i: HomeInputs, status: HomeStatus): ToggleCard = when (status) {
         // v0.10.0 글 줄이기: 제목 = 누르면 하는 일(동사), 보조 = 한 줄(≤ 약 20자). 자세한 방법은 누른 뒤 화면·도움말에.
-        HomeStatus.NO_PERMISSION -> ToggleCard(ToggleAction.PERMISSION, ToggleTone.YELLOW, "허용하고 시작",
-            "설정에서 RideDots 켜기")
-        HomeStatus.OFF -> ToggleCard(ToggleAction.START, ToggleTone.YELLOW, "시작",
-            if (i.systemDots) "차에 타면 누르세요 · 예보만" else "차에 타면 누르세요")
+        HomeStatus.NO_PERMISSION -> ToggleCard(ToggleAction.PERMISSION, ToggleTone.YELLOW, T.r("허용하고 시작", "Allow and start"),
+            T.r("설정에서 RideDots 켜기", "Turn on RideDots in Settings"))
+        HomeStatus.OFF -> ToggleCard(ToggleAction.START, ToggleTone.YELLOW, T.r("시작", "Start"),
+            if (i.systemDots) T.r("차에 타면 누르세요. 예보만 써요", "Tap when you board. Forecast only") else T.r("차에 타면 누르세요", "Tap when you board"))
         else -> {
             // 켜진 동안: 지금 상태 한 줄만. '정상이에요' 처럼 걱정을 덜어 주는 말은 그 줄 안에 짧게.
             val (tone, t, b) = when (status) {
-                HomeStatus.SENSOR_PROBLEM -> Triple(ToggleTone.PINK, "⚠ 센서 멈춤 · 다시 켜는 중", "계속되면 진단 보기")
-                HomeStatus.FORECAST_ONLY -> Triple(ToggleTone.SKY, "예보만 하는 중", null)
-                HomeStatus.AUTO_HIDDEN -> Triple(ToggleTone.SKY, "조용해서 점 숨김", null)
-                HomeStatus.RESTING -> Triple(ToggleTone.SKY, "쉬는 중 · 정상이에요", null)
-                else -> Triple(ToggleTone.LIME, "점이 흔들림을 따라가요", null)
+                HomeStatus.SENSOR_PROBLEM -> Triple(ToggleTone.PINK, T.r("⚠ 센서 멈춤, 다시 켜는 중", "⚠ Sensor stopped, restarting"), T.r("계속되면 진단 보기", "Check diagnostics if this continues"))
+                HomeStatus.FORECAST_ONLY -> Triple(ToggleTone.SKY, T.r("예보만 쓰는 중", "Forecast only"), null)
+                HomeStatus.AUTO_HIDDEN -> Triple(ToggleTone.SKY, T.r("조용해서 점을 숨겼어요", "Quiet ride, dots hidden"), null)
+                HomeStatus.RESTING -> Triple(ToggleTone.SKY, T.r("쉬는 중, 정상이에요", "Resting, all normal"), null)
+                else -> Triple(ToggleTone.LIME, T.r("점이 흔들림을 따라가요", "Dots follow the motion"), null)
             }
-            ToggleCard(ToggleAction.STOP, tone, "켜져 있어요", "누르면 정지", t, b)
+            ToggleCard(ToggleAction.STOP, tone, T.r("켜져 있어요", "Running"), T.r("누르면 정지", "Tap to stop"), t, b)
         }
     }
 
     /** 새 버전이 받아져 있으면 홈 맨 위 배너. 타는 중에는 설치하지 않는다(누르면 안내만). */
     fun banner(i: HomeInputs): UpdateBanner? {
         val v = i.updateReadyName ?: return null
-        return if (i.running) UpdateBanner("새 버전 $v · 내린 뒤 설치", false)
-        else UpdateBanner("새 버전 $v · 설치", true)
+        return if (i.running) UpdateBanner(T.r("새 버전 $v, 내린 뒤 설치", "Version $v ready, install after your ride"), false)
+        else UpdateBanner(T.r("새 버전 $v 설치", "Install version $v"), true)
     }
 }
 

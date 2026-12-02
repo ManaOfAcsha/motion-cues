@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.dose
 
+import io.github.manaofacsha.ridedots.i18n.T
 import android.content.Context
 import java.io.File
 import java.util.Locale
@@ -98,33 +99,46 @@ object OnsetModel {
 
     /** 내 기록 탭 '나의 멀미 패턴' 한 문장 */
     fun headline(p: Profile): String = when {
-        p.ridesUsed == 0 -> "아직 기록이 없어요. 탈 때 속이 불편해지면 알림의 '속 불편해요'를 눌러 주세요. 3번 모이면 멀미가 오기 전에 미리 알려 드려요."
-        !p.ready -> "배우는 중이에요 — '속 불편해요' ${p.onsets}/${MIN_ONSETS}번. 불편할 때만 누르면 돼요(괜찮은 탑승도 기록에 쓰여요)."
-        p.typicalMinutes != null ->
-            "보통 ${p.typicalMinutes.toInt().coerceAtLeast(1)}분쯤 불편해져요(길이 험하면 더 일찍, 평탄하면 더 늦게). 흔들림이 그만큼 쌓이기 전에 미리 알려 드려요."
-        else -> "흔들림이 평소 불편해지던 만큼 쌓이기 전에 미리 알려 드려요."
+        p.ridesUsed == 0 -> T.r("아직 기록이 없어요. 타다가 속이 불편해지면 알림의 '불편할 때 누르기'를 눌러 주세요. 3번 모이면 멀미가 오기 전에 미리 알려 드려요.",
+            "No records yet. When you start to feel sick on a ride, tap 'I feel sick' in the notification. After 3 times, RideDots warns you before sickness sets in.")
+        !p.ready -> T.r("배우는 중이에요. '불편할 때 누르기' ${p.onsets}/${MIN_ONSETS}번. 불편할 때만 누르면 돼요(괜찮았던 탑승도 기록에 쓰여요).",
+            "Learning. 'I feel sick' ${p.onsets}/$MIN_ONSETS. Only tap it when you feel sick (rides where you felt fine count too).")
+        p.typicalMinutes != null -> p.typicalMinutes.toInt().coerceAtLeast(1).let { m ->
+            T.r("보통 ${m}분쯤 불편해져요(길이 험하면 더 일찍, 평탄하면 더 늦게). 흔들림이 그만큼 쌓이기 전에 미리 알려 드려요.",
+                "You usually feel sick after about $m min (sooner on rough roads, later on smooth ones). RideDots warns you before that much motion builds up.")
+        }
+        else -> T.r("흔들림이 평소 불편해지던 만큼 쌓이기 전에 미리 알려 드려요.",
+            "RideDots warns you before motion builds up to the level that usually makes you sick.")
     }
 
     fun details(p: Profile): List<String> = buildList {
-        add("기록에 쓴 탑승 ${p.ridesUsed}번 · 그중 '속 불편해요' ${p.onsets}번")
-        p.early?.let { add("이른 시작점(4번 중 1번은 이미 불편): ${f2(it)}") }
-        p.warnDose?.let { add("미리 알림 기준: ${f2(it)} (이른 시작점의 ${(WARN_FRACTION * 100).toInt()}%)") }
-        if (p.warned > 0) add("미리 알림 받은 탑승 ${p.warned}번 중 그 뒤 불편해진 탑승 ${p.warnedThenOnset}번")
-        add("숫자는 흔들림 노출량이에요 — 멀미를 잘 일으키는 느린 좌우·앞뒤 흔들림을 쌓은 값(ISO 2631-1 방식, 좌우 가중은 Donohew & Griffin 2004). 남과 비교하는 값이 아니라 내 탑승끼리 비교하는 눈금이에요.")
+        add(T.r("기록에 쓴 탑승 ${p.ridesUsed}번, 그중 '불편할 때 누르기' ${p.onsets}번", "Rides used: ${p.ridesUsed}, with 'I feel sick': ${p.onsets}"))
+        p.early?.let { add(T.r("이른 시작점(4번 중 1번은 이미 불편): ${f2(it)}", "Early onset point (already sick 1 in 4 times): ${f2(it)}")) }
+        p.warnDose?.let {
+            val pct = (WARN_FRACTION * 100).toInt()
+            add(T.r("미리 알림 기준: ${f2(it)} (이른 시작점의 $pct%)", "Early warning level: ${f2(it)} ($pct% of the early onset point)"))
+        }
+        if (p.warned > 0) add(T.r("미리 알림을 받은 탑승 ${p.warned}번 중 그 뒤 불편해진 탑승 ${p.warnedThenOnset}번",
+            "Of ${p.warned} rides with an early warning, ${p.warnedThenOnset} turned sick afterward"))
+        add(T.r("숫자는 흔들림 노출량이에요. 멀미를 잘 일으키는 느린 좌우, 앞뒤 흔들림을 쌓은 값이에요(ISO 2631-1 방식, 좌우 가중은 Donohew & Griffin 2004). 남과 비교하는 값이 아니고 내 탑승끼리 비교하는 눈금이에요.",
+            "The numbers are motion exposure: accumulated slow side-to-side and front-to-back motion, the kind that most often causes sickness (ISO 2631-1 method, lateral weighting from Donohew & Griffin 2004). It's a scale for comparing your own rides, not for comparing with others."))
     }
 
     /** 탑승 중 게이지 문구. full 이 없으면(학습 중) 노출량만. */
     fun gaugeText(dose: Double, p: Profile, secondsToWarn: Double?): String {
         val full = p.gaugeFull
-        if (full == null || !p.ready) return "멀미 게이지 학습 중 (속 불편해요 ${p.onsets}/${MIN_ONSETS}) · 지금 ${f2(dose)}"
+        if (full == null || !p.ready) return T.r("멀미 게이지 학습 중 ('불편할 때 누르기' ${p.onsets}/${MIN_ONSETS}), 지금 ${f2(dose)}",
+            "Sickness gauge learning ('I feel sick' ${p.onsets}/$MIN_ONSETS), now ${f2(dose)}")
         val pct = (dose / full * 100).toInt().coerceIn(0, 199)
         val eta = when {
             secondsToWarn == null -> ""
-            secondsToWarn <= 0.0 -> " · 쉬어 갈 때예요"
-            secondsToWarn < 60 * 60 -> " · 이대로면 약 ${(secondsToWarn / 60).toInt().coerceAtLeast(1)}분 뒤 미리 알림"
+            secondsToWarn <= 0.0 -> T.r(", 쉬어 갈 때예요", ", time for a break")
+            secondsToWarn < 60 * 60 -> (secondsToWarn / 60).toInt().coerceAtLeast(1).let { m ->
+                T.r(", 이대로면 약 ${m}분 뒤 미리 알림", ", early warning in about $m min at this rate")
+            }
             else -> ""
         }
-        return "멀미 게이지 $pct%$eta"
+        return T.r("멀미 게이지 $pct%", "Sickness gauge $pct%") + eta
     }
 }
 

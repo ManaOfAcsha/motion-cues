@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ui
 
+import io.github.manaofacsha.ridedots.i18n.T
 import android.Manifest
 import android.app.Activity
 import android.app.StatusBarManager
@@ -72,8 +73,10 @@ object SystemActions {
     }
 
     /** v0.10.0 짧게: 한 경로만(설정 카드 ⓘ·온보딩). 다른 길('사용하지 않는 앱 절전' 끄기)은 [SAMSUNG_STEPS_MORE]. */
-    const val SAMSUNG_STEPS = "삼성: 배터리 > 백그라운드 사용 제한 > '절전 예외 앱'에 RideDots 추가"
-    const val SAMSUNG_STEPS_MORE = "삼성 폰은 한 가지 더: 설정 > 배터리 > 백그라운드 사용 제한 → '사용하지 않는 앱을 절전 상태로 전환'을 끄거나, '절전 예외 앱'에 RideDots 를 추가하세요."
+    val SAMSUNG_STEPS: String get() = T.r("삼성: 배터리 > 백그라운드 사용 제한 > '절전 예외 앱'에 RideDots 추가",
+        "Samsung: Battery > Background usage limits > add RideDots to 'Never sleeping apps'")
+    val SAMSUNG_STEPS_MORE: String get() = T.r("삼성 폰은 한 가지 더 해 주세요. 설정 > 배터리 > 백그라운드 사용 제한에서 '사용하지 않는 앱을 절전 상태로 전환'을 끄거나, '절전 예외 앱'에 RideDots를 추가하세요.",
+        "On Samsung phones, one more step: in Settings > Battery > Background usage limits, turn off 'Put unused apps to sleep' or add RideDots to 'Never sleeping apps'.")
 
     /** 앱 정보 화면(배터리 > 제한 없음). 허용 창이 안 뜨는 기기의 마지막 길. */
     fun openAppDetails(a: Activity) = runCatching {
@@ -103,5 +106,6 @@ object SystemActions {
         }.onFailure { done(false) }
     }
 
-    const val TILE_MANUAL_STEPS = "① 위에서 두 번 쓸어내리기\n② 연필(편집) 누르기\n③ '멀미 점'을 위 칸으로 끌기"
+    val TILE_MANUAL_STEPS: String get() = T.r("① 위에서 두 번 쓸어내리기\n② 연필(편집) 누르기\n③ '멀미 점'을 위 칸으로 끌기",
+        "① Swipe down twice from the top\n② Tap the pencil (Edit)\n③ Drag 'RideDots' up into the active tiles")
 }
