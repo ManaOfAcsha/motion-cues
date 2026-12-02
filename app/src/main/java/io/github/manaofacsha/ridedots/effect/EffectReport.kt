@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.effect
 
+import io.github.manaofacsha.ridedots.i18n.T
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -176,14 +177,14 @@ object EffectReport {
         val cautions = mutableListOf<String>()
         if (enough) {
             if (matchedDiff != null && diff < 0 && (matchedDiff >= 0 || matchedDiff > diff / 2))
-                cautions += "같은 탈것·비슷한 길이끼리 비교하면 차이가 작거나 반대예요"
+                cautions += T.r("같은 탈것, 비슷한 길이끼리 비교하면 차이가 작거나 반대예요", "Comparing the same vehicle and similar ride lengths, the difference is small or reversed")
             if (!sup.isNaN() && diff < 0 && sup < MIN_SUPERIORITY)
-                cautions += "탑승별로 보면 켰을 때가 늘 낮은 건 아니에요"
+                cautions += T.r("탑승별로 보면 켰을 때가 늘 낮은 건 아니에요", "Ride by ride, dots on is not always lower")
             if (dFirst != null && dSecond != null && (dFirst < 0) != (dSecond < 0))
-                cautions += "앞쪽 탑승과 뒤쪽 탑승의 결과 방향이 달라요(적응·시기 영향일 수 있어요)"
+                cautions += T.r("앞쪽 탑승과 뒤쪽 탑승의 결과 방향이 달라요(적응이나 시기 영향일 수 있어요)", "Earlier and later rides point in different directions (could be adaptation or timing)")
             val rOn = missOn.toDouble() / (on.n + missOn).coerceAtLeast(1); val rOff = missOff.toDouble() / (off.n + missOff).coerceAtLeast(1)
             if (kotlin.math.abs(missOn - missOff) >= 2 && kotlin.math.abs(rOn - rOff) > 0.2)
-                cautions += "켬·끔 중 한쪽에서 설문을 더 많이 건너뛰었어요"
+                cautions += T.r("켬과 끔 중 한쪽에서 설문을 더 많이 건너뛰었어요", "Surveys were skipped more often with dots on or with dots off")
         }
 
         val verdict = when {
@@ -270,19 +271,31 @@ object EffectReport {
     /** 결과 탭 맨 위 한 문장. */
     fun headline(r: Report): String {
         val total = r.on.n + r.off.n
-        val counts = "지금까지 무작위 ${total}회(켬 ${r.on.n}·끔 ${r.off.n})"
+        val counts = T.r("지금까지 무작위 ${total}회(켬 ${r.on.n}, 끔 ${r.off.n})", "So far $total random rides (on ${r.on.n}, off ${r.off.n})")
         val d = abs(r.diff)
-        val cmp = when { d < 0.05 -> "같음"; r.diff < 0 -> "${f1(d)}점 낮음"; else -> "${f1(d)}점 높음" }
-        val more = if (r.moreRides > 40) "수십 회 더 필요해요(차이가 작거나 점수가 들쭉날쭉)" else "무작위 배정대로 ${r.moreRides}회쯤 더 타 보세요"
+        val cmp = when {
+            d < 0.05 -> T.r("같음", "the same")
+            r.diff < 0 -> T.r("${f1(d)}점 낮음", "${f1(d)} points lower")
+            else -> T.r("${f1(d)}점 높음", "${f1(d)} points higher")
+        }
+        val more = if (r.moreRides > 40) T.r("수십 회 더 필요해요(차이가 작거나 점수가 들쭉날쭉해요)", "dozens more rides are needed (the difference is small or scores vary a lot)")
+        else T.r("무작위 배정대로 ${r.moreRides}회쯤 더 타 보세요", "ride about ${r.moreRides} more times as randomly assigned")
+        val atLeast = if (r.moreRides > 40) T.r("수십", "dozens of") else "${r.moreRides}"
         return when (r.verdict) {
-            Verdict.NO_DATA -> "아직 무작위 배정으로 설문까지 남긴 탑승이 없어요."
-            Verdict.TOO_EARLY -> "$counts: 아직 판단하기 일러요 — $more."
-            Verdict.LITTLE_SICKNESS -> "$counts: 켰을 때도 껐을 때도 멀미가 거의 없어 차이를 알기 어려워요."
-            Verdict.LIKELY_HELPS -> "$counts: 켰을 때 멀미가 평균 $cmp — 효과 있어 보여요(추정, 기대 효과가 섞였을 수 있어요)."
-            Verdict.SMALL_HELP -> "$counts: 켰을 때 평균 $cmp — 조금 도움 될 수 있지만 차이가 작아요(추정)."
-            Verdict.NO_CLEAR_DIFF -> "$counts: 켬·끔 차이가 거의 없어요(켰을 때 $cmp) — 나에게는 효과가 작아 보여요(추정)."
-            Verdict.MAYBE_WORSE -> "$counts: 켰을 때 오히려 평균 $cmp — 점이 나에겐 안 맞을 수 있어요(추정)."
-            Verdict.UNCERTAIN -> "$counts: 켰을 때 평균 $cmp, 하지만 아직 우연일 수 있어요 — 최소 ${if (r.moreRides > 40) "수십" else "${r.moreRides}"}회 더(그 뒤에도 결론이 안 날 수 있어요)."
+            Verdict.NO_DATA -> T.r("아직 무작위 배정으로 설문까지 남긴 탑승이 없어요.", "No randomly assigned rides with a survey yet.")
+            Verdict.TOO_EARLY -> T.r("$counts: 아직 판단하기 일러요. $more.", "$counts. Too early to tell: $more.")
+            Verdict.LITTLE_SICKNESS -> T.r("$counts: 켰을 때도 껐을 때도 멀미가 거의 없어 차이를 알기 어려워요.",
+                "$counts. Little sickness with dots on or off, so the difference is hard to tell.")
+            Verdict.LIKELY_HELPS -> T.r("$counts: 켰을 때 멀미가 평균 $cmp. 효과 있어 보여요(추정, 기대 효과가 섞였을 수 있어요).",
+                "$counts. With dots on, sickness was $cmp on average. It seems to help (estimate; expectations may play a part).")
+            Verdict.SMALL_HELP -> T.r("$counts: 켰을 때 평균 $cmp. 조금 도움이 될 수 있지만 차이가 작아요(추정).",
+                "$counts. With dots on, sickness was $cmp on average. It may help a little, but the difference is small (estimate).")
+            Verdict.NO_CLEAR_DIFF -> T.r("$counts: 켬과 끔의 차이가 거의 없어요(켰을 때 $cmp). 나에게는 효과가 작아 보여요(추정).",
+                "$counts. Almost no difference between on and off (on: $cmp). The effect for you looks small (estimate).")
+            Verdict.MAYBE_WORSE -> T.r("$counts: 켰을 때 오히려 평균 $cmp. 점이 나에게는 안 맞을 수 있어요(추정).",
+                "$counts. With dots on, sickness was actually $cmp on average. Dots may not suit you (estimate).")
+            Verdict.UNCERTAIN -> T.r("$counts: 켰을 때 평균 $cmp. 하지만 아직 우연일 수 있어요. 적어도 ${atLeast}회 더 타 봐야 해요(그 뒤에도 결론이 안 날 수 있어요).",
+                "$counts. With dots on, sickness was $cmp on average, but it could still be chance. At least $atLeast more rides are needed (and it may still be inconclusive).")
         }
     }
 
@@ -290,33 +303,45 @@ object EffectReport {
     fun details(r: Report, presetName: (String) -> String): List<String> {
         val out = mutableListOf<String>()
         if (r.on.n > 0 || r.off.n > 0) {
-            fun a(x: Arm) = if (x.n == 0) "-" else "평균 ${f1(x.mean)}점(${x.n}회)"
-            out += "멀미 점수(0~10, 가장 심했을 때): 켬 ${a(r.on)} · 끔 ${a(r.off)}"
+            fun a(x: Arm) = if (x.n == 0) "-" else T.r("평균 ${f1(x.mean)}점(${x.n}회)", "average ${f1(x.mean)} (${x.n} rides)")
+            out += T.r("멀미 점수(0~10, 가장 심했을 때): 켬 ${a(r.on)}, 끔 ${a(r.off)}", "Sickness score (0 to 10, at worst): on ${a(r.on)}, off ${a(r.off)}")
         }
         val judged = r.verdict != Verdict.TOO_EARLY && r.verdict != Verdict.NO_DATA
         if (!r.ciLow.isNaN() && judged) {
-            out += "차이의 범위(95%): ${f1(r.ciLow)} ~ ${f1(r.ciHigh)}점 — 0 을 걸치면 아직 우연일 수 있어요. " +
-                "'효과' 판정은 매번 결과를 보는 것을 감안해 더 엄격한 99% 범위로 해요."
+            out += T.r("차이의 범위(95%): ${f1(r.ciLow)} ~ ${f1(r.ciHigh)}점. 0을 걸치면 아직 우연일 수 있어요. " +
+                "'효과' 판정은 결과를 매번 확인하는 점을 감안해 더 엄격한 99% 범위로 해요.",
+                "Range of the difference (95%): ${f1(r.ciLow)} to ${f1(r.ciHigh)} points. If it includes 0, it could still be chance. " +
+                "The 'helps' verdict uses a stricter 99% range because results are checked every time.")
         }
         if (judged) r.matchedDiff?.let {
-            out += "같은 탈것·비슷한 길이끼리 비교(${r.matchedGroups}묶음, ${r.matchedRides}회): 켰을 때 ${f1(abs(it))}점 ${if (it < 0) "낮음" else "높음"}"
+            out += T.r("같은 탈것, 비슷한 길이끼리 비교(${r.matchedGroups}묶음, ${r.matchedRides}회): 켰을 때 ${f1(abs(it))}점 ${if (it < 0) "낮음" else "높음"}",
+                "Same vehicle, similar length (${r.matchedGroups} groups, ${r.matchedRides} rides): with dots on, ${f1(abs(it))} points ${if (it < 0) "lower" else "higher"}")
         }
-        if (judged && !r.superiority.isNaN()) out += "탑승끼리 짝지어 보면 켰을 때가 더 낮았던 비율 ${(r.superiority * 100).toInt()}%"
-        r.cautions.forEach { out += "주의: $it" }
+        if (judged && !r.superiority.isNaN()) out += (r.superiority * 100).toInt().let { T.r("탑승끼리 짝지어 보면 켰을 때가 더 낮았던 비율 $it%", "Paired by ride, dots on was lower $it% of the time") }
+        r.cautions.forEach { out += T.r("주의: $it", "Note: $it") }
         if (r.presets.size >= 2) {
-            out += "점 켬 탑승의 프리셋별(참고): " + r.presets.joinToString(" · ") { "${presetName(it.preset)} ${f1(it.mean)}점(${it.n}회)" }
-            out += r.recommendedPreset?.let { "참고: '${presetName(it)}'에서 멀미가 가장 덜했어요. 프리셋은 무작위로 정한 게 아니고 탑승 수도 적어 우연일 수 있어요(과적합 주의)." }
-                ?: "프리셋 추천은 프리셋마다 ${MIN_PER_PRESET}회 이상, 다른 프리셋·점 끔보다 1점 넘게 낮을 때만 해요."
+            out += T.r("점 켬 탑승의 프리셋별 점수(참고): ", "Dots-on rides by preset (reference): ") + r.presets.joinToString(", ") {
+                T.r("${presetName(it.preset)} ${f1(it.mean)}점(${it.n}회)", "${presetName(it.preset)} ${f1(it.mean)} (${it.n} rides)")
+            }
+            out += r.recommendedPreset?.let {
+                T.r("참고: '${presetName(it)}'에서 멀미가 가장 덜했어요. 프리셋은 무작위로 정한 게 아니고 탑승 수도 적어 우연일 수 있어요(과적합 주의).",
+                    "Note: sickness was lowest with '${presetName(it)}'. Presets were not randomly assigned and rides are few, so this could be chance (beware of overfitting).")
+            } ?: T.r("프리셋 추천은 프리셋마다 ${MIN_PER_PRESET}회 이상 타고, 다른 프리셋이나 점 끔보다 1점 넘게 낮을 때만 해요.",
+                "A preset is recommended only after $MIN_PER_PRESET or more rides each, and only if it is more than 1 point lower than other presets or dots off.")
         }
         if (r.horizonOn != null && r.horizonOff != null) {
-            out += "수평선 켬 ${f1(r.horizonOn.mean)}점(${r.horizonOn.n}회) · 끔 ${f1(r.horizonOff.mean)}점(${r.horizonOff.n}회) — 참고용"
+            out += T.r("수평선 켬 ${f1(r.horizonOn.mean)}점(${r.horizonOn.n}회), 끔 ${f1(r.horizonOff.mean)}점(${r.horizonOff.n}회). 참고용이에요",
+                "Horizon on ${f1(r.horizonOn.mean)} (${r.horizonOn.n} rides), off ${f1(r.horizonOff.mean)} (${r.horizonOff.n} rides). For reference only")
         }
-        if (r.manualRides > 0) out += "직접 고른 탑승 ${r.manualRides}회는 판정에서 뺐어요(치우칠 수 있어서)." +
-            (if (!r.allDiff.isNaN()) " 모두 합치면 켰을 때 ${f1(abs(r.allDiff))}점 ${if (r.allDiff < 0) "낮음" else "높음"}(참고)." else "")
-        if (r.unsurveyed > 0) out += "설문이 없는 탑승 ${r.unsurveyed}회는 계산에서 빠졌어요" +
-            (if (r.unsurveyedOn + r.unsurveyedOff > 0) " (무작위 중 켬 ${r.unsurveyedOn}·끔 ${r.unsurveyedOff})." else ".")
-        if (r.lateSurveys > 0) out += "6시간 넘게 지나 답한 설문 ${r.lateSurveys}회 — 기억이 흐릴 수 있어요."
-        if (r.on.n + r.off.n > 0) out += "점을 보는지 스스로 알기 때문에 '기대 효과'가 섞일 수 있어요. 의학적 판단이 아니에요."
+        if (r.manualRides > 0) out += T.r("직접 고른 탑승 ${r.manualRides}회는 판정에서 뺐어요(치우칠 수 있어서).",
+            "${r.manualRides} rides you chose yourself were left out of the verdict (they may be biased).") +
+            (if (!r.allDiff.isNaN()) T.r(" 모두 합치면 켰을 때 ${f1(abs(r.allDiff))}점 ${if (r.allDiff < 0) "낮아요" else "높아요"}(참고).",
+                " All combined, dots on was ${f1(abs(r.allDiff))} points ${if (r.allDiff < 0) "lower" else "higher"} (reference).") else "")
+        if (r.unsurveyed > 0) out += T.r("설문이 없는 탑승 ${r.unsurveyed}회는 계산에서 빠졌어요", "${r.unsurveyed} rides without a survey were left out") +
+            (if (r.unsurveyedOn + r.unsurveyedOff > 0) T.r(" (무작위 중 켬 ${r.unsurveyedOn}, 끔 ${r.unsurveyedOff}).", " (random: on ${r.unsurveyedOn}, off ${r.unsurveyedOff}).") else ".")
+        if (r.lateSurveys > 0) out += T.r("6시간이 넘어서 답한 설문 ${r.lateSurveys}회는 기억이 흐릴 수 있어요.", "${r.lateSurveys} surveys answered more than 6 hours later may be less accurate.")
+        if (r.on.n + r.off.n > 0) out += T.r("점이 보이는지 스스로 알기 때문에 '기대 효과'가 섞일 수 있어요. 의학적 판단이 아니에요.",
+            "You know whether dots are on, so expectations may affect results. This is not medical advice.")
         return out
     }
 
@@ -348,23 +373,29 @@ object EffectReport {
         val on = implicitOf(rnd.filter { it["condition"] == "cues_on" })
         val off = implicitOf(rnd.filter { it["condition"] == "cues_off" })
         fun pct(v: Double) = String.format(Locale.US, "%.0f%%", v * 100)
-        fun min(v: Double) = String.format(Locale.US, "%.0f분", v)
+        fun min(v: Double) = String.format(Locale.US, T.r("%.0f분", "%.0f min"), v)
         val out = mutableListOf<String>()
         if (on.n + off.n > 0) {
             out += if (on.n < MIN_IMPLICIT || off.n < MIN_IMPLICIT)
-                "[추정·설문 없이] 점 켬 ${on.n}번 · 끔 ${off.n}번 — 각각 ${MIN_IMPLICIT}번은 돼야 보조 지표를 보여 드려요."
-            else "[추정·설문 없이] 불편 신호가 있었던 탑승: 점 켬 ${pct(on.signalRate)} · 끔 ${pct(off.signalRate)}. " +
-                "화면을 끊지 않고 본 최장 시간: 켬 ${min(on.longestUseMin)} · 끔 ${min(off.longestUseMin)}."
+                T.r("[추정, 설문 없이] 점 켬 ${on.n}번, 끔 ${off.n}번. 각각 ${MIN_IMPLICIT}번은 돼야 보조 지표를 보여 드려요.",
+                    "[Estimate, no survey] Dots on ${on.n}, off ${off.n}. Extra measures appear after $MIN_IMPLICIT rides each.")
+            else T.r("[추정, 설문 없이] 불편 신호가 있었던 탑승: 점 켬 ${pct(on.signalRate)}, 끔 ${pct(off.signalRate)}. " +
+                "화면을 끊지 않고 본 가장 긴 시간: 켬 ${min(on.longestUseMin)}, 끔 ${min(off.longestUseMin)}.",
+                "[Estimate, no survey] Rides with a discomfort signal: dots on ${pct(on.signalRate)}, off ${pct(off.signalRate)}. " +
+                "Longest unbroken screen time: on ${min(on.longestUseMin)}, off ${min(off.longestUseMin)}.")
         }
         val shown = ok.filter { it["condition"] == "cues_on" }
         val uni = implicitOf(shown.filter { it["dot_style"] == "uniform" })
         val dep = implicitOf(shown.filter { it["dot_style"] == "depth" })
         if (dep.n > 0) {
             out += if (uni.n < MIN_IMPLICIT || dep.n < MIN_IMPLICIT)
-                "[추정] 균일한 점 ${uni.n}번 · 깊이 점 ${dep.n}번 — 각각 ${MIN_IMPLICIT}번은 돼야 비교해요."
-            else "[추정] 불편 신호가 있었던 탑승: 균일한 점 ${pct(uni.signalRate)} · 깊이 점 ${pct(dep.signalRate)} (맞춤 찾기가 고른 탑승이 섞여 무작위 비교보다 약한 근거예요)."
+                T.r("[추정] 균일한 점 ${uni.n}번, 깊이 점 ${dep.n}번. 각각 ${MIN_IMPLICIT}번은 돼야 비교해요.",
+                    "[Estimate] Even dots ${uni.n}, depth dots ${dep.n}. Compared after $MIN_IMPLICIT rides each.")
+            else T.r("[추정] 불편 신호가 있었던 탑승: 균일한 점 ${pct(uni.signalRate)}, 깊이 점 ${pct(dep.signalRate)} (맞는 완화법 찾기가 고른 탑승이 섞여 있어 무작위 비교보다 근거가 약해요).",
+                "[Estimate] Rides with a discomfort signal: even dots ${pct(uni.signalRate)}, depth dots ${pct(dep.signalRate)} (includes rides chosen by What helps me, so the evidence is weaker than a random comparison).")
         }
-        if (out.isNotEmpty()) out += "불편 신호 = '속 불편해요' · 탑승 끝 이모지 '불편' · 화면을 끄고 한동안 안 봄 같은 약한 단서(멀미 감지로 검증된 것 아님)."
+        if (out.isNotEmpty()) out += T.r("불편 신호는 '불편할 때 누르기', 탑승 끝 이모지 '불편', 화면을 끄고 한동안 안 봄 같은 약한 단서예요(멀미 감지로 검증된 것 아님).",
+            "Discomfort signals are weak clues such as 'I feel sick' taps, the end-of-ride 'sick' emoji, or turning the screen off for a while (not proven to detect sickness).")
         return out
     }
 }

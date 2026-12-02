@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ai
 
+import io.github.manaofacsha.ridedots.i18n.T
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -11,6 +12,9 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 class ForecastTest {
+    // 글 확인은 한국어 기준(기기 언어와 상관없이)
+    init { T.override = "ko" }
+
     private val noWeak: (Signal) -> Double = { 0.0 }
 
     /** 합성 탑승: 분당 에너지 증가율 rate(대략 일정 + 잡음), 개인 문턱 노출량 threshold 에 닿으면(잡음 포함) '속 불편해요'. */

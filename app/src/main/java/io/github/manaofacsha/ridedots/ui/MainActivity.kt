@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ui
 
+import io.github.manaofacsha.ridedots.i18n.T
 import android.Manifest
 import android.app.Activity
 import android.content.ClipData
@@ -138,7 +139,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (ui.tab != 0) { ui.selectTab(0); return }
-        if (CueService.running) Toast.makeText(this, "점은 계속 켜져 있어요 · 알림에서 정지", Toast.LENGTH_SHORT).show()
+        if (CueService.running) Toast.makeText(this, T.r("점은 계속 켜져 있어요. 알림에서 정지할 수 있어요", "Dots stay on. Stop them from the notification"), Toast.LENGTH_SHORT).show()
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -276,7 +277,7 @@ class MainActivity : Activity() {
             })
             UiAction.ADD_TILE -> SystemActions.requestAddTile(this) { ok ->
                 if (!ok) BdDialog.show(this, DLG_TILE)
-                else Toast.makeText(this, "타일이 이미 있어요", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(this, T.r("타일이 이미 있어요", "The tile is already added"), Toast.LENGTH_SHORT).show()
             }
             UiAction.BATTERY -> SystemActions.requestIgnoreBattery(this)
             UiAction.BATTERY_SAMSUNG -> SystemActions.openSamsungBattery(this)
@@ -288,33 +289,33 @@ class MainActivity : Activity() {
             UiAction.LINK_PROTOCOL -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/STUDY_PROTOCOL.md")
             UiAction.LINK_RELEASES -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/releases")
             // v0.14.0 확인 창 한 번으로 참여(4단계 동의 화면 대신). 멀미 점수·내 정보는 보내지 않는다(Research.quickJoin).
-            UiAction.STUDY_JOIN -> BdDialog.show(this, BdDialog.Spec("연구에 참여할까요?",
-                OnboardingContent.STUDY_BODY + "\n\n만 19세 이상이고 한국에 사는 분만 참여할 수 있어요.",
-                "참여할게요", "안 할래요"), onPositive = {
+            UiAction.STUDY_JOIN -> BdDialog.show(this, BdDialog.Spec(T.r("연구에 참여할까요?", "Join the study?"),
+                OnboardingContent.STUDY_BODY + T.r("\n\n만 19세 이상이고 한국에 사는 분만 참여할 수 있어요.", "\n\nOnly people aged 19 or older who live in Korea can join."),
+                T.r("참여할게요", "Join"), T.r("안 할래요", "Not now")), onPositive = {
                     val ok = Research.quickJoin(this)
-                    Toast.makeText(this, if (ok) "참여했어요" else "참여를 시작하지 못했어요", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, if (ok) T.r("참여했어요", "You joined the study") else T.r("참여를 시작하지 못했어요", "Couldn't join the study"), Toast.LENGTH_SHORT).show()
                     render()
                 })
             UiAction.STUDY_SENT -> startActivity(Intent(this, SentDataActivity::class.java))
             UiAction.STUDY_PROFILE -> startActivity(Intent(this, ProfileActivity::class.java))
-            UiAction.STUDY_RETRY -> { Research.syncSoon(this); Toast.makeText(this, "보내는 중…", Toast.LENGTH_SHORT).show() }
+            UiAction.STUDY_RETRY -> { Research.syncSoon(this); Toast.makeText(this, T.r("보내는 중이에요", "Sending"), Toast.LENGTH_SHORT).show() }
             UiAction.STUDY_WITHDRAW -> BdDialog.show(this, DLG_WITHDRAW, onPositive = {
                 Research.withdraw(this)
                 render()
-                Toast.makeText(this, "그만뒀어요. 이제 보내지 않아요", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, T.r("그만뒀어요. 이제 보내지 않아요", "You left the study. Nothing more will be sent"), Toast.LENGTH_LONG).show()
             })
             UiAction.LINK_PRIVACY -> SystemActions.openUrl(this, ConsentText.PRIVACY_URL)
             UiAction.SETTINGS_CHANGED -> {}
             UiAction.HOME_ONSET -> startActivity(Intent(this, BreathActivity::class.java)
                 .putExtra(BreathActivity.EXTRA_ONSET, !CueService.onsetMarked))
-            UiAction.CORRECT_CTX -> BdDialog.choose(this, "지금 무엇을 타고 있나요?",
-                listOf("차·버스", "기차·전철", "배")) { k ->
+            UiAction.CORRECT_CTX -> BdDialog.choose(this, T.r("지금 무엇을 타고 있나요?", "What are you riding now?"),
+                listOf(T.r("차나 버스", "Car or bus"), T.r("기차나 전철", "Train or subway"), T.r("배", "Boat"))) { k ->
                 val c = listOf(io.github.manaofacsha.ridedots.context.Ctx.ROAD, io.github.manaofacsha.ridedots.context.Ctx.RAIL, io.github.manaofacsha.ridedots.context.Ctx.BOAT)[k]
                 CueService.correctContext(this, c)
-                Toast.makeText(this, "고쳤어요: ${c.label}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, T.r("고쳤어요: ${c.label}", "Updated: ${c.label}"), Toast.LENGTH_LONG).show()
             }
             UiAction.UPDATE_BANNER -> if (ui.bannerInstall) installNow() else {
-                Toast.makeText(this, "내려서 '정지' 후 설치해요", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, T.r("내린 뒤 '정지'를 누르고 설치해요", "After your ride, tap 'Stop' and then install"), Toast.LENGTH_LONG).show()
             }
             UiAction.AI_CLEAR -> BdDialog.show(this, DLG_CLEAR_AI, onPositive = {
                 io.github.manaofacsha.ridedots.ai.Ai.clear(this)
@@ -359,9 +360,9 @@ class MainActivity : Activity() {
         // 온보딩을 건너뛴 사람만: 처음 시작할 때 한 번, 이유와 함께 알림 권한을 묻는다.
         if (Build.VERSION.SDK_INT >= 33 && !prefs.notifRequested && !SystemActions.notifGranted(this)) {
             prefs.notifRequested = true
-            BdDialog.show(this, BdDialog.Spec("알림 허용",
-                "알림에서 바로 '정지'할 수 있어요.\n안 해도 앱·타일로 꺼요.",
-                "계속"),
+            BdDialog.show(this, BdDialog.Spec(T.r("알림 허용", "Allow notifications"),
+                T.r("알림에서 바로 '정지'할 수 있어요.\n허용하지 않아도 앱이나 타일로 끌 수 있어요.", "You can tap 'Stop' right from the notification.\nWithout it, you can still stop from the app or the tile."),
+                T.r("계속", "Continue")),
                 onPositive = { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF) },
                 onDismiss = { CueService.start(this) })
             return
@@ -390,11 +391,11 @@ class MainActivity : Activity() {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/csv"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "RideDots 연구 기록")
+            putExtra(Intent.EXTRA_SUBJECT, T.r("RideDots 연구 기록", "RideDots study records"))
             clipData = ClipData.newRawUri("RideDots", uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(Intent.createChooser(send, "기록 내보내기"))
+        startActivity(Intent.createChooser(send, T.r("기록 내보내기", "Export records")))
     }
 
     companion object {
@@ -402,39 +403,51 @@ class MainActivity : Activity() {
 
         // 확인 창 글(화면 캡처 테스트도 같은 글을 쓴다)
         // v0.10.0 글 줄이기: 제목 짧게 · 본문 1~2줄 · 버튼은 동사. 긴 목록·근거는 details(자세히 ▸)로 접는다(지우지 않음).
-        val DLG_UNKNOWN_SOURCES = BdDialog.Spec("설치 허용 필요",
-            "1. '설정 열기'\n2. '이 출처 허용' 켜기\n3. 돌아와서 다시 설치",
-            "설정 열기", "나중에",
-            details = "한 번만 켜 두면, 안드로이드 12 이상에서는 다음부터 대부분 확인 창 없이 자동으로 업데이트됩니다.")
-        val DLG_STOP_INSTALL = BdDialog.Spec("끄고 설치할까요?",
-            "앱이 잠깐 닫혔다 열려요.", "설치", "나중에")
-        val DLG_RESEARCH = BdDialog.Spec("기록 켜기",
-            "탑승 요약을 이 폰에만 저장해요.\n인터넷으로 보내지 않아요.",
-            "켜기", "취소",
-            details = "저장하는 것:\n" +
-                "• 시작·끝 시각, 사용 시간, 화면이 꺼져 있던 시간\n• 흔들림 크기 요약(평균·상위 5%·최대, 움직인 비율)과 점이 보인 비율\n" +
-                "• 센서 종류·샘플 수·센서 멈춤 횟수, 앱 버전\n" +
-                "• 점 설정값·상황별 설정 이름, 이번 탑승 조건(점 보이기/숨기기)\n" +
-                "• 탑승 끝에 가끔 누른 한 번(😀·😐·🤢), 설문을 켰다면 설문 답(멀미 정도 0~10, 탈것 종류, 화면으로 한 일)\n" +
-                "• 설문 없이 쓰는 지표: 화면을 끊지 않고 본 최장 시간, 타는 중에 껐는지, 약한 신호(화면을 끄고 한동안 안 봄 등)\n\n" +
-                "멀미 정도는 건강과 관련된 정보입니다. 위치, 이름, 연락처, 기기 번호는 저장하지 않으며 이 기록은 인터넷으로 보내지 않습니다('연구 참여'를 따로 켜고 동의한 경우에만 요약을 보냅니다). " +
-                "직접 '기록 내보내기'를 눌러야만 파일이 밖으로 나가고, 언제든 '기록 모두 지우기'로 지울 수 있습니다. " +
-                "속이 안 좋으면 언제든 실험을 멈추세요.")
-        val DLG_CLEAR = BdDialog.Spec("기록을 지울까요?",
-            "되돌릴 수 없어요.", "지우기", "취소", danger = true)
-        val DLG_CLEAR_PATTERN = BdDialog.Spec("패턴을 지울까요?",
-            "미리 알림은 3번 다시 기록할 때까지 멈춰요.\n되돌릴 수 없어요.",
-            "지우기", "취소", danger = true,
-            details = "'속 불편해요' 기록과 탑승별 흔들림 노출량을 지웁니다.")
-        val DLG_WITHDRAW = BdDialog.Spec("참여를 그만둘까요?",
-            "보내기를 멈추고 서버 기록을 지워요.", "그만두기", "취소", danger = true,
+        // v0.15.0 다국어: 언어를 바꾸면 바로 반영되게 getter 로 둔다(T.r 은 부를 때마다 언어를 본다).
+        val DLG_UNKNOWN_SOURCES get() = BdDialog.Spec(T.r("설치 허용이 필요해요", "Allow installs"),
+            T.r("1. '설정 열기' 누르기\n2. '이 출처 허용' 켜기\n3. 돌아와서 다시 설치", "1. Tap 'Open settings'\n2. Turn on 'Allow from this source'\n3. Come back and install again"),
+            T.r("설정 열기", "Open settings"), T.r("나중에", "Later"),
+            details = T.r("한 번만 켜 두면 안드로이드 12 이상에서는 다음부터 대부분 확인 창 없이 자동으로 업데이트돼요.",
+                "Turn it on once. On Android 12 and later, most future updates then install automatically without asking."))
+        val DLG_STOP_INSTALL get() = BdDialog.Spec(T.r("끄고 설치할까요?", "Stop and install?"),
+            T.r("앱이 잠깐 닫혔다 열려요.", "The app will close and reopen briefly."), T.r("설치", "Install"), T.r("나중에", "Later"))
+        val DLG_RESEARCH get() = BdDialog.Spec(T.r("기록 켜기", "Turn on records"),
+            T.r("탑승 요약을 이 폰에만 저장해요.\n인터넷으로 보내지 않아요.", "Ride summaries are saved on this phone only.\nNothing is sent over the internet."),
+            T.r("켜기", "Turn on"), T.r("취소", "Cancel"),
+            details = T.r("저장하는 것:\n" +
+                "• 시작 시각과 끝 시각, 사용 시간, 화면이 꺼져 있던 시간\n• 흔들림 크기 요약(평균, 상위 5%, 최대, 움직인 비율)과 점이 보인 비율\n" +
+                "• 센서 종류, 샘플 수, 센서가 멈춘 횟수, 앱 버전\n" +
+                "• 점 설정값과 상황별 설정 이름, 이번 탑승 조건(점 보이기 또는 숨기기)\n" +
+                "• 탑승이 끝날 때 가끔 누른 한 번(😀 😐 🤢), 설문을 켰다면 설문 답(멀미 정도 0~10, 탈것 종류, 화면으로 한 일)\n" +
+                "• 설문 없이 쓰는 지표: 화면을 끊지 않고 본 가장 긴 시간, 타는 중에 껐는지, 약한 신호(화면을 끄고 한동안 안 봄 등)\n\n" +
+                "멀미 정도는 건강과 관련된 정보예요. 위치, 이름, 연락처, 기기 번호는 저장하지 않고, 이 기록은 인터넷으로 보내지 않아요('연구 참여'를 따로 켜고 동의했을 때만 요약을 보내요). " +
+                "'기록 내보내기'를 직접 눌러야만 파일이 밖으로 나가고, 언제든 '기록 모두 지우기'로 지울 수 있어요. " +
+                "속이 안 좋으면 언제든 실험을 멈추세요.",
+                "What is saved:\n" +
+                "• Start and end time, time used, time the screen was off\n• A summary of motion size (average, top 5%, maximum, share of time moving) and how often dots were visible\n" +
+                "• Sensor type, sample count, sensor stall count, app version\n" +
+                "• Dot settings and preset name, this ride's condition (dots shown or hidden)\n" +
+                "• The single tap you sometimes give at the end of a ride (😀 😐 🤢) and, if surveys are on, your answers (sickness 0 to 10, vehicle type, what you did on screen)\n" +
+                "• Measures that need no survey: longest unbroken screen time, whether you turned it off mid-ride, weak signals (such as turning the screen off for a while)\n\n" +
+                "Sickness ratings are health-related information. Location, name, contact details and device IDs are not saved, and these records are not sent over the internet (summaries are sent only if you separately turn on 'Join the study' and agree). " +
+                "Files leave the phone only when you tap 'Export records', and you can delete everything at any time with 'Delete all records'. " +
+                "If you feel unwell, stop the experiment at any time."))
+        val DLG_CLEAR get() = BdDialog.Spec(T.r("기록을 지울까요?", "Delete records?"),
+            T.r("되돌릴 수 없어요.", "This can't be undone."), T.r("지우기", "Delete"), T.r("취소", "Cancel"), danger = true)
+        val DLG_CLEAR_PATTERN get() = BdDialog.Spec(T.r("패턴을 지울까요?", "Delete your pattern?"),
+            T.r("미리 알림은 다시 3번 기록할 때까지 멈춰요.\n되돌릴 수 없어요.", "Early warnings pause until you record 3 more times.\nThis can't be undone."),
+            T.r("지우기", "Delete"), T.r("취소", "Cancel"), danger = true,
+            details = T.r("'불편할 때 누르기' 기록과 탑승별 흔들림 노출량을 지워요.", "Deletes your 'I feel sick' records and the motion exposure of each ride."))
+        val DLG_WITHDRAW get() = BdDialog.Spec(T.r("참여를 그만둘까요?", "Leave the study?"),
+            T.r("보내기를 멈추고 서버 기록을 지워요.", "Sending stops and your server records are deleted."), T.r("그만두기", "Leave"), T.r("취소", "Cancel"), danger = true,
             details = ConsentText.WITHDRAW_BODY)
-        val DLG_CLEAR_AI = BdDialog.Spec("학습 기록을 지울까요?",
-            "예보를 처음부터 다시 배워요.\n되돌릴 수 없어요.",
-            "지우기", "취소", danger = true,
-            details = "멀미 예보와 맞춤 찾기가 배운 탑승 기록(1분마다의 흔들림 요약·'속 불편해요'·한 번 누르기)과 탈것 고친 기록을 지웁니다.")
-        val DLG_NO_RECORDS = BdDialog.Spec(null, "아직 기록이 없어요.", "확인")
-        val DLG_TILE = BdDialog.Spec("타일 추가 방법", SystemActions.TILE_MANUAL_STEPS, "확인")
+        val DLG_CLEAR_AI get() = BdDialog.Spec(T.r("학습 기록을 지울까요?", "Delete learning data?"),
+            T.r("예보를 처음부터 다시 배워요.\n되돌릴 수 없어요.", "The forecast starts learning from scratch.\nThis can't be undone."),
+            T.r("지우기", "Delete"), T.r("취소", "Cancel"), danger = true,
+            details = T.r("멀미 예보와 맞는 완화법 찾기가 배운 탑승 기록(1분마다의 흔들림 요약, '불편할 때 누르기', 한 번 누르기)과 탈것을 고친 기록을 지워요.",
+                "Deletes the ride data used by the sickness forecast and What helps me (per-minute motion summaries, 'I feel sick' taps, quick taps) and your vehicle corrections."))
+        val DLG_NO_RECORDS get() = BdDialog.Spec(null, T.r("아직 기록이 없어요.", "No records yet."), T.r("확인", "OK"))
+        val DLG_TILE get() = BdDialog.Spec(T.r("타일 추가 방법", "How to add the tile"), SystemActions.TILE_MANUAL_STEPS, T.r("확인", "OK"))
         private const val K_TAB = "tab"
 
         /** 이 화면이 사용자에게 보이는 중인지(업데이트가 쓰는 중에 앱을 닫지 않도록). */

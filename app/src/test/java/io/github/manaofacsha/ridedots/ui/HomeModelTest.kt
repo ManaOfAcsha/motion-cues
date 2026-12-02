@@ -1,10 +1,14 @@
 package io.github.manaofacsha.ridedots.ui
 
+import io.github.manaofacsha.ridedots.i18n.T
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class HomeModelTest {
+    // 글 확인은 한국어 기준(기기 언어와 상관없이)
+    init { T.override = "ko" }
+
     private val on = HomeInputs(hasOverlay = true, running = true)
     private val off = HomeInputs(hasOverlay = true, running = false)
 
@@ -28,7 +32,7 @@ class HomeModelTest {
         assertEquals(NoticeKind.NOTIF_OFF, HomeModel.notice(all.copy(hasOverlay = true, lastProblem = null)))
         assertEquals(NoticeKind.SURVEY, HomeModel.notice(all.copy(hasOverlay = true, lastProblem = null, notifBlocked = false)))
         assertEquals(null, HomeModel.notice(off.copy(updateReadyName = "0.3.0")))
-        assertEquals(UpdateBanner("새 버전 0.3.0 · 설치", true), HomeModel.banner(off.copy(updateReadyName = "0.3.0")))
+        assertEquals(UpdateBanner("새 버전 0.3.0 설치", true), HomeModel.banner(off.copy(updateReadyName = "0.3.0")))
         assertNull(HomeModel.notice(off))
     }
 
@@ -93,6 +97,12 @@ class HomeModelTest {
         assertEquals(ToggleAction.STOP, t2.action)
         assertEquals(ToggleTone.PINK, t2.tone)
         assertEquals(true, t2.statusTitle!!.contains("센서"))
+        // v0.15.0 영어: 같은 상태가 영어 글로 나온다
+        try {
+            T.override = "en"
+            assertEquals("Start", HomeModel.toggle(off, HomeModel.status(off)).title)
+            assertEquals("Tap to stop", HomeModel.toggle(on, HomeModel.status(on)).sub)
+        } finally { T.override = "ko" }
         assertEquals(ToggleTone.SKY, HomeModel.toggle(on.copy(resting = true), HomeStatus.RESTING).tone)
     }
 

@@ -1,19 +1,24 @@
 package io.github.manaofacsha.ridedots.ai
 
+import io.github.manaofacsha.ridedots.i18n.T
 import java.util.Locale
 import kotlin.math.ln
 import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** 비교하는 완화법(밴딧의 팔). 모두 점 하나·설정 하나만 바꾼다 — 나머지는 사용자 설정 그대로. */
-enum class Remedy(val id: String, val label: String, val short: String) {
-    UNIFORM("uniform", "균일한 점(기본)", "균일 점"),
-    DEPTH("depth", "깊이 점(가까운 줄 크고 빠르게, 먼 줄 작고 느리게)", "깊이 점"),
-    HORIZON("horizon", "균일한 점 + 수평선", "수평선"),
-    EARLY("early", "균일한 점 + 더 이른 미리 알림(호흡 도우미)", "이른 알림"),
+enum class Remedy(val id: String, private val labelKo: String, private val labelEn: String, private val shortKo: String, private val shortEn: String) {
+    UNIFORM("uniform", "균일한 점(기본)", "Even dots (default)", "균일 점", "Even dots"),
+    DEPTH("depth", "깊이 점(가까운 줄은 크고 빠르게, 먼 줄은 작고 느리게)", "Depth dots (near rows bigger and faster, far rows smaller and slower)", "깊이 점", "Depth dots"),
+    HORIZON("horizon", "균일한 점과 수평선", "Even dots with horizon", "수평선", "Horizon"),
+    EARLY("early", "균일한 점과 더 이른 미리 알림(호흡하기)", "Even dots with earlier warning (Breathe)", "이른 알림", "Early warning"),
     // v0.15.0 점이 움직이는 폭(민감도) 자체도 사람마다 찾는다. 근거 없이 정한 값이라(EFFICACY §2-1) 작게/크게를 함께 비교한다.
-    GAIN_LOW("gain_low", "균일한 점, 움직임 작게(민감도 0.6배)", "작게 움직임"),
-    GAIN_HIGH("gain_high", "균일한 점, 움직임 크게(민감도 1.6배)", "크게 움직임");
+    GAIN_LOW("gain_low", "균일한 점, 움직임 작게(민감도 0.6배)", "Even dots, smaller motion (0.6x sensitivity)", "작게 움직임", "Less motion"),
+    GAIN_HIGH("gain_high", "균일한 점, 움직임 크게(민감도 1.6배)", "Even dots, larger motion (1.6x sensitivity)", "크게 움직임", "More motion");
+
+    /** 화면에 보이는 이름(언어에 따라) */
+    val label: String get() = T.r(labelKo, labelEn)
+    val short: String get() = T.r(shortKo, shortEn)
 
     companion object {
         /** 우리 점이 없던 탑승(연구 '점 숨김'·시스템 점) — 어느 팔에도 세지 않는다(레드팀 ML H3) */
@@ -138,18 +143,25 @@ object Bandit {
     /** '내 기록' 카드 한 문장 */
     fun headline(s: State, paused: String?): String = when {
         paused != null -> paused
-        s.total < 1.0 -> "아직 배우는 중이에요. 맞춤 찾기를 켜면 탑승마다 완화법을 하나씩 바꿔 보며 나에게 편한 것을 찾아요."
-        s.learning -> "아직 배우는 중이에요(탑승 ${s.arms.sumOf { it.rides }}번). 방법마다 몇 번씩 더 타 봐야 비교할 수 있어요."
+        s.total < 1.0 -> T.r("아직 배우는 중이에요. 맞는 완화법 찾기를 켜면 탑승마다 완화법을 하나씩 바꿔 보며 나에게 편한 것을 찾아요.",
+            "Still learning. Turn on What helps me and it tries a different remedy each ride to find what is most comfortable for you.")
+        s.learning -> s.arms.sumOf { it.rides }.let { n -> T.r("아직 배우는 중이에요(탑승 ${n}번). 방법마다 몇 번씩 더 타 봐야 비교할 수 있어요.",
+            "Still learning ($n rides). Each remedy needs a few more rides before they can be compared.") }
         else -> s.best!!.let { b ->
             val pb = s.pBest[b.remedy] ?: 0.0
-            if (pb >= CLEAR_BEST) "지금까지는 '${b.remedy.short}'이 나에게 가장 편한 방법일 가능성이 커요(${p(pb)})."
-            else "아직 뚜렷하지 않아요 — 지금은 '${b.remedy.short}'이 조금 앞서요(가장 나을 가능성 ${p(pb)}). 더 타 보면 가려져요."
+            if (pb >= CLEAR_BEST) T.r("지금까지는 '${b.remedy.short}'이 나에게 가장 편한 방법일 가능성이 커요(${p(pb)}).",
+                "So far, '${b.remedy.short}' is most likely the most comfortable for you (${p(pb)}).")
+            else T.r("아직 뚜렷하지 않아요. 지금은 '${b.remedy.short}'이 조금 앞서요(가장 나을 가능성 ${p(pb)}). 더 타 보면 가려져요.",
+                "Not clear yet. '${b.remedy.short}' is slightly ahead for now (${p(pb)} chance of being best). More rides will tell.")
         }
     }
 
     /** 근거 수치(방법마다) */
     fun details(s: State): List<String> = s.arms.map { a ->
-        "${a.remedy.short}: ${a.rides}번 · 편했던 정도 ${p(a.mean)} · 가장 나을 가능성 ${p(s.pBest[a.remedy] ?: 0.0)}" +
-            if (a.rides < FEW_RIDES) " (탑승이 적어 불확실)" else ""
-    } + "편했던 정도 = '속 불편해요'·이모지·약한 신호로 짐작한 값이에요(험한 길일수록 크게 셈). 본인이 어떤 방법인지 알고 타서 기대 효과가 섞일 수 있어요 [추정]."
+        val best = p(s.pBest[a.remedy] ?: 0.0)
+        T.r("${a.remedy.short}: ${a.rides}번, 편했던 정도 ${p(a.mean)}, 가장 나을 가능성 $best",
+            "${a.remedy.short}: ${a.rides} rides, comfort ${p(a.mean)}, chance of being best $best") +
+            if (a.rides < FEW_RIDES) T.r(" (탑승이 적어 불확실)", " (few rides, uncertain)") else ""
+    } + T.r("편했던 정도는 '불편할 때 누르기', 이모지, 약한 신호로 짐작한 값이에요(험한 길일수록 크게 쳐요). 어떤 방법인지 알고 타기 때문에 기대 효과가 섞일 수 있어요 [추정].",
+        "Comfort is a guess from 'I feel sick' taps, emoji and weak signals (rough roads count more). You know which remedy you're using, so expectations may affect results [estimate].")
 }

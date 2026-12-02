@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ai
 
+import io.github.manaofacsha.ridedots.i18n.T
 import android.content.Context
 import io.github.manaofacsha.ridedots.Prefs
 import java.io.File
@@ -71,7 +72,8 @@ object Ai {
 
     /** 맞춤 찾기를 지금 쉬어야 하는 이유(없으면 null) */
     fun tailorPause(p: Prefs): String? = when {
-        p.systemDots -> "점을 시스템(안드로이드) 것으로 쓰는 중이라 맞춤 찾기는 쉬어요. 멀미 예보는 계속해요."
+        p.systemDots -> T.r("안드로이드 시스템 점을 쓰는 중이라 맞는 완화법 찾기는 쉬어요. 멀미 예보는 계속해요.",
+            "Using Android's system dots, so What helps me is paused. The sickness forecast keeps running.")
         // v0.14.0: 점 켬/끔 비교를 없앴으므로(회장 지시) 그 때문에 맞춤 찾기를 쉬는 일도 없다.
         else -> null
     }

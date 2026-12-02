@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ui
 
+import io.github.manaofacsha.ridedots.i18n.T
 import io.github.manaofacsha.ridedots.ai.Ai
 import io.github.manaofacsha.ridedots.ai.Bandit
 import io.github.manaofacsha.ridedots.ai.Remedy
@@ -11,6 +12,9 @@ import org.junit.Test
 
 /** v0.10.0 글 줄이기: 결론 한 줄은 짧게(≤ 24자), 숫자는 막대로, 추정 표시는 남긴다. */
 class ShortTextTest {
+    // 글 확인은 한국어 기준(기기 언어와 상관없이)
+    init { T.override = "ko" }
+
     private fun short(s: String) = assertTrue("너무 김(${s.length}): $s", s.length <= 24)
 
     @Test fun empty_states_are_one_short_line() {

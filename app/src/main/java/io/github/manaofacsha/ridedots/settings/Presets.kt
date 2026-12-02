@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.settings
 
+import io.github.manaofacsha.ridedots.i18n.T
 import io.github.manaofacsha.ridedots.motion.Defaults
 
 /**
@@ -8,8 +9,10 @@ import io.github.manaofacsha.ridedots.motion.Defaults
  */
 data class Preset(
     val id: String,
-    val label: String,
-    val description: String,
+    /** 이름(한국어, 영어) */
+    private val name: Pair<String, String>,
+    /** 설명(한국어, 영어) */
+    private val desc: Pair<String, String>,
     val dotSizeDp: Int,
     val dotCount: Int,
     val opacityPct: Int,
@@ -19,7 +22,10 @@ data class Preset(
     val cutoffDeciHz: Int,
     /** 인공 수평선(v0.4.0). 배·기차처럼 느리게 흔들릴 때만 근거가 있다(docs/EFFICACY.md A-4). */
     val horizon: Boolean = false,
-)
+) {
+    val label: String get() = T.r(name.first, name.second)
+    val description: String get() = T.r(desc.first, desc.second)
+}
 
 object Presets {
     const val CUSTOM = "custom"
@@ -40,19 +46,21 @@ object Presets {
      * (회장 제보 2026-12-01), 자동 숨김이 멀미를 더 줄인다는 근거는 없다. 움직일 때만 보이기는 설정에서 고를 수 있다.
      */
     val ALL: List<Preset> = listOf(
-        Preset(DEFAULT_ID, "기본 (추천)", "처음이라면 이것. 보통 크기 점, 항상 보임.",
+        Preset(DEFAULT_ID, "기본 (추천)" to "Default (recommended)", "처음이라면 이걸 쓰세요. 보통 크기 점이 항상 보여요." to "Start here. Medium dots, always visible.",
             8, 8, 70, 100, false, defaultCutoff),
-        Preset("video", "영상·게임 보기", "점을 작고 옅게 해서 덜 거슬리게.",
+        Preset("video", "영상, 게임 보기" to "Video and games", "점을 작고 옅게 해서 덜 거슬려요." to "Smaller, lighter dots that stay out of the way.",
             6, 6, 50, 100, false, defaultCutoff),
-        Preset("reading", "책·글 읽기", "글 읽기는 멀미가 가장 잘 나는 활동이라 점을 조금 더 많이.",
+        Preset("reading", "책, 글 읽기" to "Reading", "글을 읽을 때 멀미가 가장 잘 나서 점을 조금 더 많이 보여요." to "Reading causes the most sickness, so a few more dots are shown.",
             8, 10, 65, 100, false, defaultCutoff),
-        Preset("citybus", "시내버스", "출발·정차가 잦고 거칠어서 민감도를 낮춤.",
+        Preset("citybus", "시내버스" to "City bus", "출발과 정차가 잦고 거칠어서 민감도를 낮췄어요." to "Lower sensitivity for frequent, jerky starts and stops.",
             8, 8, 70, 80, false, defaultCutoff),
-        Preset("highway", "고속도로", "가속이 작고 커브가 길어서 민감도를 높임.",
+        Preset("highway", "고속도로" to "Highway", "가속이 작고 커브가 길어서 민감도를 높였어요." to "Higher sensitivity for gentle acceleration and long curves.",
             8, 8, 70, 150, false, defaultCutoff),
-        Preset("sensitive", "멀미가 심한 편", "더 크고 진하고 민감하게.",
+        Preset("sensitive", "멀미가 심한 편" to "Prone to sickness", "점을 더 크고 진하게, 더 민감하게 했어요." to "Bigger, darker, more sensitive dots.",
             12, 10, 80, 130, false, defaultCutoff),
-        Preset("trainboat", "기차·배", "느리고 큰 흔들림용. 아주 민감하게, 더 부드럽게, 수평선 표시(배에서 연구된 방법, 기차는 근거 미확인).",
+        Preset("trainboat", "기차, 배" to "Train and boat",
+            "느리고 큰 흔들림에 맞췄어요. 아주 민감하고 더 부드럽게 움직이며 수평선을 보여 줘요. 배에서 연구된 방법이고, 기차는 아직 근거를 확인하지 못했어요." to
+                "For slow, large motion. Very sensitive and smoother, with a horizon line. Studied on boats; evidence for trains is unconfirmed.",
             8, 8, 70, 170, false, 10, horizon = true),
     )
 

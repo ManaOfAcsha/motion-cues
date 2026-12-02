@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ai
 
+import io.github.manaofacsha.ridedots.i18n.T
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.exp
@@ -290,7 +291,10 @@ object Forecast {
         )
     }
 
-    enum class Level(val label: String) { CLEAR("맑음"), CAUTION("주의"), SOON("곧 불편") }
+    enum class Level(private val ko: String, private val en: String) {
+        CLEAR("맑음", "Clear"), CAUTION("주의", "Caution"), SOON("곧 불편", "Sick soon");
+        val label: String get() = T.r(ko, en)
+    }
 
     data class Now(
         val p: Double,
@@ -318,14 +322,14 @@ object Forecast {
         return Now(p, level(p), eta, explain(t, x), !t.learned)
     }
 
-    private val REASONS = mapOf(
-        "dose" to "흔들림이 꽤 쌓여서",
-        "dose5" to "흔들림이 평소보다 빨리 쌓여서",
-        "lowfreq" to "느린 출렁임이 많아서",
-        "minutes" to "오래 타고 있어서",
-        "screen" to "화면을 오래 보고 있어서",
-        "night" to "늦은 시간이라",
-        "railboat" to "기차·배 흔들림이라",
+    private val REASONS get() = mapOf(
+        "dose" to T.r("흔들림이 꽤 쌓여서", "Motion has built up"),
+        "dose5" to T.r("흔들림이 평소보다 빨리 쌓여서", "Motion is building up faster than usual"),
+        "lowfreq" to T.r("느린 출렁임이 많아서", "Lots of slow swaying"),
+        "minutes" to T.r("오래 타고 있어서", "Long time riding"),
+        "screen" to T.r("화면을 오래 보고 있어서", "Long screen time"),
+        "night" to T.r("늦은 시간이라", "It's late"),
+        "railboat" to T.r("기차나 배의 흔들림이라", "Train or boat motion"),
     )
 
     /** 평소(학습한 기록의 평균)보다 확률을 가장 많이 올린 이유 하나. 뚜렷한 게 없으면 null. */

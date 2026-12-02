@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.ui
 
+import io.github.manaofacsha.ridedots.i18n.T
 import android.content.Context
 import android.os.Build
 import android.view.View
@@ -65,7 +66,7 @@ data class MainState(
  * v0.10.0: 화면엔 신호등(level) + [big]/[bigSub] + [badge] 만. [body] 는 ⓘ 창(자세한 설명·고지).
  */
 data class ForecastCard(
-    val title: String = "멀미 예보",
+    val title: String = T.r("멀미 예보", "Sickness forecast"),
     val body: String = "",
     val level: Int = -1,
     /** 타는 중이면 '불편해요'·'탈것 고치기' 버튼을 보인다 */
@@ -134,7 +135,7 @@ class MainUi(
     // v0.8.0: 홈 · 내 기록 · 도움말 · 설정(관례대로 설정은 맨 끝). docs/UX.md 'v0.8.0 탭 다시 정리'.
     private val tabs = listOf(R.id.navHome, R.id.navResearch, R.id.navInfo, R.id.navSettings).map { v<TextView>(it) }
     private val pages = listOf(R.id.tabHome, R.id.tabResearch, R.id.tabInfo, R.id.tabSettings).map { v<View>(it) }
-    private val tabNames = listOf("홈", "내 기록", "도움말", "설정")
+    private val tabNames get() = listOf(T.r("홈", "Home"), T.r("내 기록", "My records"), T.r("도움말", "Help"), T.r("설정", "Settings"))
     var tab = 0
         private set
 
@@ -151,7 +152,7 @@ class MainUi(
                     super.onInitializeAccessibilityNodeInfo(host, info)
                     info.className = Button::class.java.name
                     info.collectionItemInfo = AccessibilityNodeInfo.CollectionItemInfo.obtain(0, 1, i, 1, false, host.isSelected)
-                    if (Build.VERSION.SDK_INT >= 30) info.stateDescription = if (host.isSelected) "선택됨" else null
+                    if (Build.VERSION.SDK_INT >= 30) info.stateDescription = if (host.isSelected) T.r("선택됨", "Selected") else null
                 }
             }
         }
@@ -178,7 +179,7 @@ class MainUi(
         click(R.id.btnUndo, UiAction.UNDO_STOP)
         val chips = v<FlowLayout>(R.id.presetChips)
         // 홈 칩은 짧은 이름(두 줄 안에 다 보이게). 전체 이름은 설명 줄과 설정 탭에.
-        val all = Presets.ALL.map { it.id to (SHORT[it.id] ?: it.label) } + (Presets.CUSTOM to "직접 설정")
+        val all = Presets.ALL.map { it.id to (SHORT[it.id] ?: it.label) } + (Presets.CUSTOM to T.r("직접 설정", "Custom"))
         for ((id, label) in all) {
             val rb = RadioButton(ctx, null, 0, R.style.Bd_Chip).apply {
                 text = label
@@ -199,13 +200,13 @@ class MainUi(
         click(R.id.btnUpdateBanner, UiAction.UPDATE_BANNER)
         click(R.id.btnHomeOnset, UiAction.HOME_ONSET)
         click(R.id.btnHomeCorrect, UiAction.CORRECT_CTX)
-        Fold.info(v(R.id.btnForecastInfo), "멀미 예보") { forecastInfo }
+        Fold.info(v(R.id.btnForecastInfo), T.r("멀미 예보", "Sickness forecast")) { forecastInfo }
 
         // ---------- 설정 ----------
-        seekSize = bindSeek(R.id.seekSize, R.id.labelSize, Presets.SIZE_RANGE, { "크기 ${it}dp" }) { prefs.dotSizeDp = it }
-        seekCount = bindSeek(R.id.seekCount, R.id.labelCount, Presets.COUNT_RANGE, { "한 줄에 ${it}개" }) { prefs.dotCount = it }
-        seekOpacity = bindSeek(R.id.seekOpacity, R.id.labelOpacity, Presets.OPACITY_RANGE, { "진하기 $it%" }) { prefs.opacityPct = it }
-        seekSens = bindSeek(R.id.seekSens, R.id.labelSens, Presets.SENS_RANGE, { "민감도 $it%" }) { prefs.sensitivityPct = it }
+        seekSize = bindSeek(R.id.seekSize, R.id.labelSize, Presets.SIZE_RANGE, { T.r("크기 ${it}dp", "Size ${it}dp") }) { prefs.dotSizeDp = it }
+        seekCount = bindSeek(R.id.seekCount, R.id.labelCount, Presets.COUNT_RANGE, { T.r("한 줄에 ${it}개", "$it per row") }) { prefs.dotCount = it }
+        seekOpacity = bindSeek(R.id.seekOpacity, R.id.labelOpacity, Presets.OPACITY_RANGE, { T.r("진하기 $it%", "Opacity $it%") }) { prefs.opacityPct = it }
+        seekSens = bindSeek(R.id.seekSens, R.id.labelSens, Presets.SENS_RANGE, { T.r("민감도 $it%", "Sensitivity $it%") }) { prefs.sensitivityPct = it }
         v<Switch>(R.id.swAutoHide).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.autoHide = c; syncControls(); onAction(UiAction.SETTINGS_CHANGED) }
         }
@@ -342,8 +343,8 @@ class MainUi(
         v<Switch>(R.id.swAskAfter).isChecked = prefs.askAfterRide
         // 세부 옵션은 스위치를 켰을 때만 보인다(꺼짐 = 아무것도 묻지 않음)
         v<View>(R.id.boxAskOptions).visibility = if (prefs.askAfterRide) View.VISIBLE else View.GONE
-        v<TextView>(R.id.txtAskAfter).text = if (prefs.askAfterRide) "답 안 해도 괜찮아요"
-        else "꺼짐 · 아무것도 안 물어요"
+        v<TextView>(R.id.txtAskAfter).text = if (prefs.askAfterRide) T.r("답하지 않아도 괜찮아요", "Answering is optional")
+        else T.r("꺼짐, 아무것도 묻지 않아요", "Off, no questions asked")
         v<Switch>(R.id.swTailor).isChecked = prefs.tailor
         val cur = prefs.currentPresetId()
         for ((id, rb) in presetButtons) {
@@ -353,8 +354,8 @@ class MainUi(
         }
         val p = Presets.byId(cur)
         // v0.10.0 홈 칩 아래 설명 줄은 없앴다 — 칩 낭독(전체 이름)과 설정 탭이 말한다.
-        v<TextView>(R.id.txtSettingsPreset).text = "지금: ${p?.label ?: "직접 설정"}"
-        v<TextView>(R.id.txtSettingsPresetDesc).text = p?.description ?: "홈에서 상황을 고르면 바뀌어요"
+        v<TextView>(R.id.txtSettingsPreset).text = T.r("지금: ${p?.label ?: "직접 설정"}", "Now: ${p?.label ?: "Custom"}")
+        v<TextView>(R.id.txtSettingsPresetDesc).text = p?.description ?: T.r("홈에서 상황을 고르면 바뀌어요", "Changes when you pick a situation on Home")
         binding = false
         bindSettingsFolds()
     }
@@ -371,7 +372,7 @@ class MainUi(
         Fold.bind(v(R.id.btnFoldExperiment), v(R.id.txtFoldExperiment))
         Fold.bind(v(R.id.btnFoldTips), v(R.id.txtFoldTips))
         Fold.bind(v(R.id.btnFoldDiag), v(R.id.txtFoldDiag))
-        Fold.info(v(R.id.btnUpdateInfo), "인터넷 쓰는 곳") { UPDATE_INTERNET_INFO }
+        Fold.info(v(R.id.btnUpdateInfo), T.r("인터넷을 쓰는 곳", "Where the internet is used")) { UPDATE_INTERNET_INFO }
     }
 
     // ---------- 그리기 ----------
@@ -394,7 +395,7 @@ class MainUi(
         val t = HomeModel.toggle(i, status)
         val f = s.forecast
         // v0.10.0: 토글 카드엔 상태 한 줄만(게이지·예보는 아래 예보 카드 하나로). 간이 센서만 짧게 덧붙인다.
-        val body = listOfNotNull(t.statusBody, if (i.running && s.fallback) "간이 센서 · 정확도 낮음" else null).joinToString("\n")
+        val body = listOfNotNull(t.statusBody, if (i.running && s.fallback) T.r("간이 센서라 정확도가 낮아요", "Basic sensor, lower accuracy") else null).joinToString("\n")
         val (bg, icon) = when (t.action) {
             ToggleAction.START -> R.drawable.bd_btn_yellow to R.drawable.ic_play
             ToggleAction.PERMISSION -> R.drawable.bd_btn_yellow to R.drawable.ic_st_lock
@@ -408,9 +409,9 @@ class MainUi(
         v<View>(R.id.btnToggle).apply {
             setBackgroundResource(bg)
             contentDescription = when (t.action) {
-                ToggleAction.START -> "멀미 점 시작. ${t.sub}"
-                ToggleAction.PERMISSION -> "권한을 켜고 멀미 점 시작"
-                ToggleAction.STOP -> "켜져 있어요. 누르면 정지. 지금: ${t.statusTitle}"
+                ToggleAction.START -> T.r("멀미 점 시작. ${t.sub}", "Start RideDots. ${t.sub}")
+                ToggleAction.PERMISSION -> T.r("권한을 켜고 멀미 점 시작", "Allow permission and start RideDots")
+                ToggleAction.STOP -> T.r("켜져 있어요. 누르면 정지해요. 지금: ${t.statusTitle}", "Running. Tap to stop. Now: ${t.statusTitle}")
             }
         }
         v<ImageView>(R.id.imgToggle).apply { setImageResource(icon); setColorFilter(ink) }
@@ -481,7 +482,7 @@ class MainUi(
         val live = running && f.level >= 0
         v<View>(R.id.rowMeter).visibility = if (live) View.VISIBLE else View.GONE
         if (live) {
-            val names = listOf("괜찮음", "주의", "곧 불편")
+            val names = meterNames()
             val fills = listOf(R.color.bd_lime, R.color.bd_yellow, R.color.bd_pink)
             for (k in 0..2) v<TextView>(listOf(R.id.meter0, R.id.meter1, R.id.meter2)[k]).apply {
                 val on = k == f.level
@@ -499,35 +500,35 @@ class MainUi(
         }
         val big = if (running) f.big else ""
         v<TextView>(R.id.txtForecastBig).apply { text = big; visibility = if (big.isBlank()) View.GONE else View.VISIBLE }
-        val sub = if (running) f.bigSub else (f.bigSub.ifBlank { "켜고 타면 1분마다 알려요" })
+        val sub = if (running) f.bigSub else (f.bigSub.ifBlank { T.r("켜고 타면 1분마다 알려요", "Turn on when you ride for updates every minute") })
         v<TextView>(R.id.txtForecastBody).apply {
             text = sub
             (layoutParams as android.view.ViewGroup.MarginLayoutParams).marginStart = if (big.isBlank()) 0 else (8 * dp).toInt()
         }
         // 낭독: 신호등 칸은 읽지 않고 카드 한 문장으로
-        v<View>(R.id.rowForecastBig).contentDescription = if (live) "멀미 예보 ${listOf("괜찮음", "주의", "곧 불편")[f.level]}. $big $sub. ${f.badge.orEmpty()}" else null
+        v<View>(R.id.rowForecastBig).contentDescription = if (live) T.r("멀미 예보 ${meterNames()[f.level]}. $big $sub. ${f.badge.orEmpty()}", "Sickness forecast ${meterNames()[f.level]}. $big $sub. ${f.badge.orEmpty()}") else null
         v<TextView>(R.id.txtForecastReason).apply {
             val r = if (running) f.reason else null
-            text = r?.let { "왜? $it" }; visibility = if (r.isNullOrBlank()) View.GONE else View.VISIBLE
+            text = r?.let { T.r("왜? $it", "Why? $it") }; visibility = if (r.isNullOrBlank()) View.GONE else View.VISIBLE
         }
         val learn = v<android.widget.LinearLayout>(R.id.boxLearn)
         if (!running && f.learnTotal > 0) {
             learn.visibility = View.VISIBLE
             io.github.manaofacsha.ridedots.ui.widget.Bars.fill(learn, listOf(io.github.manaofacsha.ridedots.ui.widget.Bars.Bar(
-                "불편 기록", f.learnDone.toDouble() / f.learnTotal, "${f.learnDone}/${f.learnTotal}", R.color.bd_sky,
-                desc = "학습: '불편해요' 기록 ${f.learnDone}/${f.learnTotal}번")))
+                T.r("불편 기록", "Sick taps"), f.learnDone.toDouble() / f.learnTotal, "${f.learnDone}/${f.learnTotal}", R.color.bd_sky,
+                desc = T.r("학습: '불편할 때 누르기' 기록 ${f.learnDone}/${f.learnTotal}번", "Learning: 'I feel sick' tapped ${f.learnDone}/${f.learnTotal}"))))
         } else learn.visibility = View.GONE
         forecastInfo = f.body
         v<View>(R.id.rowRideButtons).visibility = if (f.riding && running) View.VISIBLE else View.GONE
         // '불편해요'는 앱이 하는 말로 읽혔다(5초 테스트 2차) → '불편할 때 누르기'
         v<Button>(R.id.btnHomeOnset).apply {
-            text = if (f.onsetMarked) "호흡하기" else "불편할 때 누르기"
-            contentDescription = if (f.onsetMarked) "호흡 도우미 열기" else "속이 불편해요, 기록하기"
+            text = if (f.onsetMarked) T.r("호흡하기", "Breathe") else T.r("불편할 때 누르기", "I feel sick")
+            contentDescription = if (f.onsetMarked) T.r("호흡하기 열기", "Open Breathe") else T.r("불편할 때 누르기, 지금 불편하다고 기록해요", "I feel sick, records that you feel sick now")
         }
         // '탈것 고치기'는 '차를 고친다'로 읽혔다(5초 테스트) → 지금 탈것을 보여 주고 누르면 바꾼다
         v<Button>(R.id.btnHomeCorrect).apply {
-            text = f.vehicle?.let { "탈것: $it" } ?: "탈것 고르기"
-            contentDescription = (f.vehicle?.let { "지금 탈것 $it. " } ?: "") + "누르면 탈것 바꾸기"
+            text = f.vehicle?.let { T.r("탈것: $it", "Vehicle: $it") } ?: T.r("탈것 고르기", "Choose vehicle")
+            contentDescription = (f.vehicle?.let { T.r("지금 탈것은 $it. ", "Vehicle now: $it. ") } ?: "") + T.r("누르면 탈것을 바꿔요", "Tap to change vehicle")
         }
     }
 
@@ -538,10 +539,10 @@ class MainUi(
     private var presetsHidden = false
     private fun syncPresetFold() {
         val cur = prefs.currentPresetId()
-        val name = SHORT[cur] ?: Presets.byId(cur)?.label ?: "직접 설정"
+        val name = SHORT[cur] ?: Presets.byId(cur)?.label ?: T.r("직접 설정", "Custom")
         v<Button>(R.id.labelPresets).apply {
-            text = "지금 상황: $name ${if (presetsOpen) "▴" else "▾"}"
-            contentDescription = "지금 상황 $name. " + if (presetsOpen) "누르면 접기" else "누르면 바꾸기"
+            text = T.r("지금 상황: $name", "Situation: $name") + if (presetsOpen) " ▴" else " ▾"
+            contentDescription = T.r("지금 상황 $name. ", "Situation $name. ") + if (presetsOpen) T.r("누르면 접어요", "Tap to collapse") else T.r("누르면 바꿔요", "Tap to change")
         }
         v<View>(R.id.presetChips).visibility = if (presetsOpen && !presetsHidden) View.VISIBLE else View.GONE
     }
@@ -552,7 +553,7 @@ class MainUi(
     /** 홈 토글로 막 껐을 때 6초 동안 '다시 켜기'. 확인 창 없이 바로 끄되 실수는 한 번에 되돌린다. */
     fun showUndo(ms: Long = UNDO_MS) {
         val bar = v<View>(R.id.barUndo)
-        v<TextView>(R.id.txtUndo).text = "멈췄어요. 실수였나요?"
+        v<TextView>(R.id.txtUndo).text = T.r("멈췄어요. 실수였나요?", "Stopped. Was that a mistake?")
         bar.visibility = View.VISIBLE
         bar.removeCallbacks(hideUndoRunnable)
         if (ms > 0) bar.postDelayed(hideUndoRunnable, ms)
@@ -595,7 +596,8 @@ class MainUi(
         bars(R.id.boxTailorBars, t.bars)
         v<TextView>(R.id.txtTailorCaption).apply {
             visibility = if (t.bars.isEmpty()) View.GONE else View.VISIBLE
-            text = if (t.few) "긴 막대 = 나에게 잘 맞음 · 아직 탄 횟수 적음 (추정)" else "긴 막대 = 나에게 잘 맞음 (추정)"
+            text = if (t.few) T.r("막대가 길수록 나에게 잘 맞아요. 아직 탄 횟수가 적어요 (추정)", "Longer bar means a better fit. Few rides so far (estimate)")
+            else T.r("막대가 길수록 나에게 잘 맞아요 (추정)", "Longer bar means a better fit (estimate)")
         }
         v<TextView>(R.id.txtTailorDetails).apply {
             text = (listOf(s.tailorHeadline) + s.tailorDetails.map { "• $it" }).filter { it.isNotBlank() }.joinToString("\n")
@@ -634,22 +636,22 @@ class MainUi(
     // v0.10.0: 제목 한 줄 + 보조 한 줄(≤ 약 20자) + 동사 버튼
     private fun noticeContent(k: NoticeKind, i: HomeInputs): Notice = when (k) {
         NoticeKind.PROBLEM -> Notice(R.drawable.bd_card_pink, R.drawable.ic_st_warn,
-            "지난번에 점이 멈췄어요", i.lastProblem ?: "",
-            "진단 보기", UiAction.OPEN_DIAG)
+            T.r("지난번에 점이 멈췄어요", "Dots stopped last time"), i.lastProblem ?: "",
+            T.r("진단 보기", "View diagnostics"), UiAction.OPEN_DIAG)
         NoticeKind.NOTIF_OFF -> Notice(R.drawable.bd_card_yellow, R.drawable.ic_bell,
-            "알림이 꺼져 있어요", "끄기는 위 카드·타일로 해요",
-            "알림 켜기", UiAction.OPEN_NOTIF_SETTINGS)
+            T.r("알림이 꺼져 있어요", "Notifications are off"), T.r("끌 때는 위 카드나 타일을 써요", "Use the card above or the tile to stop"),
+            T.r("알림 켜기", "Turn on"), UiAction.OPEN_NOTIF_SETTINGS)
         NoticeKind.BATTERY_OFF -> Notice(R.drawable.bd_card_pink, R.drawable.ic_battery,
-            "점이 멈출 수 있어요", "배터리 설정 허용이 필요해요",
-            "허용하기", UiAction.BATTERY)
+            T.r("점이 멈출 수 있어요", "Dots may stop"), T.r("배터리 설정에서 허용해 주세요", "Allow it in battery settings"),
+            T.r("허용하기", "Allow"), UiAction.BATTERY)
         NoticeKind.SURVEY -> Notice(R.drawable.bd_card_sky, R.drawable.ic_survey,
-            "설문 ${i.pendingSurveys}건", "1분이면 돼요",
-            "답하기", UiAction.OPEN_SURVEY)
+            T.r("설문 ${i.pendingSurveys}건", "${i.pendingSurveys} survey(s)"), T.r("1분이면 돼요", "Takes 1 minute"),
+            T.r("답하기", "Answer"), UiAction.OPEN_SURVEY)
         NoticeKind.UPDATE_READY -> Notice(R.drawable.bd_card_lime, R.drawable.ic_update,
-            "새 버전 ${i.updateReadyName}", "앱이 잠깐 닫혔다 열려요",
-            "설치", UiAction.INSTALL_UPDATE)
+            T.r("새 버전 ${i.updateReadyName}", "Version ${i.updateReadyName}"), T.r("앱이 잠깐 닫혔다 열려요", "The app restarts briefly"),
+            T.r("설치", "Install"), UiAction.INSTALL_UPDATE)
         NoticeKind.UPDATE_AFTER_RIDE -> Notice(R.drawable.bd_card_lime, R.drawable.ic_update,
-            "새 버전 ${i.updateReadyName}", "내려서 정지한 뒤 설치해요",
+            T.r("새 버전 ${i.updateReadyName}", "Version ${i.updateReadyName}"), T.r("내린 뒤 정지하고 설치해요", "Stop after your ride, then install"),
             null, null)
     }
 
@@ -660,28 +662,28 @@ class MainUi(
         val bgOk = !s.home.batteryRestricted
         v<View>(R.id.cardBackground).setBackgroundResource(if (bgOk) R.drawable.bd_card_surface else R.drawable.bd_card_pink)
         v<TextView>(R.id.txtBgBadge).apply {
-            text = if (bgOk) "✓ 허용됨" else "✕ 안 됨"
+            text = if (bgOk) T.r("✓ 허용됨", "✓ Allowed") else T.r("✕ 안 됨", "✕ Not allowed")
             setBackgroundResource(if (bgOk) R.drawable.bd_card_lime else R.drawable.bd_card_surface)
             setTextColor(ctx.getColor(R.color.bd_ink)) // v0.11.0 꼬리표 면이 옅은 톤/흰 면 → 늘 테마 글자색
-            contentDescription = if (bgOk) "백그라운드 실행 허용됨" else "백그라운드 실행 안 됨"
+            contentDescription = if (bgOk) T.r("백그라운드 실행 허용됨", "Background running allowed") else T.r("백그라운드 실행 안 됨", "Background running not allowed")
         }
         val onCard = ctx.getColor(R.color.bd_ink) // 카드가 옅은 분홍/흰 면이라 테마 글자색
         v<TextView>(R.id.txtBgTitle).apply { setTextColor(onCard); compoundDrawableTintList = android.content.res.ColorStateList.valueOf(onCard) }
         v<TextView>(R.id.txtBgBody).apply {
             setTextColor(onCard)
             // v0.10.0 한 줄: 결과(점이 멈추나)만. 삼성은 경로 한 줄 더.
-            text = (if (bgOk) "다른 앱을 봐도 점이 안 멈춰요" else "점이 멈출 수 있어요, 뜨는 창에서 '허용'") +
+            text = (if (bgOk) T.r("다른 앱을 봐도 점이 멈추지 않아요", "Dots keep running while you use other apps") else T.r("점이 멈출 수 있어요. 뜨는 창에서 '허용'을 눌러요", "Dots may stop. Tap 'Allow' in the pop-up")) +
                 (if (s.samsung) "\n${SystemActions.SAMSUNG_STEPS}" else "")
         }
         v<Button>(R.id.btnBgSetup).apply {
-            text = if (bgOk) "설정 보기" else "설정하기"
+            text = if (bgOk) T.r("설정 보기", "View settings") else T.r("설정하기", "Set up")
             setBackgroundResource(if (bgOk) R.drawable.bd_btn_surface else R.drawable.bd_btn_yellow)
             setTextColor(ctx.getColorStateList(if (bgOk) R.color.bd_text_surface else R.color.bd_text_enabled))
         }
         v<View>(R.id.btnBgSamsung).visibility = if (s.samsung) View.VISIBLE else View.GONE
 
         binding = true
-        v<TextView>(R.id.txtVersion).apply { text = "v${s.versionName}"; contentDescription = "지금 버전 ${s.versionName}" }
+        v<TextView>(R.id.txtVersion).apply { text = "v${s.versionName}"; contentDescription = T.r("지금 버전 ${s.versionName}", "Current version ${s.versionName}") }
         v<Switch>(R.id.swAutoUpdate).isChecked = s.autoUpdate
         v<Switch>(R.id.swWifiOnly).apply { isChecked = s.wifiOnly; isEnabled = s.autoUpdate }
         binding = false
@@ -689,13 +691,13 @@ class MainUi(
         v<TextView>(R.id.txtUpdateStatus).apply {
             // 바뀐 점은 앞 3줄만(전부는 도움말 > 문서 > 바뀐 점)
             val list = s.updateChanges.takeIf { it.isNotEmpty() && ready != null }
-            val changes = list?.take(3)?.joinToString("\n") { "• $it" }?.let { if (list.size > 3) "$it\n… 외 ${list.size - 3}개" else it }
-            text = listOfNotNull(s.updateStatus.ifBlank { null }, changes?.let { "바뀐 점\n$it" }).joinToString("\n")
+            val changes = list?.take(3)?.joinToString("\n") { "• $it" }?.let { if (list.size > 3) "$it\n" + T.r("그 밖에 ${list.size - 3}개", "and ${list.size - 3} more") else it }
+            text = listOfNotNull(s.updateStatus.ifBlank { null }, changes?.let { T.r("바뀐 점\n$it", "What's new\n$it") }).joinToString("\n")
             visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
         }
         v<Button>(R.id.btnUpdateInstall).apply {
             visibility = if (ready != null) View.VISIBLE else View.GONE
-            text = if (ready != null) "설치 ($ready)" else "설치"
+            text = if (ready != null) T.r("설치 ($ready)", "Install ($ready)") else T.r("설치", "Install")
             isEnabled = !s.installing
         }
         v<View>(R.id.btnUpdateAllow).visibility =
@@ -710,7 +712,8 @@ class MainUi(
         bars(R.id.boxEffectBars, e.bars)
         v<View>(R.id.txtEffectCaption).visibility = if (e.bars.isEmpty()) View.GONE else View.VISIBLE
         v<TextView>(R.id.txtEffectDetails).text = (listOf(s.effectHeadline.ifBlank {
-            "기록을 켜면 탑승마다 점 켬/끔을 앱이 무작위로 정하고, 탑승 후 질문(설정에서 켤 때만)의 멀미 점수로 비교해요."
+            T.r("기록을 켜면 앱이 탑승마다 점을 켤지 끌지 무작위로 정하고, 탑승 후 질문(설정에서 켰을 때만)의 멀미 점수로 비교해요.",
+                "With records on, the app randomly turns dots on or off for each ride and compares sickness scores from the after-ride questions (only if turned on in Settings).")
         }) + s.effectDetails.map { "• $it" }).joinToString("\n")
         v<View>(R.id.btnEffectStart).visibility = if (research) View.GONE else View.VISIBLE
         val pt = ShortText.pattern(s.pattern)
@@ -736,20 +739,20 @@ class MainUi(
         val randomize = prefs.researchRandomize
         v<View>(R.id.rgCondition).visibility = if (randomize) View.GONE else View.VISIBLE
         v<TextView>(R.id.txtCondition).text = if (randomize) {
-            "탑승마다 앱이 정해요 · 알림에 표시"
+            T.r("탑승마다 앱이 정하고 알림에 표시해요", "The app decides each ride and shows it in the notification")
         } else {
-            "직접 고르기 · 무작위가 더 공정해요"
+            T.r("직접 고르기. 무작위가 더 공정해요", "Choose yourself. Random is fairer")
         }
-        v<TextView>(R.id.txtCount).text = "탑승 ${s.researchCount}건"
+        v<TextView>(R.id.txtCount).text = T.r("탑승 ${s.researchCount}건", "${s.researchCount} rides")
         v<TextView>(R.id.txtSummary).text =
-            "점 보임 ${s.cuesShownRides} · 숨김 ${s.cuesHiddenRides} · 설문 ${s.surveyedRides}"
+            T.r("점 보임 ${s.cuesShownRides}, 숨김 ${s.cuesHiddenRides}, 설문 ${s.surveyedRides}", "Dots shown ${s.cuesShownRides}, hidden ${s.cuesHiddenRides}, surveys ${s.surveyedRides}")
         v<Button>(R.id.btnSurvey).apply {
             visibility = if (pending > 0) View.VISIBLE else View.GONE
-            text = "설문 답하기 ($pending)"
-            contentDescription = "지난 탑승 설문 ${pending}건 답하기"
+            text = T.r("설문 답하기 ($pending)", "Answer surveys ($pending)")
+            contentDescription = T.r("지난 탑승 설문 ${pending}건 답하기", "Answer $pending survey(s) from past rides")
         }
-        setBadge(TAB_RECORDS, pending > 0, "내 기록, 설문 ${pending}건 대기")
-        setBadge(TAB_SETTINGS, s.home.updateReadyName != null, "설정, 새 버전 준비됨")
+        setBadge(TAB_RECORDS, pending > 0, T.r("내 기록, 설문 ${pending}건 대기 중", "My records, $pending survey(s) waiting"))
+        setBadge(TAB_SETTINGS, s.home.updateReadyName != null, T.r("설정, 새 버전 준비됨", "Settings, new version ready"))
         // v0.14.0 회장 지시(2026-12-02 '연구 때문에 주객전도'): 점 켬/끔 비교(점이 효과 있나?)·로컬 '연구 기록' 스위치·조건 카드를 없앴다.
         // 남은 기록이 있으면 '기록 모두 지우기'만 보인다.
         v<View>(R.id.cardEffect).visibility = View.GONE
@@ -762,35 +765,40 @@ class MainUi(
         val active = st.phase == "ACTIVE"
         // v0.14.0: 연구 참여 중이면 '이 폰 안에서만'은 사실이 아니다(탑승 요약을 보냄).
         v<TextView>(R.id.txtPrivacyTag).apply {
-            text = if (active) "📤 연구 참여 중" else "🔒 이 폰 안에서만"
-            contentDescription = if (active) "연구 참여 중. 탑승 요약 숫자를 익명으로 보내요." else "이 폰 안에서만 배워요. 인터넷으로 보내지 않아요."
+            text = if (active) T.r("📤 연구 참여 중", "📤 In the study") else T.r("🔒 이 폰 안에서만", "🔒 On this phone only")
+            contentDescription = if (active) T.r("연구 참여 중. 탑승 요약 숫자를 익명으로 보내요.", "In the study. Ride summary numbers are sent anonymously.")
+            else T.r("이 폰 안에서만 배워요. 인터넷으로 보내지 않아요.", "Learns on this phone only. Nothing is sent over the internet.")
         }
         val withdrawing = st.phase == "WITHDRAWING"
         v<TextView>(R.id.txtStudyStatus).text = when {
-            active -> "✓ 참여 중"
-            withdrawing -> "그만두는 중 · 지우는 중"
-            else -> "참여 안 함"
+            active -> T.r("✓ 참여 중", "✓ Joined")
+            withdrawing -> T.r("그만두고 지우는 중", "Leaving and deleting")
+            else -> T.r("참여 안 함", "Not joined")
         }
         // 한 줄 요약 + 나머지(참여 번호·건강 정보·오류·주의)는 "자세히 ▸"
         v<TextView>(R.id.txtStudyLine).text = when {
-            active -> "보냄 ${st.sentRides}건" + (if (st.queued > 0) " · 대기 ${st.queued}건" else "") + (if (st.lastError != null) " · ⚠ 다시 시도" else "")
-            withdrawing -> "남은 작업 ${st.queued}건 · 연결되면 자동"
-            else -> st.withdrawResult?.substringBefore('.')?.take(28) ?: "요약 숫자만 보내요 · 앱은 똑같아요"
+            active -> T.r("보냄 ${st.sentRides}건", "Sent ${st.sentRides}") + (if (st.queued > 0) T.r(", 대기 ${st.queued}건", ", waiting ${st.queued}") else "") +
+                (if (st.lastError != null) T.r(", ⚠ 다시 시도", ", ⚠ retrying") else "")
+            withdrawing -> T.r("남은 작업 ${st.queued}건, 연결되면 자동으로 해요", "${st.queued} left, runs when online")
+            else -> st.withdrawResult?.substringBefore('.')?.take(28) ?: T.r("요약 숫자만 보내요. 앱은 똑같아요", "Sends summary numbers only. The app stays the same")
         }
         v<TextView>(R.id.txtStudyDetail).text = when {
             active -> buildString {
-                st.pid?.let { append("참여 번호 $it\n") }
-                append("보낸 탑승 ${st.sentRides}건")
-                if (st.queued > 0) append(" · 보낼 예정 ${st.queued}건")
-                if (st.rejected > 0) append(" · 서버가 거절 ${st.rejected}건")
-                append(if (st.health) "\n멀미 점수 포함(건강 정보 동의함)" else "\n멀미 점수는 보내지 않아요(건강 정보 동의 안 함)")
-                st.lastError?.let { append("\n마지막 보내기: $it — 연결되면 자동으로 다시 보내요.") }
-                append("\n참여 번호는 비공개 창구로 삭제·열람을 요청할 때만 쓰세요(공개 게시판엔 쓰지 마세요). 앱을 지우기 전에 '그만두기'를 눌러 주세요.")
+                st.pid?.let { append(T.r("참여 번호 $it\n", "Participant ID $it\n")) }
+                append(T.r("보낸 탑승 ${st.sentRides}건", "Rides sent: ${st.sentRides}"))
+                if (st.queued > 0) append(T.r(", 보낼 예정 ${st.queued}건", ", waiting: ${st.queued}"))
+                if (st.rejected > 0) append(T.r(", 서버가 거절 ${st.rejected}건", ", rejected by server: ${st.rejected}"))
+                append(if (st.health) T.r("\n멀미 점수 포함(건강 정보에 동의함)", "\nSickness scores included (health data consent given)")
+                else T.r("\n멀미 점수는 보내지 않아요(건강 정보에 동의하지 않음)", "\nSickness scores are not sent (no health data consent)"))
+                st.lastError?.let { append(T.r("\n마지막 보내기: $it. 연결되면 자동으로 다시 보내요.", "\nLast send: $it. It retries automatically when online.")) }
+                append(T.r("\n참여 번호는 비공개 창구로 기록 삭제나 열람을 요청할 때만 쓰세요(공개 게시판에는 쓰지 마세요). 앱을 지우기 전에 '그만두기'를 눌러 주세요.",
+                    "\nUse your participant ID only when asking through the private channel to see or delete your data (never post it publicly). Tap 'Leave' before uninstalling the app."))
             }
-            withdrawing -> "이제 아무것도 보내지 않아요. 남은 지울 작업 ${st.queued}건 — 인터넷이 연결되면 자동으로 지워요." +
+            withdrawing -> T.r("이제 아무것도 보내지 않아요. 남은 삭제 작업 ${st.queued}건은 인터넷이 연결되면 자동으로 지워요.", "Nothing more will be sent. ${st.queued} deletion task(s) left, done automatically when online.") +
                 (st.lastError?.let { "\n($it)" } ?: "")
             else -> (st.withdrawResult?.let { "$it\n\n" } ?: "") +
-                "동의한 분만, 탑승이 끝날 때 요약 숫자(탑승 후 질문을 켰다면 그 답도)를 연구 서버(서울)로 보내요. 위치·이름·연락처·기기 번호는 받지 않아요. 참여하지 않아도 앱은 똑같아요."
+                T.r("동의한 분만 탑승이 끝날 때 요약 숫자(탑승 후 질문을 켰다면 그 답도)를 연구 서버(서울)로 보내요. 위치, 이름, 연락처, 기기 번호는 받지 않아요. 참여하지 않아도 앱은 똑같아요.",
+                    "Only if you agree: when a ride ends, summary numbers (and your after-ride answers, if turned on) are sent to the study server in Seoul. No location, name, contact details or device ID. The app works the same if you don't join.")
         }
         v<View>(R.id.btnStudyJoin).visibility = if (st.phase == "NONE") View.VISIBLE else View.GONE
         v<View>(R.id.btnStudySent).visibility = if (active) View.VISIBLE else View.GONE
@@ -802,8 +810,8 @@ class MainUi(
         // 못 쓸 때는 버튼을 숨긴다(회색 비활성 버튼도 그림자가 있어 눌러 볼 것처럼 보이므로)
         v<View>(R.id.btnProfile).visibility = if (canProfile) View.VISIBLE else View.GONE
         v<TextView>(R.id.txtProfile).text = if (canProfile)
-            "나이대 등 한 번만 · 안 해도 돼요"
-        else "내 정보 질문은 연구 참여 때만"
+            T.r("나이대 등 한 번만 물어요. 안 해도 돼요", "Age range and more, asked once. Optional")
+        else T.r("내 정보 질문은 연구에 참여할 때만 해요", "Profile questions are only for study participants")
         v<View>(R.id.btnStudyWithdraw).visibility = if (active) View.VISIBLE else View.GONE
         binding = true
         v<Switch>(R.id.swStudyWifi).isChecked = st.wifiOnly
@@ -835,12 +843,17 @@ class MainUi(
     }
 
     companion object {
-        val SHORT = mapOf(
-            "default" to "기본", "video" to "영상·게임", "reading" to "글 읽기", "citybus" to "시내버스",
-            "highway" to "고속도로", "sensitive" to "멀미 심함", "trainboat" to "기차·배",
+        val SHORT: Map<String, String> get() = mapOf(
+            "default" to T.r("기본", "Default"), "video" to T.r("영상, 게임", "Video, games"), "reading" to T.r("글 읽기", "Reading"),
+            "citybus" to T.r("시내버스", "City bus"), "highway" to T.r("고속도로", "Highway"), "sensitive" to T.r("멀미 심함", "Very sensitive"),
+            "trainboat" to T.r("기차, 배", "Train, boat"),
         )
+        /** 예보 신호등 3칸 이름 */
+        fun meterNames() = listOf(T.r("괜찮음", "OK"), T.r("주의", "Caution"), T.r("곧 불편", "Sick soon"))
         /** 설정 > 앱 업데이트 ⓘ (v0.10.0 전에는 카드에 늘 보이던 문단) */
-        const val UPDATE_INTERNET_INFO = "인터넷은 두 곳에만 씁니다.\n① 업데이트 확인: GitHub 의 RideDots 릴리스 주소. 자동 업데이트를 끄면 직접 '새 버전 확인'을 누를 때 말고는 접속하지 않습니다.\n② 연구 서버(Google Firebase, 서울): '연구 참여'에 동의한 경우에만, 동의한 탑승 요약을 보내고 그만둘 때 지웁니다.\n참여하지 않으면 기록·센서 값은 어디로도 보내지 않습니다. 받은 파일은 지문(sha256)과 서명이 지금 앱과 같을 때만 설치합니다."
+        val UPDATE_INTERNET_INFO: String get() = T.r(
+            "인터넷은 두 곳에만 써요.\n① 업데이트 확인: GitHub의 RideDots 릴리스 주소. 자동 업데이트를 끄면 '새 버전 확인'을 직접 누를 때만 접속해요.\n② 연구 서버(Google Firebase, 서울): '연구 참여'에 동의했을 때만 동의한 탑승 요약을 보내고, 그만두면 지워요.\n참여하지 않으면 기록과 센서 값은 어디로도 보내지 않아요. 받은 파일은 지문(sha256)과 서명이 지금 앱과 같을 때만 설치해요.",
+            "The internet is used in only two places.\n① Update check: the RideDots releases page on GitHub. With auto-update off, it connects only when you tap 'Check for updates'.\n② Study server (Google Firebase, Seoul): only if you agree to join the study, it sends the ride summaries you agreed to and deletes them when you leave.\nIf you don't join, records and sensor values are never sent anywhere. Downloaded files are installed only if their fingerprint (sha256) and signature match this app.")
         const val REPO_URL = "https://github.com/ManaOfAcsha/motion-cues"
         const val TAB_HOME = 0
         const val TAB_RECORDS = 1

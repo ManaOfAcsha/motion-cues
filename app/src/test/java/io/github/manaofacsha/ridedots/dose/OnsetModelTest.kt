@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.dose
 
+import io.github.manaofacsha.ridedots.i18n.T
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,6 +10,9 @@ import java.io.File
 import java.nio.file.Files
 
 class OnsetModelTest {
+    // 글 확인은 한국어 기준(기기 언어와 상관없이)
+    init { T.override = "ko" }
+
     private var seq = 0
     private fun r(dose: Double, onset: Double? = null, sec: Double = 1800.0, warned: Double? = null, onsetSec: Double? = onset?.let { 1200.0 }) =
         OnsetModel.Ride("r${seq++}", 1_700_000_000_000L + seq, sec, dose, onset, onsetSec, null, warned)
