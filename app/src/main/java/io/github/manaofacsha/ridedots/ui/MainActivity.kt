@@ -195,7 +195,7 @@ class MainActivity : Activity() {
             samsung = SystemActions.isSamsung(),
             study = studyInfo(),
             forecast = AiText.forecastCard(running, CueService.forecastNow, CueService.remedyNow, ai, CueService.currentContext,
-                CueService.gaugeLine?.contains("불편 기록") == true || CueService.onsetMarked),
+                CueService.onsetMarked // v0.15.0 글자 비교 대신 상태 값(영어에서 어긋나지 않게)),
             modelHeadline = AiText.modelHeadline(ai),
             modelDetails = AiText.modelDetails(ai),
             tailorHeadline = io.github.manaofacsha.ridedots.ai.Bandit.headline(ai.bandit, io.github.manaofacsha.ridedots.ai.Ai.tailorPause(prefs)),

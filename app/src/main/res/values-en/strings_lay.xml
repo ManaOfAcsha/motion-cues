@@ -136,7 +136,7 @@
     <string name="lay_study_profile">About me (optional)</string>
     <string name="lay_study_retry">Send again</string>
     <string name="lay_study_withdraw_cd">Leave the study and delete server records</string>
-    <string name="lay_study_withdraw">Leave study</string>
+    <string name="lay_study_withdraw">Leave the study</string>
     <string name="lay_self_title">Self-experiment</string>
     <string name="lay_protocol_cd">Self-experiment guide, web page</string>
     <string name="lay_protocol">How it works</string>

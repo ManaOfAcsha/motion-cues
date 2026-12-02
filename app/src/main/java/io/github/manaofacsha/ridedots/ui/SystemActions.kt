@@ -106,6 +106,6 @@ object SystemActions {
         }.onFailure { done(false) }
     }
 
-    val TILE_MANUAL_STEPS: String get() = T.r("① 위에서 두 번 쓸어내리기\n② 연필(편집) 누르기\n③ '멀미 점'을 위 칸으로 끌기",
+    val TILE_MANUAL_STEPS: String get() = T.r("① 위에서 두 번 쓸어내리기\n② 연필(편집) 누르기\n③ 'RideDots'를 위 칸으로 끌기",
         "① Swipe down twice from the top\n② Tap the pencil (Edit)\n③ Drag 'RideDots' up into the active tiles")
 }
