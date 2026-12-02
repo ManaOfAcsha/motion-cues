@@ -16,3 +16,4 @@ __pycache__/
 firebase-debug.log
 *-sa.json
 research-sa*.json
+.claude/worktrees/
