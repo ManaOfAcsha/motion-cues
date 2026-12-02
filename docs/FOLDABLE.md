@@ -24,6 +24,23 @@
 
 시작 안내, 호흡, 설문, 진단 화면은 폭이 600dp를 넘으면 내용 폭을 600dp로 제한하고 가운데에 둔다.
 
+### 설정·도움말: 목록-상세 (v0.12.1)
+
+회장 지적(2026-12-02): "도움말과 설정은 그냥 하나로 넓게 둬도 괜찮은가?"
+- **아니었다.** 책 모양 두 칸 모드에서는 설정·도움말이 화면 전체 폭으로 펼쳐져 글과 스위치가 **접히는 선 위에 걸쳤다**(원칙 2 위반). 가로 두 칸에서도 가운데 한 줄만 쓰여 양옆이 비었다.
+- 두 칸 모드(책 모양·가로)에서는 **왼쪽 목차 | 오른쪽 내용**으로 바꾼다.
+  - 책 모양: 접히는 선에서 정확히 나눈다.
+  - 가로: 세로 탭 + 목차(240dp) + 내용.
+- 목차를 누르면 그 카드로 스크롤한다. 스크롤하면 지금 보이는 항목이 목차에 노랗게 표시된다.
+- 카드는 숨기지 않는다. 상태에 따라 숨겨지는 카드는 목차에서도 함께 숨는다.
+- 목차 이름은 카드의 `android:tag="section:이름"`에서 가져온다(화면 글을 고쳐도 목차가 흔들리지 않게).
+- 펼친 세로(접히는 선 정보 없음, 폭 674dp)에서는 한 줄을 그대로 둔다. 목차까지 두면 내용 칸이 너무 좁아지기 때문이다.
+- 개발 중 결함: 펼치기·접기로 화면이 다시 만들어질 때 '설정' 스크롤 위치를 다른 종류의 뷰에 되살리려다 앱이 꺼졌다(에뮬레이터 재현). 설정·도움말은 스크롤 위치를 저장하지 않게 해서 해결했다. 접었다 펴기를 7번 반복해도 꺼지지 않았다.
+
+| 설정(책 모양) | 도움말(책 모양) | 설정(가로) |
+|---|---|---|
+| <img src="screenshots/fold_settings_book.png" width="200"> | <img src="screenshots/fold_help_book.png" width="200"> | <img src="screenshots/fold_settings_landscape.png" width="250"> |
+
 | 펼친 세로(레일) | 책 모양(접히는 선에서 두 칸) | 가로(두 칸) | 테이블톱 | 켜짐·점 |
 |---|---|---|---|---|
 | <img src="screenshots/fold_unfolded_rail.png" width="160"> | <img src="screenshots/fold_book_split.png" width="160"> | <img src="screenshots/fold_landscape_two_pane.png" width="200"> | <img src="screenshots/fold_tabletop.png" width="200"> | <img src="screenshots/fold_running_dots.png" width="160"> |

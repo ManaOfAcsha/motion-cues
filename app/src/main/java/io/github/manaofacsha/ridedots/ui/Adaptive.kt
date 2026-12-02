@@ -99,6 +99,10 @@ object Adaptive {
         val nav = root.findViewById<LinearLayout>(R.id.bottomNav)
         val divider = root.findViewById<View>(R.id.navDivider)
         var dual: LinearLayout? = null
+        // 설정·도움말은 배치 방식에 따라 같은 id 가 스크롤(한 줄) 또는 목차+내용 묶음이 된다. 펼치기·접기로 다시 만들어질 때
+        // 다른 종류의 뷰에 저장 상태를 되살리면 앱이 꺼진다(ClassCastException, v0.12.1 개발 중 에뮬레이터 재현).
+        // 그래서 이 둘은 어떤 배치에서도 스크롤 위치를 저장·복원하지 않는다(대신 다시 만들어지면 맨 위부터).
+        listOf(R.id.tabSettings, R.id.tabInfo).forEach { root.findViewById<View>(it)?.isSaveEnabled = false }
 
         if (s.rail) {
             root.orientation = LinearLayout.HORIZONTAL
@@ -147,6 +151,13 @@ object Adaptive {
             }
         }
 
+        // v0.12.1 넓은 화면의 설정·도움말: 한 줄로 넓게 두지 않고 왼쪽 목차 | 오른쪽 내용(회장 지적 2026-12-02).
+        // 접히는 선이 있으면 목차와 내용도 그 선에서 나눠, 글·스위치가 선 위에 걸치지 않게 한다.
+        if (s.twoPane) {
+            listDetail(root, container, R.id.tabSettings, R.id.tabSettingsContent, s)
+            listDetail(root, container, R.id.tabInfo, R.id.tabInfoContent, s)
+        }
+
         // 테이블톱(가로로 반쯤 접어 세움): 홈의 위 칸 = 예보 등 보기, 아래 칸 = 큰 시작/정지(손 닿는 바닥 쪽).
         if (s.mode == Mode.TABLETOP) s.hinge?.let { h ->
             val home = root.findViewById<View>(R.id.tabHome)
@@ -188,6 +199,98 @@ object Adaptive {
             root.findViewById<View>(R.id.barUndo)?.let { capByMargin(it, dp(max)) }
         }
         return dual
+    }
+
+    /** 목차 폭(세로 탭이 있는 넓은 화면). 접히는 선이 있으면 선 위치가 우선. */
+    const val INDEX_DP = 240
+
+    /**
+     * 탭 하나(스크롤 안 카드 묶음)를 '목차 | 내용'으로 바꾼다. 카드는 숨기지 않고 그대로 두며, 목차를 누르면 그 카드로 스크롤한다
+     * (카드 보이기/숨기기는 MainUi 가 상태에 따라 하므로 건드리지 않는다 — 목차 항목은 카드 보임을 따라간다).
+     * 목차 이름: 카드의 android:tag="section:이름", 없으면 카드 안 첫 글.
+     */
+    private fun listDetail(root: View, container: FrameLayout, tabId: Int, contentId: Int, s: Spec) {
+        val ctx = root.context
+        val d = ctx.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val scroll = root.findViewById<ScrollView>(tabId) ?: return
+        val body = scroll.getChildAt(0) as? LinearLayout ?: return
+        val idx = container.indexOfChild(scroll)
+        container.removeView(scroll)
+        scroll.id = contentId
+
+        // 내용 맨 위 제목(예: '설정')은 목차 위로 옮긴다.
+        val title = body.getChildAt(0)?.takeIf { it is android.widget.TextView && it.tag == null }
+        if (title != null) body.removeView(title)
+        val cards = (0 until body.childCount).map { body.getChildAt(it) }.filter { it.tag is String && (it.tag as String).startsWith("section:") || it is LinearLayout }
+        val index = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(12), dp(16))
+        }
+        if (title != null) index.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
+        val items = cards.map { card ->
+            val label = (card.tag as? String)?.removePrefix("section:") ?: firstText(card) ?: "…"
+            android.widget.TextView(ctx).apply {
+                text = label
+                setBackgroundResource(R.drawable.bd_tab)
+                setTextColor(ctx.getColorStateList(R.color.bd_tab_text))
+                textSize = 17f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(52)
+                setPadding(dp(14), dp(6), dp(14), dp(10))
+                isClickable = true; isFocusable = true
+                contentDescription = "$label 로 이동"
+                setOnClickListener { scroll.smoothScrollTo(0, (card.top - dp(12)).coerceAtLeast(0)) }
+            }.also { index.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) }) }
+        }
+        val indexScroll = ScrollView(ctx).apply { addView(index); isVerticalScrollBarEnabled = false }
+        val gap = inkLine(ctx)
+        val wrap = LinearLayout(ctx).apply {
+            id = tabId
+            orientation = LinearLayout.HORIZONTAL
+            visibility = scroll.visibility
+            addView(indexScroll, LinearLayout.LayoutParams(dp(INDEX_DP), ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(gap, LinearLayout.LayoutParams(dp(3), ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(scroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        }
+        scroll.visibility = View.VISIBLE
+        wrap.isSaveEnabled = false; scroll.isSaveEnabled = false
+        container.addView(wrap, idx, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        // 지금 보이는 카드를 목차에 표시(스크롤 따라감) + 숨겨진 카드는 목차에서도 숨김.
+        fun sync() {
+            var current = -1
+            cards.forEachIndexed { i, c ->
+                items[i].visibility = c.visibility
+                if (c.visibility == View.VISIBLE && c.top - dp(40) <= scroll.scrollY) current = i
+            }
+            if (current < 0) current = cards.indexOfFirst { it.visibility == View.VISIBLE }
+            // 맨 아래까지 내렸으면 마지막 카드
+            if (!scroll.canScrollVertically(1)) current = cards.indexOfLast { it.visibility == View.VISIBLE }
+            items.forEachIndexed { i, t -> t.isSelected = i == current }
+        }
+        scroll.setOnScrollChangeListener { _, _, _, _, _ -> sync() }
+        body.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> body.post { sync() } }
+
+        // 접히는 선이 있으면: 목차 = 선 왼쪽 전체, 내용 = 선 오른쪽(선 폭만큼 띄움).
+        if (s.mode == Mode.HINGE_SPLIT) s.hinge?.let { h ->
+            wrap.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                val loc = IntArray(2); v.getLocationInWindow(loc)
+                val leftW = (h.left - loc[0]).coerceIn(dp(160), (v.width - dp(200)).coerceAtLeast(dp(160)))
+                val gapW = (h.right - h.left).coerceAtLeast(dp(3))
+                if (indexScroll.layoutParams.width != leftW || gap.layoutParams.width != gapW) v.post {
+                    indexScroll.layoutParams = LinearLayout.LayoutParams(leftW, ViewGroup.LayoutParams.MATCH_PARENT)
+                    gap.layoutParams = LinearLayout.LayoutParams(gapW, ViewGroup.LayoutParams.MATCH_PARENT)
+                }
+            }
+        }
+    }
+
+    private fun firstText(v: View): String? = when (v) {
+        is android.widget.TextView -> v.text?.toString()?.takeIf { it.isNotBlank() && it != "ⓘ" }
+        is ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { firstText(v.getChildAt(it)) }
+        else -> null
     }
 
     private fun inkLine(ctx: android.content.Context) = View(ctx).apply {

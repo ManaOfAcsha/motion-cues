@@ -18,7 +18,7 @@
         <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="설정" />
 
         <!-- 앱 업데이트(맨 위). 인터넷 쓰는 곳 설명은 ⓘ -->
-        <LinearLayout android:id="@+id/cardUpdate" style="@style/Bd.Card">
+        <LinearLayout android:tag="section:앱 업데이트" android:id="@+id/cardUpdate" style="@style/Bd.Card">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -86,7 +86,7 @@
         </LinearLayout>
 
         <!-- 탑승 후 질문(선택, 기본 꺼짐). 꺼져 있으면 질문·이모지 알림을 전혀 띄우지 않는다. -->
-        <LinearLayout android:id="@+id/cardAsk" style="@style/Bd.Card">
+        <LinearLayout android:tag="section:탑승 후 질문" android:id="@+id/cardAsk" style="@style/Bd.Card">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -149,7 +149,7 @@
         </LinearLayout>
 
         <!-- 백그라운드 실행(배터리 최적화 제외): 상태 꼬리표 + 설정하기. 안 됨이면 분홍 카드. -->
-        <LinearLayout
+        <LinearLayout android:tag="section:앱 잠들지 않게"
             android:id="@+id/cardBackground"
             style="@style/Bd.Card"
             android:background="@drawable/bd_card_pink">
@@ -206,7 +206,7 @@
         </LinearLayout>
 
         <!-- 지금 쓰는 상황 설정 -->
-        <LinearLayout style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">
+        <LinearLayout android:tag="section:지금 상황" style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">
             <TextView
                 android:id="@+id/txtSettingsPreset"
                 android:layout_width="match_parent"
@@ -231,7 +231,7 @@
                 android:text="기본값으로" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Bd.Card">
+        <LinearLayout android:tag="section:점 모양" style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="점 모양" />
             <TextView android:id="@+id/labelSize" style="@style/Label" android:labelFor="@+id/seekSize" />
             <SeekBar android:id="@+id/seekSize" style="@style/Seek" />
@@ -241,7 +241,7 @@
             <SeekBar android:id="@+id/seekOpacity" style="@style/Seek" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Bd.Card">
+        <LinearLayout android:tag="section:민감도" style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="민감도" />
             <TextView android:id="@+id/labelSens" style="@style/Label" android:labelFor="@+id/seekSens" />
             <SeekBar android:id="@+id/seekSens" style="@style/Seek" />
@@ -253,7 +253,7 @@
         </LinearLayout>
 
         <!-- 표시 방식: 스위치 + 한 줄. 긴 설명(근거·한계)은 '자세히 ▸' -->
-        <LinearLayout style="@style/Bd.Card">
+        <LinearLayout android:tag="section:표시 방식" style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="표시 방식" />
             <Switch
                 android:id="@+id/swAutoHide"
@@ -304,7 +304,7 @@
         </LinearLayout>
 
         <!-- 실험 · 예보 -->
-        <LinearLayout style="@style/Bd.Card">
+        <LinearLayout android:tag="section:실험 · 예보" style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="실험 · 예보" />
             <Switch
                 android:id="@+id/swDepth"

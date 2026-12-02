@@ -17,7 +17,7 @@
 
         <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="도움말" />
 
-        <LinearLayout style="@style/Bd.Card" android:background="@drawable/bd_card_lime">
+        <LinearLayout android:tag="section:멀미 줄이는 요령" style="@style/Bd.Card" android:background="@drawable/bd_card_lime">
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -60,7 +60,7 @@
                 android:text="@string/tips_detail" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Bd.Card">
+        <LinearLayout android:tag="section:점이 멈췄나요?" style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="점이 멈췄나요?" />
             <TextView
                 style="@style/Bd.Text.Muted"
@@ -91,7 +91,7 @@
                 android:text="@string/diag_detail" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Bd.Card">
+        <LinearLayout android:tag="section:더 편하게" style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="더 편하게" />
             <Button
                 android:id="@+id/btnAddTile"
@@ -136,7 +136,7 @@
                 android:text="시작 안내 보기" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Bd.Card">
+        <LinearLayout android:tag="section:문서" style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="문서" />
             <Button android:id="@+id/btnLinkSource" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:contentDescription="소스 코드, GitHub" android:text="소스 코드" />
             <Button android:id="@+id/btnLinkAi" style="@style/Bd.Button.Link" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_m" android:contentDescription="기기 안 AI 설계 문서" android:text="AI 설계" />
@@ -155,7 +155,7 @@
         </LinearLayout>
 
         <!-- 앱 전체의 면책 고지는 여기 한 곳(다른 화면엔 반복하지 않음) -->
-        <LinearLayout style="@style/Bd.Card" android:background="@drawable/bd_card_pink">
+        <LinearLayout android:tag="section:앱 정보" style="@style/Bd.Card" android:background="@drawable/bd_card_pink">
             <TextView
                 android:id="@+id/txtInfoVersion"
                 android:layout_width="match_parent"
