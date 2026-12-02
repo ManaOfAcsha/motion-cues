@@ -4,7 +4,7 @@
 #   ① 시작 → 점 창 수(폰 2 · 펼친 폴더블 4) ② 점이 실제로 화면에 그려졌는지(켜기 전후 화면 가장자리 픽셀 차이)
 #   ③ 정지 → 점 창 0 ④ 이전 공개 버전에서 업데이트한 경우도 같은 검사
 # 하나라도 실패하면 1 로 끝난다(release.sh 가 업로드 전에 멈춘다).
-# 사용: scripts/smoke.sh path/to/app.apk [이전버전.apk]
+# 사용: scripts/smoke.sh 배포.apk [이전버전.apk] [개발용.apk] [플레이판.apk]
 set -u
 APK="$1"; PREV="${2:-}"
 SDK="${ANDROID_HOME:-$HOME/android-sdk}"
@@ -84,8 +84,52 @@ run_avd(){ # $1 avd $2 기대 창 수
     "$ADB" uninstall $P >/dev/null 2>&1; "$ADB" install "$PREV" >/dev/null && "$ADB" install -r "$APK" >/dev/null && check "$2" "$1-업데이트"
   fi
 }
+# 설정 조합(개발용 APK 로 설정 파일을 미리 넣는다 — 배포 APK 는 설정 파일을 못 건드린다). v0.15.0 검토 지적.
+DEBUG_APK="${3:-}"; PLAY_APK="${4:-}"
+put_prefs(){ # $1 = <map> 안에 넣을 XML 조각
+  "$ADB" shell am force-stop $P
+  "$ADB" shell "run-as $P mkdir -p shared_prefs"
+  printf '%s' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"onboarding_done\" value=\"true\" />$1</map>" | "$ADB" shell "run-as $P sh -c 'cat > shared_prefs/ridedots.xml'"
+}
+start_and_check(){ # $1 이름, $2 기대 창 수, $3 켠 뒤 기다릴 초
+  "$ADB" shell am start -W -n $P/.ui.MainActivity >/dev/null; sleep 6
+  "$ADB" exec-out screencap -p > /tmp/smoke-off.png
+  tap "시작" || { say "✗ $1: '시작' 버튼을 못 찾음"; fail=1; return; }
+  sleep "${3:-7}"
+  [ "${4:-}" = "screen" ] && { "$ADB" shell input keyevent KEYCODE_SLEEP; sleep 5; "$ADB" shell input keyevent KEYCODE_WAKEUP; sleep 2; "$ADB" shell wm dismiss-keyguard; sleep 4; }
+  local wn; wn=$(windows); "$ADB" exec-out screencap -p > /tmp/smoke-on.png
+  local px; px=$(edge_diff /tmp/smoke-off.png /tmp/smoke-on.png)
+  if [ "$wn" -ne "$2" ]; then say "✗ $1: 점 창 $wn 개 (기대 $2)"; fail=1; else say "✓ $1: 점 창 $wn 개"; fi
+  if [ "$px" -lt 200 ]; then say "✗ $1: 점이 그려지지 않음(달라진 픽셀 $px)"; fail=1; else say "✓ $1: 점이 그려짐(달라진 픽셀 $px)"; fi
+  cp /tmp/smoke-on.png "/tmp/smoke-$1.png"
+  tap "켜져 있어요"; sleep 3
+}
+combos(){
+  [ -z "$DEBUG_APK" ] && { say "(개발용 APK 없음 — 설정 조합 검사 건너뜀)"; return; }
+  boot rd34 || { say "✗ rd34 에뮬레이터가 안 켜짐"; fail=1; return; }
+  "$ADB" uninstall $P >/dev/null 2>&1; "$ADB" install "$DEBUG_APK" >/dev/null || { say "✗ 개발용 설치 실패"; fail=1; return; }
+  "$ADB" shell appops set $P SYSTEM_ALERT_WINDOW allow; "$ADB" shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+  # ① 예전에 '효과 확인' + 점 숨김 비교를 켜 둔 사용자(다음 탑승이 숨김 차례): 이제는 점이 떠야 한다
+  put_prefs '<boolean name="research" value="true" /><boolean name="research_randomize" value="true" /><string name="research_schedule">0000</string>'
+  start_and_check "옛효과확인설정" 2
+  # ② '움직일 때만 보이기'를 켠 사용자: 켠 직후 30초는 보여야 한다
+  put_prefs '<boolean name="auto_hide" value="true" />'
+  start_and_check "자동숨김설정" 2
+  # ③ 화면을 껐다 켠 뒤
+  put_prefs ''
+  start_and_check "화면껐다켬" 2 7 screen
+  # ④ 1분 넘게 켜 둔 뒤
+  put_prefs ''
+  start_and_check "1분유지" 2 65
+}
+
 run_avd rd34 2
 run_avd fold34 4
+combos
+# 플레이스토어판(안드로이드 15, targetSdk 35)
+if [ -n "$PLAY_APK" ]; then
+  APK="$PLAY_APK"; PREV=""; run_avd rd35 2
+fi
 "$ADB" emu kill >/dev/null 2>&1
 [ $fail -eq 0 ] && say "통과" || say "실패 — 배포하지 않습니다(캡처: /tmp/smoke-*.png)"
 exit $fail

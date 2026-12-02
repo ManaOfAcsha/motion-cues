@@ -59,7 +59,7 @@ trap restore EXIT
 
 # 2) 테스트·빌드
 # v0.15.0: GitHub 배포판(github)을 올리고, 플레이스토어판(play)은 빌드가 깨지지 않았는지만 확인한다.
-./gradlew --no-daemon -q :app:testGithubReleaseUnitTest :app:assembleGithubRelease :app:assemblePlayRelease
+./gradlew --no-daemon -q :app:testGithubReleaseUnitTest :app:assembleGithubRelease :app:assemblePlayRelease :app:assembleGithubDebug
 APK_SRC="app/build/outputs/apk/github/release/app-github-release.apk"
 [[ -f "$APK_SRC" ]] || die "서명된 release APK 가 없습니다(서명 설정 확인)"
 
@@ -77,7 +77,8 @@ if [[ -z "${SKIP_SMOKE:-}" ]]; then
   PREV_APK="$(mktemp -d)/prev.apk"
   PREV_URL="$(curl -fsSL "https://github.com/$REPO/releases/latest/download/latest.json" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["apkUrl"])' 2>/dev/null || true)"
   [[ -n "$PREV_URL" ]] && curl -fsSL -o "$PREV_APK" "$PREV_URL" || PREV_APK=""
-  ANDROID_HOME="$SDK_DIR" "$(dirname "$0")/smoke.sh" "$APK_SRC" "$PREV_APK" || die "배포 전 검사 실패 — 업로드하지 않습니다(/tmp/smoke-*.png 확인)"
+  ANDROID_HOME="$SDK_DIR" "$(dirname "$0")/smoke.sh" "$APK_SRC" "$PREV_APK" \
+    app/build/outputs/apk/github/debug/app-github-debug.apk app/build/outputs/apk/play/release/app-play-release.apk || die "배포 전 검사 실패 — 업로드하지 않습니다(/tmp/smoke-*.png 확인)"
 else
   echo "경고: SKIP_SMOKE=1 — 배포 전 실기 흉내 검사를 건너뜀"
 fi
