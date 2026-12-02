@@ -42,14 +42,14 @@
                 android:layout_weight="1"
                 android:accessibilityLiveRegion="polite"
                 android:textStyle="bold"
-                android:text="멈췄어요" />
+                android:text="@string/lay_undo_stopped" />
 
             <Button
                 android:id="@+id/btnUndo"
                 style="@style/Bd.Button.Yellow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="다시 켜기" />
+                android:text="@string/lay_undo_turn_on" />
         </LinearLayout>
     </FrameLayout>
 
@@ -71,9 +71,9 @@
         android:paddingRight="8dp"
         android:paddingBottom="8dp">
 
-        <TextView android:id="@+id/navHome" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_home" android:text="홈" />
-        <TextView android:id="@+id/navResearch" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_research" android:text="내 기록" />
-        <TextView android:id="@+id/navInfo" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_info" android:text="도움말" />
-        <TextView android:id="@+id/navSettings" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_settings" android:text="설정" />
+        <TextView android:id="@+id/navHome" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_home" android:text="@string/lay_nav_home" />
+        <TextView android:id="@+id/navResearch" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_research" android:text="@string/lay_nav_records" />
+        <TextView android:id="@+id/navInfo" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_info" android:text="@string/lay_nav_help" />
+        <TextView android:id="@+id/navSettings" style="@style/Bd.Tab" android:drawableTop="@drawable/ic_tab_settings" android:text="@string/lay_nav_settings" />
     </LinearLayout>
 </LinearLayout>

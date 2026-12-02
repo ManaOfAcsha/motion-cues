@@ -38,7 +38,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="RideDots"
+                android:text="@string/app_name"
                 style="@style/Bd.Text.Display"
                 android:accessibilityHeading="true" />
 
@@ -48,7 +48,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:visibility="gone"
-                android:text="v0.0.0" />
+                android:text="@string/lay_version_placeholder" />
         </LinearLayout>
 
 
@@ -97,14 +97,14 @@
                     android:textSize="@dimen/bd_text_main_button"
                     android:textStyle="bold"
                     android:lineSpacingMultiplier="1.0"
-                    android:text="시작" />
+                    android:text="@string/lay_start" />
 
                 <TextView
                     android:id="@+id/txtToggleSub"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textStyle="bold"
-                    android:text="차에 타면 누르세요" />
+                    android:text="@string/lay_toggle_sub" />
 
                 <!-- 켜진 동안만: 지금 상태(움직임/쉼/센서 문제) + 예보 요약. 낭독은 상태 한 줄만(라이브 영역). -->
                 <TextView
@@ -167,7 +167,7 @@
                     style="@style/Bd.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ⓘ"
+                    android:text="@string/lay_info_icon"
                     android:textSize="22sp" />
             </LinearLayout>
 
@@ -181,9 +181,9 @@
                 android:padding="2dp"
                 android:orientation="horizontal">
 
-                <TextView android:id="@+id/meter0" style="@style/Bd.Meter" android:text="맑음" />
-                <TextView android:id="@+id/meter1" style="@style/Bd.Meter" android:text="주의" />
-                <TextView android:id="@+id/meter2" style="@style/Bd.Meter" android:text="곧 불편" />
+                <TextView android:id="@+id/meter0" style="@style/Bd.Meter" android:text="@string/lay_meter_clear" />
+                <TextView android:id="@+id/meter1" style="@style/Bd.Meter" android:text="@string/lay_meter_caution" />
+                <TextView android:id="@+id/meter2" style="@style/Bd.Meter" android:text="@string/lay_meter_soon" />
             </LinearLayout>
 
             <LinearLayout
@@ -248,7 +248,7 @@
                     android:paddingLeft="8dp"
                     android:paddingRight="13dp"
                     android:textSize="@dimen/bd_text_body"
-                    android:text="불편할 때 누르기" />
+                    android:text="@string/lay_feel_sick" />
 
                 <Button
                     android:id="@+id/btnHomeCorrect"
@@ -259,7 +259,7 @@
                     android:paddingLeft="8dp"
                     android:paddingRight="13dp"
                     android:textSize="@dimen/bd_text_body"
-                    android:text="탈것 고르기" />
+                    android:text="@string/lay_pick_vehicle" />
             </LinearLayout>
         </LinearLayout>
 
@@ -321,14 +321,14 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/bd_space_l"
             android:gravity="start|center_vertical"
-            android:text="지금 상황: 기본 ▾" />
+            android:text="@string/lay_preset_label" />
 
         <io.github.manaofacsha.ridedots.ui.widget.FlowLayout
             android:id="@+id/presetChips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/bd_space_s"
-            android:contentDescription="지금 상황 고르기"
+            android:contentDescription="@string/lay_preset_choose_cd"
             android:visibility="gone" />
 
 
