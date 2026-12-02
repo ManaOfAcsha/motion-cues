@@ -10,7 +10,10 @@ enum class Remedy(val id: String, val label: String, val short: String) {
     UNIFORM("uniform", "균일한 점(기본)", "균일 점"),
     DEPTH("depth", "깊이 점(가까운 줄 크고 빠르게, 먼 줄 작고 느리게)", "깊이 점"),
     HORIZON("horizon", "균일한 점 + 수평선", "수평선"),
-    EARLY("early", "균일한 점 + 더 이른 미리 알림(호흡 도우미)", "이른 알림");
+    EARLY("early", "균일한 점 + 더 이른 미리 알림(호흡 도우미)", "이른 알림"),
+    // v0.15.0 점이 움직이는 폭(민감도) 자체도 사람마다 찾는다. 근거 없이 정한 값이라(EFFICACY §2-1) 작게/크게를 함께 비교한다.
+    GAIN_LOW("gain_low", "균일한 점, 움직임 작게(민감도 0.6배)", "작게 움직임"),
+    GAIN_HIGH("gain_high", "균일한 점, 움직임 크게(민감도 1.6배)", "크게 움직임");
 
     companion object {
         /** 우리 점이 없던 탑승(연구 '점 숨김'·시스템 점) — 어느 팔에도 세지 않는다(레드팀 ML H3) */
@@ -62,8 +65,10 @@ object Bandit {
             r.quick == 1 -> 0.5
             else -> r.usableSignals().maxOfOrNull { reliability(it.type) } ?: 0.0
         }
-        val w = if (discomfort >= 1.0 || typicalRate <= 1e-9) 1.0 else (rate(r) / typicalRate).coerceIn(0.2, 1.0)
-        return discomfort to w
+        val w0 = if (discomfort >= 1.0 || typicalRate <= 1e-9) 1.0 else (rate(r) / typicalRate).coerceIn(0.2, 1.0)
+        // v0.15.0 검토 지적: 아무 응답도 없는 탑승을 '편했다'로 크게 세면 결과가 좋게 치우친다. 직접 답한 탑승만 온전히 센다.
+        val labeled = r.onsetMin != null || r.quick != null
+        return discomfort to (if (labeled) w0 else w0 * UNLABELED_WEIGHT)
     }
 
     /** 분당 노출 에너지(노출량² ÷ 분) */
@@ -71,6 +76,11 @@ object Bandit {
 
     /** 맞춤 찾기가 고르지 않은(사용자가 고른 설정 그대로인) 탑승의 무게 — 스스로 고른 날은 치우칠 수 있어 약하게 [설계 선택] */
     const val SELF_CHOSEN_WEIGHT = 0.3
+    /** 직접 답(불편 기록·이모지)이 없는 탑승의 무게 [설계 선택] */
+    const val UNLABELED_WEIGHT = 0.3
+    /** 움직임 폭 팔의 민감도 배율 */
+    const val GAIN_LOW_X = 0.6f
+    const val GAIN_HIGH_X = 1.6f
 
     fun state(rides: List<RideRecord>, arms: List<Remedy>, reliability: (Signal) -> Double, seed: Long = 7L): State {
         val rates = rides.filter { it.endMin >= 5 && it.remedy != Remedy.NONE_ID }.map { rate(it) }.sorted()

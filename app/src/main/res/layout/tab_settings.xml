@@ -266,6 +266,17 @@
                 android:layout_height="wrap_content"
                 android:text="30초 멈추면 숨겨요" />
             <Switch
+                android:id="@+id/swPosture"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="폰이 낮으면 알려 주기" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="오래 내려다보면 탑승마다 한 번 알려요" />
+            <Switch
                 android:id="@+id/swFrameDots"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -25,7 +25,7 @@ object ResearchSchema {
     /** cues_system = v0.8.0 '점은 시스템 것 쓰고 예보만'(우리 점 없음) */
     val CONDITIONS = setOf("cues_on", "cues_off", "cues_failed", "cues_system")
     val DOT_STYLES = setOf("uniform", "depth")
-    val REMEDIES = setOf("uniform", "depth", "horizon", "early")
+    val REMEDIES = setOf("uniform", "depth", "horizon", "early", "gain_low", "gain_high")
     val ASSIGNMENTS = setOf("random_block", "manual")
     val PRESETS = setOf("default", "video", "reading", "citybus", "highway", "sensitive", "trainboat", "custom")
     val END_REASONS = setOf("user", "interrupted", "overlay_lost", "system", "short")

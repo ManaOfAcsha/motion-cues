@@ -21,12 +21,13 @@ class BanditTest {
      * 독립 모의 10번(각 150탑승): 톰슨 샘플링이 대부분 깊이 점을 가장 자주 쓰고, 무작위로 고르는 것보다 불편한 탑승이 적다.
      */
     @Test fun thompson_sampling_converges_to_best_arm() {
-        val sick = mapOf(Remedy.UNIFORM to 0.5, Remedy.DEPTH to 0.3, Remedy.HORIZON to 0.55, Remedy.EARLY to 0.45)
+        val sick = mapOf(Remedy.UNIFORM to 0.5, Remedy.DEPTH to 0.3, Remedy.HORIZON to 0.55, Remedy.EARLY to 0.45,
+            Remedy.GAIN_LOW to 0.5, Remedy.GAIN_HIGH to 0.5) // v0.15.0 움직임 폭 팔 추가
         var bestMost = 0; var badTs = 0; var badRandom = 0
         for (run in 0 until 10) {
             val rnd = Random(100 + run)
             val rides = mutableListOf<RideRecord>()
-            repeat(150) { i ->
+            repeat(250) { i -> // v0.15.0 팔 6개(움직임 폭 추가)라 150→250 탑승
                 val s = Bandit.state(rides, Remedy.entries, w, seed = i.toLong())
                 val arm = Bandit.choose(s, rnd)
                 val bad = rnd.nextDouble() < sick[arm]!!
@@ -39,7 +40,7 @@ class BanditTest {
             if (counts.maxByOrNull { it.value }!!.key == Remedy.DEPTH.id) bestMost++
             if (run == 0) println("[밴딧] 150번 중 고른 횟수 $counts · 최선일 확률 ${Bandit.state(rides, Remedy.entries, w).pBest}")
         }
-        println("[밴딧] 모의 10번: 깊이 점을 가장 많이 쓴 경우 $bestMost/10 · 불편한 탑승 톰슨 $badTs vs 무작위 $badRandom (1500탑승)")
+        println("[밴딧] 모의 10번: 깊이 점을 가장 많이 쓴 경우 $bestMost/10 · 불편한 탑승 톰슨 $badTs vs 무작위 $badRandom (2500탑승)")
         assertTrue(bestMost >= 8)
         assertTrue(badTs < badRandom)
     }

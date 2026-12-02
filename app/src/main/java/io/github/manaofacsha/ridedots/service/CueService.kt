@@ -248,6 +248,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         lastGaugeNotifyMs = 0L; lastDoseSaveMs = 0L
         gaugeLine = null
         ctxDet.reset(); ctxOverride = false; autoAdjustedMs = 0L; gotOffNotified = false
+        lowSinceMs = Long.MIN_VALUE; postureNudged = false
         currentContext = Ctx.UNKNOWN
         // 점 표시 중에는 업데이트 설치 확인 알림을 눌러 앱이 갑자기 꺼지지 않게 치운다(정지하면 다시 알린다).
         runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(io.github.manaofacsha.ridedots.update.Updater.NOTIF_ID) }
@@ -886,7 +887,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private fun applySettings() {
         // v0.6.0: 기차·배로 인식되면 '기차·배' 프리셋의 움직임 값(민감도·부드러움·수평선)만 잠시 쓴다. 저장된 설정은 그대로.
         val tb = if (ctxOverride) Presets.byId("trainboat") else null
-        processor.sensitivity = (tb?.sensitivityPct ?: prefs.sensitivityPct) / 100f
+        val gainX = when (remedyNow) { Remedy.GAIN_LOW -> io.github.manaofacsha.ridedots.ai.Bandit.GAIN_LOW_X; Remedy.GAIN_HIGH -> io.github.manaofacsha.ridedots.ai.Bandit.GAIN_HIGH_X; else -> 1f }
+        processor.sensitivity = (tb?.sensitivityPct ?: prefs.sensitivityPct) / 100f * gainX
         processor.cutoffHz = (tb?.cutoffDeciHz ?: prefs.cutoffDeciHz) / 10f
         autoHidePref = prefs.autoHide
         pipeline.autoHideEnabled = autoHidePref
@@ -968,6 +970,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         pipeline.testUntilMs = motionTestUntilMs
         val rotation = displayRotation()
         val f = pipeline.onAccel(linear, grav, rotation, e.timestamp, now)
+        checkPosture(grav, f.handHold, now)
         if (horizonPref) horizon.update(grav, rotation, e.timestamp)
         val showHorizon = horizonPref && horizon.valid
         for (v in overlays) {
@@ -1176,6 +1179,39 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     }
 
     /** 문제 알림은 '실행 중' 알림(조용함)과 따로, 보통 중요도로 보낸다(v0.2.2: 같은 조용한 채널이라 놓치기 쉬웠다). */
+    // ---- v0.15.0 폰 높이 알림: 화면이 눈높이에 가까울수록 멀미가 덜했다(Kuiper, Bos, Diels 2018, 실차 N=18, 근거 보통) ----
+    private var lowSinceMs = Long.MIN_VALUE
+    private var postureNudged = false
+
+    /**
+     * 차를 타는 중에 폰을 거의 눕혀서(화면이 수평에서 [LOW_TILT_DEG]도 안쪽) [LOW_HOLD_MS] 넘게 보면 탑승마다 한 번 알린다.
+     * 무릎 높이에서 내려다보는 자세라고 본다 [추정]. 손으로 움직이는 중에는 세지 않는다.
+     */
+    private fun checkPosture(g: Vec3, handHold: Boolean, now: Long) {
+        if (postureNudged || !prefs.postureNudge || !currentContext.vehicle || handHold || !screenOn) { if (!handHold) lowSinceMs = Long.MIN_VALUE; return }
+        val gn = sqrt(g.x * g.x + g.y * g.y + g.z * g.z)
+        if (gn < 1f) return
+        val tiltDeg = Math.toDegrees(kotlin.math.acos((kotlin.math.abs(g.z) / gn).toDouble().coerceIn(-1.0, 1.0)))
+        if (tiltDeg >= LOW_TILT_DEG) { lowSinceMs = Long.MIN_VALUE; return }
+        if (lowSinceMs == Long.MIN_VALUE) { lowSinceMs = now; return }
+        if (now - lowSinceMs < LOW_HOLD_MS) return
+        postureNudged = true
+        diag("폰 높이 알림(화면이 ${tiltDeg.toInt()}도로 ${(now - lowSinceMs) / 1000}초)")
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        ensureAlertChannel(nm)
+        val text = "화면이 눈높이에 가까울수록 멀미가 덜했어요. 폰을 조금 들어 앞 유리 쪽에 맞춰 보세요."
+        val n = Notification.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_dots)
+            .setContentTitle("폰을 조금 들어 보세요")
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .setTimeoutAfter(2 * 60_000L)
+            .build()
+        runCatching { nm.notify(POSTURE_NOTIF_ID, n) }
+    }
+
     private fun ensureAlertChannel(nm: NotificationManager) {
         if (nm.getNotificationChannel(ALERT_CHANNEL_ID) == null) {
             nm.createNotificationChannel(
@@ -1291,6 +1327,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         private const val WARN_CHANNEL_ID = "sickness_warn"
         private const val WARN_NOTIF_ID = 5
         private const val GOTOFF_NOTIF_ID = 6
+        private const val POSTURE_NOTIF_ID = 9
+        const val LOW_TILT_DEG = 35.0
+        const val LOW_HOLD_MS = 3 * 60_000L
         private const val CHANNEL_ID = "running"
         private const val ALERT_CHANNEL_ID = "alerts"
         private const val NOTIF_ID = 1

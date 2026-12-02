@@ -153,7 +153,7 @@ service cloud.firestore {
       let v_stopped_in_vehicle = d.get('stopped_in_vehicle', false);
       let v_quick_feel = d.get('quick_feel', 0);
       let v_weak_score = d.get('weak_score', 0);
-      return v_remedy in ['uniform', 'depth', 'horizon', 'early']
+      return v_remedy in ['uniform', 'depth', 'horizon', 'early', 'gain_low', 'gain_high']
         && v_longest_use_min is int && v_longest_use_min >= 0 && v_longest_use_min <= 1440 && v_longest_use_min % 5 == 0
         && v_stopped_in_vehicle is bool
         && v_quick_feel is int && v_quick_feel >= 0 && v_quick_feel <= 2
