@@ -15,16 +15,16 @@
         android:orientation="vertical"
         android:padding="@dimen/bd_space_l">
 
-        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="설정" />
+        <TextView style="@style/Bd.Text.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lay_nav_settings" />
 
         <!-- 앱 업데이트(맨 위). 인터넷 쓰는 곳 설명은 ⓘ -->
-        <LinearLayout android:tag="section:앱 업데이트" android:id="@+id/cardUpdate" style="@style/Bd.Card">
+        <LinearLayout android:tag="@string/lay_sec_update" android:id="@+id/cardUpdate" style="@style/Bd.Card">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-                <TextView style="@style/Bd.Text.Heading" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="앱 업데이트" />
+                <TextView style="@style/Bd.Text.Heading" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/lay_update_title" />
                 <TextView
                     android:id="@+id/txtVersion"
                     style="@style/Bd.Tag"
@@ -35,20 +35,20 @@
                     style="@style/Bd.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ⓘ"
+                    android:text="@string/lay_info_icon"
                     android:textSize="22sp" />
             </LinearLayout>
             <Switch
                 android:id="@+id/swAutoUpdate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:contentDescription="자동 업데이트. 앱을 열 때와 하루 한 번 확인"
-                android:text="자동 업데이트" />
+                android:contentDescription="@string/lay_auto_update_cd"
+                android:text="@string/lay_auto_update" />
             <Switch
                 android:id="@+id/swWifiOnly"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="와이파이에서만" />
+                android:text="@string/lay_wifi_only" />
             <TextView
                 android:id="@+id/txtUpdateStatus"
                 style="@style/Bd.Text.Muted"
@@ -66,47 +66,47 @@
                 android:drawableTint="@color/bd_on_accent"
                 android:drawablePadding="@dimen/bd_space_m"
                 android:gravity="start|center_vertical"
-                android:text="설치"
+                android:text="@string/lay_install"
                 android:visibility="gone" />
             <Button
                 android:id="@+id/btnUpdateAllow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:contentDescription="설치 허용 설정 열기, 이 출처 허용"
-                android:text="설치 허용하기"
+                android:contentDescription="@string/lay_install_allow_cd"
+                android:text="@string/lay_install_allow"
                 android:visibility="gone" />
             <Button
                 android:id="@+id/btnUpdateCheck"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:contentDescription="지금 새 버전 확인"
-                android:text="새 버전 확인" />
+                android:contentDescription="@string/lay_update_check_cd"
+                android:text="@string/lay_update_check" />
         </LinearLayout>
 
         <!-- 탑승 후 질문(선택, 기본 꺼짐). 꺼져 있으면 질문·이모지 알림을 전혀 띄우지 않는다. -->
-        <LinearLayout android:tag="section:탑승 후 질문" android:id="@+id/cardAsk" style="@style/Bd.Card">
+        <LinearLayout android:tag="@string/lay_sec_ask" android:id="@+id/cardAsk" style="@style/Bd.Card">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-                <TextView style="@style/Bd.Text.Heading" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="탑승 후 질문" />
-                <TextView style="@style/Bd.Tag" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="선택" />
+                <TextView style="@style/Bd.Text.Heading" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/lay_ask_title" />
+                <TextView style="@style/Bd.Tag" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lay_optional" />
             </LinearLayout>
             <Switch
                 android:id="@+id/swAskAfter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_s"
-                android:text="질문 받기" />
+                android:text="@string/lay_ask_switch" />
             <TextView
                 android:id="@+id/txtAskAfter"
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="꺼짐 · 아무것도 안 물어요" />
+                android:text="@string/lay_ask_off" />
             <LinearLayout
                 android:id="@+id/boxAskOptions"
                 android:layout_width="match_parent"
@@ -117,29 +117,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/bd_space_m"
                     android:textStyle="bold"
-                    android:text="😀 😐 🤢 한 번 누르기" />
+                    android:text="@string/lay_ask_quick" />
                 <RadioGroup
                     android:id="@+id/rgQuick"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
-                    <RadioButton android:id="@+id/rbQuick5" style="@style/Bd.Choice" android:text="5번에 1번" />
-                    <RadioButton android:id="@+id/rbQuickAll" style="@style/Bd.Choice" android:text="매번" />
+                    <RadioButton android:id="@+id/rbQuick5" style="@style/Bd.Choice" android:text="@string/lay_ask_one_in_five" />
+                    <RadioButton android:id="@+id/rbQuickAll" style="@style/Bd.Choice" android:text="@string/lay_ask_every" />
                 </RadioGroup>
                 <Switch
                     android:id="@+id/swDetailSurvey"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/bd_space_m"
-                    android:contentDescription="자세한 설문도 받기. 멀미 정도 0에서 10, 탈것, 앉은 방향을 묻는 1분 설문"
-                    android:text="자세한 설문 (1분)" />
+                    android:contentDescription="@string/lay_detail_survey_cd"
+                    android:text="@string/lay_detail_survey" />
             </LinearLayout>
             <Button
                 android:id="@+id/btnProfile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:contentDescription="내 정보 답하기, 선택, 1에서 2분"
-                android:text="내 정보 답하기" />
+                android:contentDescription="@string/lay_profile_cd"
+                android:text="@string/lay_profile" />
             <TextView
                 android:id="@+id/txtProfile"
                 style="@style/Bd.Text.Muted"
@@ -149,7 +149,7 @@
         </LinearLayout>
 
         <!-- 백그라운드 실행(배터리 최적화 제외): 상태 꼬리표 + 설정하기. 안 됨이면 분홍 카드. -->
-        <LinearLayout android:tag="section:앱 잠들지 않게"
+        <LinearLayout android:tag="@string/lay_sec_background"
             android:id="@+id/cardBackground"
             style="@style/Bd.Card"
             android:background="@drawable/bd_card_pink">
@@ -169,7 +169,7 @@
                     android:drawableStart="@drawable/ic_battery"
                     android:drawablePadding="@dimen/bd_space_s"
                     android:drawableTint="@color/bd_ink"
-                    android:text="앱 잠들지 않게" />
+                    android:text="@string/lay_bg_title" />
 
                 <TextView
                     android:id="@+id/txtBgBadge"
@@ -178,7 +178,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/bd_space_s"
                     android:accessibilityLiveRegion="polite"
-                    android:text="✕ 안 됨" />
+                    android:text="@string/lay_bg_badge" />
             </LinearLayout>
 
             <TextView
@@ -193,20 +193,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:text="설정하기" />
+                android:text="@string/lay_bg_setup" />
 
             <Button
                 android:id="@+id/btnBgSamsung"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:contentDescription="삼성 배터리 설정 열기"
-                android:text="삼성 설정 열기"
+                android:contentDescription="@string/lay_bg_samsung_cd"
+                android:text="@string/lay_bg_samsung"
                 android:visibility="gone" />
         </LinearLayout>
 
         <!-- 지금 쓰는 상황 설정 -->
-        <LinearLayout android:tag="section:지금 상황" style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">
+        <LinearLayout android:tag="@string/lay_sec_preset" style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">
             <TextView
                 android:id="@+id/txtSettingsPreset"
                 android:layout_width="match_parent"
@@ -227,12 +227,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:contentDescription="기본값(추천)으로 되돌리기"
-                android:text="기본값으로" />
+                android:contentDescription="@string/lay_reset_cd"
+                android:text="@string/lay_reset" />
         </LinearLayout>
 
-        <LinearLayout android:tag="section:점 모양" style="@style/Bd.Card">
-            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="점 모양" />
+        <LinearLayout android:tag="@string/lay_sec_shape" style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/lay_shape_title" />
             <TextView android:id="@+id/labelSize" style="@style/Label" android:labelFor="@+id/seekSize" />
             <SeekBar android:id="@+id/seekSize" style="@style/Seek" />
             <TextView android:id="@+id/labelCount" style="@style/Label" android:labelFor="@+id/seekCount" />
@@ -241,81 +241,81 @@
             <SeekBar android:id="@+id/seekOpacity" style="@style/Seek" />
         </LinearLayout>
 
-        <LinearLayout android:tag="section:민감도" style="@style/Bd.Card">
-            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="민감도" />
+        <LinearLayout android:tag="@string/lay_sec_sens" style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/lay_sens_title" />
             <TextView android:id="@+id/labelSens" style="@style/Label" android:labelFor="@+id/seekSens" />
             <SeekBar android:id="@+id/seekSens" style="@style/Seek" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="높을수록 점이 크게 움직여요" />
+                android:text="@string/lay_sens_hint" />
         </LinearLayout>
 
         <!-- 표시 방식: 스위치 + 한 줄. 긴 설명(근거·한계)은 '자세히 ▸' -->
-        <LinearLayout android:tag="section:표시 방식" style="@style/Bd.Card">
-            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="표시 방식" />
+        <LinearLayout android:tag="@string/lay_sec_display" style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/lay_display_title" />
             <Switch
                 android:id="@+id/swAutoHide"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="움직일 때만 보이기" />
+                android:text="@string/lay_auto_hide" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="30초 멈추면 숨겨요" />
+                android:text="@string/lay_auto_hide_sub" />
             <Switch
                 android:id="@+id/swPosture"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:text="폰이 낮으면 알려 주기" />
+                android:text="@string/lay_posture" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="오래 내려다보면 탑승마다 한 번 알려요" />
+                android:text="@string/lay_posture_sub" />
             <Switch
                 android:id="@+id/swFrameDots"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:text="큰 화면에서 위·아래에도 점" />
+                android:text="@string/lay_frame_dots" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="펼친 폴더블·태블릿만 · 읽기에 거슬리면 끄세요" />
+                android:text="@string/lay_frame_dots_sub" />
             <Switch
                 android:id="@+id/swAutoContext"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:text="탈것 자동 인식" />
+                android:text="@string/lay_auto_context" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="기차·배면 자동으로 맞춰요" />
+                android:text="@string/lay_auto_context_sub" />
             <Switch
                 android:id="@+id/swHorizon"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:text="수평선 (배·기차)" />
+                android:text="@string/lay_horizon" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="양옆 짧은 선 · 효과 확인 전" />
+                android:text="@string/lay_horizon_sub" />
             <Button
                 android:id="@+id/btnFoldDisplay"
                 style="@style/Bd.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_s"
-                android:contentDescription="표시 방식 자세히" />
+                android:contentDescription="@string/lay_display_more_cd" />
             <TextView
                 android:id="@+id/txtFoldDisplay"
                 style="@style/Bd.Text.Muted"
@@ -326,37 +326,37 @@
         </LinearLayout>
 
         <!-- 실험 · 예보 -->
-        <LinearLayout android:tag="section:실험 · 예보" style="@style/Bd.Card">
-            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="실험 · 예보" />
+        <LinearLayout android:tag="@string/lay_sec_experiment" style="@style/Bd.Card">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/lay_experiment_title" />
             <Switch
                 android:id="@+id/swDepth"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="깊이 점" />
+                android:text="@string/lay_depth" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="실험 · 어지러우면 끄세요" />
+                android:text="@string/lay_depth_sub" />
             <Switch
                 android:id="@+id/swSystemDots"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_m"
-                android:contentDescription="점은 시스템 것 쓰고 예보만"
-                android:text="예보만 쓰기" />
+                android:contentDescription="@string/lay_system_dots_cd"
+                android:text="@string/lay_system_dots" />
             <TextView
                 style="@style/Bd.Text.Muted"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="점은 폰 기본 기능으로" />
+                android:text="@string/lay_system_dots_sub" />
             <Button
                 android:id="@+id/btnFoldExperiment"
                 style="@style/Bd.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_s"
-                android:contentDescription="실험 · 예보 자세히" />
+                android:contentDescription="@string/lay_experiment_more_cd" />
             <TextView
                 android:id="@+id/txtFoldExperiment"
                 style="@style/Bd.Text.Muted"
