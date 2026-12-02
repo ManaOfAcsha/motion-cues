@@ -86,7 +86,9 @@ class DiagnosticsActivity : Activity() {
         val d = CueDiagnostics
         val now = SystemClock.elapsedRealtime()
         val running = CueService.running
-        val testLeft = CueService.motionTestUntilMs - now
+        // v0.13.1: '확인 안 함'은 Long.MIN_VALUE 라 그대로 빼면 넘쳐서 큰 양수 → '확인 중(9223372036854…초)'으로 보였다(v0.2.2부터).
+        val until = CueService.motionTestUntilMs
+        val testLeft = if (until == Long.MIN_VALUE) 0L else until - now
         val testing = running && testLeft > 0
         testBtn.text = if (testing) "폰을 좌우로 흔드세요 (${(testLeft + 999) / 1000}초)" else "움직임 확인"
         testBtn.isEnabled = !testing

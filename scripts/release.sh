@@ -70,6 +70,17 @@ APKSIGNER="$(ls -d "$SDK_DIR"/build-tools/*/apksigner 2>/dev/null | sort -V | ta
 CERT="$("$APKSIGNER" verify --print-certs "$APK_SRC" | sed -nE 's/^Signer #1 certificate SHA-256 digest: ([0-9a-f]+)$/\1/p')"
 [[ "$CERT" == "$EXPECTED_CERT" ]] || die "서명 인증서가 기존과 다릅니다 ($CERT). 기존 사용자가 업데이트할 수 없습니다"
 
+# 3.5) 배포 전 실기 흉내 검사(v0.13.1): 이 APK 를 폰·폴더블 에뮬레이터에 새로 깔고, 지금 공개된 버전에서 업데이트도 해 보고,
+#      점 창 수·실제로 그려졌는지·정지까지 확인한다. 실패하면 업로드하지 않는다. (건너뛰기: SKIP_SMOKE=1 — 쓰면 기록에 남김)
+if [[ -z "${SKIP_SMOKE:-}" ]]; then
+  PREV_APK="$(mktemp -d)/prev.apk"
+  PREV_URL="$(curl -fsSL "https://github.com/$REPO/releases/latest/download/latest.json" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["apkUrl"])' 2>/dev/null || true)"
+  [[ -n "$PREV_URL" ]] && curl -fsSL -o "$PREV_APK" "$PREV_URL" || PREV_APK=""
+  ANDROID_HOME="$SDK_DIR" "$(dirname "$0")/smoke.sh" "$APK_SRC" "$PREV_APK" || die "배포 전 검사 실패 — 업로드하지 않습니다(/tmp/smoke-*.png 확인)"
+else
+  echo "경고: SKIP_SMOKE=1 — 배포 전 실기 흉내 검사를 건너뜀"
+fi
+
 # 4) sha256 · latest.json
 rm -rf "$OUT"; mkdir -p "$OUT"
 cp "$APK_SRC" "$OUT/$APK_NAME"

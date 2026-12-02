@@ -316,6 +316,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         pipeline.autoHide.poke(now) // 켠 직후 30초는 보여서 동작을 확인할 수 있게
         lastPermCheckMs = now; lastCheckpointMs = now
         CueDiagnostics.startedAtMs = now
+        // v0.13.1: 첫 센서 값이 오기 전에는 '보임'으로 시작(전에는 기본값 false 라 점이 떠 있어도 홈에 '조용해서 점 숨김'이 떴다).
+        CueDiagnostics.active = true; CueDiagnostics.fade = 1f; CueDiagnostics.resting = false
         altSensorDelay = false
         registerSensors()
         watchdog.arm(now)
