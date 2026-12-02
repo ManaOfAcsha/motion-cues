@@ -17,7 +17,7 @@ enum class HomeStatus(val major: Boolean) {
     MOVING(false),
 }
 
-enum class NoticeKind { PROBLEM, NOTIF_OFF, BATTERY_OFF, SURVEY, UPDATE_READY, UPDATE_AFTER_RIDE }
+enum class NoticeKind { HIDDEN_RIDE, PROBLEM, NOTIF_OFF, BATTERY_OFF, SURVEY, UPDATE_READY, UPDATE_AFTER_RIDE }
 
 data class HomeInputs(
     val hasOverlay: Boolean,
@@ -74,6 +74,8 @@ object HomeModel {
      */
     fun notice(i: HomeInputs): NoticeKind? = when {
         !i.hasOverlay && !i.running && !i.systemDots -> null
+        // v0.11.1: 효과 확인의 '점 숨김' 탑승은 고장처럼 보이므로(회장 제보) 맨 먼저, 크게, 바로 점을 띄울 버튼과 함께.
+        i.running && !i.systemDots && i.research && !i.showCues -> NoticeKind.HIDDEN_RIDE
         !i.running && i.lastProblem != null -> NoticeKind.PROBLEM
         i.notifBlocked -> NoticeKind.NOTIF_OFF
         i.batteryRestricted -> NoticeKind.BATTERY_OFF
@@ -96,7 +98,7 @@ object HomeModel {
             val (tone, t, b) = when (status) {
                 HomeStatus.SENSOR_PROBLEM -> Triple(ToggleTone.PINK, "⚠ 센서 멈춤 · 다시 켜는 중", "계속되면 진단 보기")
                 HomeStatus.FORECAST_ONLY -> Triple(ToggleTone.SKY, "예보만 하는 중", null)
-                HomeStatus.HIDDEN_COMPARISON -> Triple(ToggleTone.SKY, "이번엔 점 숨김 · 비교용", null)
+                HomeStatus.HIDDEN_COMPARISON -> Triple(ToggleTone.SKY, "이번엔 점 없이 · 비교 탑승", null)
                 HomeStatus.AUTO_HIDDEN -> Triple(ToggleTone.SKY, "조용해서 점 숨김", null)
                 HomeStatus.RESTING -> Triple(ToggleTone.SKY, "쉬는 중 · 정상이에요", null)
                 else -> Triple(ToggleTone.LIME, "점이 흔들림을 따라가요", null)

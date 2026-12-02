@@ -185,6 +185,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             if (running) markOnset() else stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_SHOW_CUES) {
+            if (running) showCuesOnce() else stopSelf()
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_BREATH) {
             if (running) tracker.onBreathOpened(rideSec()) else stopSelf()
             return START_NOT_STICKY
@@ -516,6 +520,28 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     }
 
     /** 탑승 경과(초). 벽시계가 바뀌어도 흔들리지 않게 부팅 후 경과 시계로 잰다(레드팀 ML L1). */
+    private var keptForRestart = false
+
+    /**
+     * v0.11.1 '이번만 점 보이기': 효과 확인의 점 숨김 탑승에서 사용자가 점을 원하면 바로 띄운다.
+     * 무작위 배정을 어긴 탑승이므로 assignment=manual 로 바꿔 효과 판정(무작위 탑승만 씀)에서 빠지게 한다.
+     */
+    private fun showCuesOnce() {
+        if (showCues || systemMode) return
+        if (!Settings.canDrawOverlays(this) || !addOverlay()) {
+            postProblemNotification("점을 못 띄웠어요", "'다른 앱 위에 표시'를 켜 주세요")
+            return
+        }
+        showCues = true; overlayOk = true
+        assignment = "manual"; scheduleIndex = 0; takenCondition = null
+        pipeline.autoHide.poke(SystemClock.elapsedRealtime())
+        applySettings()
+        diag("이번만 점 보이기 → 점 표시(이 탑승은 효과 판정에서 빠짐)")
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        runCatching { nm.notify(NOTIF_ID, buildNotification()) }
+        notifyStateChanged()
+    }
+
     private fun rideSec(): Double = (SystemClock.elapsedRealtime() - sessionStartElapsed) / 1000.0
     private var sessionStartElapsed = 0L
 
@@ -1019,6 +1045,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
     private fun stopEverything(endReason: String) {
         if (running) {
+            // v0.11.1 회장 제보(2026-12-02 '정지→시작하면 점이 안 뜨고 다시 해야 뜬다'): 효과 확인 중에는 탑승마다 무작위로
+            // 점 숨김 비교 탑승이 나오는데, 껐다 켜면 새로 뽑아서 '다시 하면 뜨는' 것처럼 보였다(비교도 깨짐 — 원하는 조건이 나올 때까지 다시 뽑기).
+            // 2분 안에 끈 무작위 탑승은 배정을 되돌려, 다시 켜면 같은 조건이 이어진다. 이 탑승은 short 로만 남는다.
+            keptForRestart = false
+            if (assignment == "random_block" && takenCondition != null && rideSec() < KEEP_RESTART_SEC) {
+                prefs.returnCondition(takenCondition!!)
+                keptForRestart = true
+                diag("2분 안에 정지 → 다음 시작에 같은 조건(${if (takenCondition == true) "점 표시" else "점 숨김"}) 유지")
+            }
             running = false
             handler.removeCallbacks(tick)
             motionTestUntilMs = Long.MIN_VALUE
@@ -1063,7 +1098,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         val s = snapshot(endReason)
         prefs.openSessionRow = null
         // 30초 미만: 실수로 켠 것일 수 있어 설문은 묻지 않지만, 배정이 몰래 빠지지 않도록 end_reason=short 로 남긴다(v0.2.2).
-        if (s.endMs - s.startMs < 30_000) {
+        if (s.endMs - s.startMs < 30_000 || keptForRestart) {
             val row = s.copy(endReason = "short").toRow()
             SessionLog(this).append(s.copy(endReason = "short"))
             // 짧은 탑승은 설문이 없으니 바로 연구 대기열로(참여 중일 때만, 배정대로 분석 — 빠짐 없이)
@@ -1191,9 +1226,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             else -> "점 표시 중"
         }
         val text = gaugeLine?.let { "$it\n$base" } ?: base
-        return Notification.Builder(this, CHANNEL_ID)
+        val hiddenRide = running && research && !showCues && !systemMode
+        val b = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
-            .setContentTitle("멀미 점 켜짐")
+            .setContentTitle(if (hiddenRide) "이번엔 점 없이 비교 탑승" else "멀미 점 켜짐")
             .setContentText(text.substringBefore('\n'))
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
@@ -1202,7 +1238,11 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             // v0.5.0: '속 불편해요' = 나의 멀미 시작점 기록 + 바로 할 일(호흡·눈 감기) 화면.
             .addAction(Notification.Action.Builder(null, if (onsetDose == null) "불편해요" else "호흡", breathIntent(4, onset = onsetDose == null)).build())
             .addAction(Notification.Action.Builder(null, "정지", stop).build())
-            .build()
+        if (hiddenRide) b.addAction(Notification.Action.Builder(null, "이번만 점 보이기", PendingIntent.getService(
+            this, 8, Intent(this, CueService::class.java).setAction(ACTION_SHOW_CUES),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )).build())
+        return b.build()
     }
 
     private fun notifyStateChanged() {
@@ -1237,6 +1277,14 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         const val ACTION_STOP = "io.github.manaofacsha.ridedots.STOP"
         const val ACTION_ONSET = "io.github.manaofacsha.ridedots.ONSET"
         const val ACTION_RESTART = "io.github.manaofacsha.ridedots.RESTART"
+        const val ACTION_SHOW_CUES = "io.github.manaofacsha.ridedots.SHOW_CUES"
+        /** 이 시간 안에 끈 무작위 탑승은 배정을 되돌린다(다시 켜도 같은 조건) */
+        const val KEEP_RESTART_SEC = 120.0
+
+        fun showCuesOnce(ctx: Context) {
+            if (!running) return
+            runCatching { ctx.startService(Intent(ctx, CueService::class.java).setAction(ACTION_SHOW_CUES)) }
+        }
         const val ACTION_BREATH = "io.github.manaofacsha.ridedots.BREATH"
         const val ACTION_CORRECT = "io.github.manaofacsha.ridedots.CORRECT"
         const val EXTRA_CTX = "ctx"

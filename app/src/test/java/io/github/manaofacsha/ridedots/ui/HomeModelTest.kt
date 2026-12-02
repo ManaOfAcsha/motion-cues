@@ -96,4 +96,13 @@ class HomeModelTest {
         assertEquals(true, t2.statusTitle!!.contains("센서"))
         assertEquals(ToggleTone.SKY, HomeModel.toggle(on.copy(resting = true), HomeStatus.RESTING).tone)
     }
+
+    /** v0.11.1 회장 제보: 효과 확인의 점 숨김 탑승은 맨 먼저 크게 알리고 '이번만 점 보이기'를 준다. */
+    @Test fun hiddenRideNoticeFirst() {
+        val i = HomeInputs(hasOverlay = true, running = true, research = true, showCues = false, notifBlocked = true)
+        org.junit.Assert.assertEquals(NoticeKind.HIDDEN_RIDE, HomeModel.notice(i))
+        org.junit.Assert.assertEquals(HomeStatus.HIDDEN_COMPARISON, HomeModel.status(i))
+        org.junit.Assert.assertNotEquals(NoticeKind.HIDDEN_RIDE, HomeModel.notice(i.copy(showCues = true)))
+        org.junit.Assert.assertNotEquals(NoticeKind.HIDDEN_RIDE, HomeModel.notice(i.copy(running = false)))
+    }
 }

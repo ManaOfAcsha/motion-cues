@@ -217,6 +217,7 @@ class MainActivity : Activity() {
             UiAction.LINK_SOURCE -> SystemActions.openUrl(this, MainUi.REPO_URL)
             UiAction.LINK_EFFICACY -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/EFFICACY.md")
             UiAction.OPEN_BREATH -> startActivity(Intent(this, BreathActivity::class.java))
+            UiAction.SHOW_CUES_ONCE -> { CueService.showCuesOnce(this); window.decorView.postDelayed({ render() }, 400) }
             UiAction.LINK_RESEARCH -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/RESEARCH.md")
             UiAction.LINK_PROTOCOL -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/blob/main/docs/STUDY_PROTOCOL.md")
             UiAction.LINK_RELEASES -> SystemActions.openUrl(this, "${MainUi.REPO_URL}/releases")
