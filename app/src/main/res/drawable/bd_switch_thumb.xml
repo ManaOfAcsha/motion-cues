@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 켜짐: 오른쪽 + 검정 사각에 ✓ / 꺼짐: 왼쪽 + 빈 사각 (색만으로 구분하지 않음) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_checked="true">
+    <item android:state_enabled="true" android:state_checked="true">
         <layer-list>
             <item><shape android:shape="rectangle"><size android:width="32dp" android:height="32dp" /><solid android:color="@color/bd_ink" /><corners android:radius="@dimen/bd_radius" /></shape></item>
             <item android:drawable="@drawable/ic_check_small" android:gravity="center" />
         </layer-list>
     </item>
+    <!-- 꺼짐: 꽉 찬 흐린 사각(예전 '빈 사각'은 다크·저시력에서 트랙과 구분이 안 됐다, v0.11.0) -->
+    <item android:state_enabled="false" android:state_checked="true">
+        <layer-list>
+            <item><shape android:shape="rectangle"><size android:width="32dp" android:height="32dp" /><solid android:color="@color/bd_ink_disabled" /><corners android:radius="@dimen/bd_radius" /></shape></item>
+            <item android:drawable="@drawable/ic_check_small" android:gravity="center" />
+        </layer-list>
+    </item>
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle"><size android:width="32dp" android:height="32dp" /><solid android:color="@color/bd_ink_disabled" /><corners android:radius="@dimen/bd_radius" /></shape>
+    </item>
     <item>
-        <shape android:shape="rectangle"><size android:width="32dp" android:height="32dp" /><solid android:color="@color/bd_surface" /><stroke android:width="@dimen/bd_stroke" android:color="@color/bd_ink" /><corners android:radius="@dimen/bd_radius" /></shape>
+        <shape android:shape="rectangle"><size android:width="32dp" android:height="32dp" /><solid android:color="@color/bd_ink_muted" /><stroke android:width="@dimen/bd_stroke" android:color="@color/bd_ink" /><corners android:radius="@dimen/bd_radius" /></shape>
     </item>
 </selector>

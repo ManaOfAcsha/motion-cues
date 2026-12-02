@@ -41,7 +41,20 @@ abstract class Base(config: DeviceConfig) {
     /** 캡처 + 보이는 글자 수 기록(CharCount) */
     protected fun snap(v: View) {
         paparazzi.snapshot(v)
-        CharCount.record("${javaClass.simpleName}.${testName.methodName}", v)
+        val name = "${javaClass.simpleName}.${testName.methodName}"
+        CharCount.record(name, v)
+        audit(name, v)
+    }
+
+    /** 자동 대비 감사(ContrastAudit): 기준 미달이 하나라도 있으면 실패 → 회귀 방지 */
+    protected open val forceDarkSim = false
+    protected fun audit(name: String, v: View) {
+        val w = paparazzi.context.resources.displayMetrics.widthPixels
+        val issues = ContrastAudit.audit(name, v, w, simulateForceDark = forceDarkSim)
+        if (issues.isNotEmpty()) throw AssertionError("대비 기준 미달 ${issues.size}곳:\n" + issues.joinToString("\n"))
+        // '너무 튄다' 회귀 방지: 강조색 원색(노랑·분홍·하늘·라임)은 주 행동·지금 상태에만 → 화면 면적 40% 넘으면 실패(v0.11.0 최대 약 33%, 글자 200% 홈)
+        val share = ContrastAudit.lastAccentShare
+        if (share > 0.40) throw AssertionError("강조색 원색 면적 %.0f%% > 40%% — 넓은 면은 옅은 톤(bd_*_soft)으로".format(share * 100))
     }
 
     protected val V = "0.10.0"
@@ -92,7 +105,8 @@ abstract class Base(config: DeviceConfig) {
     protected val moving = HomeInputs(hasOverlay = true, running = true, active = true)
 }
 
-class PhoneShots : Base(DeviceConfig.PIXEL_5) {
+class PhoneShots : PhoneShotsBase(DeviceConfig.PIXEL_5)
+abstract class PhoneShotsBase(config: DeviceConfig) : Base(config) {
     @Test fun a1_onboarding_intro() = snap(onboarding(Step.INTRO, 0))
     @Test fun a2_onboarding_overlay_denied() = snap(onboarding(Step.OVERLAY, 1, tried = true))
     @Test fun a3_onboarding_tile_manual() = snap(onboarding(Step.TILE, 4, tile = false))
@@ -206,6 +220,7 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         val d = c.resources.displayMetrics.density
         val screen = FrameLayout(c).apply { setBackgroundColor(Color.parseColor("#F2F2F2")) }
         screen.addView(TextView(c).apply {
+            tag = ContrastAudit.SKIP_TAG // 다른 앱 흉내(앱 디자인 아님)
             text = "다른 앱 화면(예: 글 읽기)\n\n" + "가장자리 점은 차의 움직임을, 양옆의 짧은 선은 진짜 수평을 보여 줘요. ".repeat(12)
             textSize = 16f; setTextColor(Color.parseColor("#333333")); setPadding((80 * d).toInt(), (40 * d).toInt(), (80 * d).toInt(), 0)
         }, FrameLayout.LayoutParams(-1, -1))
@@ -282,6 +297,7 @@ class PhoneShots : Base(DeviceConfig.PIXEL_5) {
         val d = c.resources.displayMetrics.density
         val screen = FrameLayout(c).apply { setBackgroundColor(Color.parseColor("#F2F2F2")) }
         screen.addView(TextView(c).apply {
+            tag = ContrastAudit.SKIP_TAG // 다른 앱 흉내(앱 디자인 아님)
             text = "다른 앱 화면(예: 글 읽기)\n\n" + "깊이 점: 가장자리 줄은 크고 많이, 안쪽 줄은 작고 옅고 적게 움직여요. ".repeat(12)
             textSize = 16f; setTextColor(Color.parseColor("#333333")); setPadding((80 * d).toInt(), (40 * d).toInt(), (80 * d).toInt(), 0)
         }, FrameLayout.LayoutParams(-1, -1))
@@ -459,5 +475,79 @@ class IconShots : Base(DeviceConfig.PIXEL_5.copy(screenHeight = 1500, screenWidt
         col.addView(row(*listOf(R.drawable.ic_st_lock, R.drawable.ic_st_off, R.drawable.ic_st_warn, R.drawable.ic_st_hidden, R.drawable.ic_st_rest, R.drawable.ic_st_moving)
             .map { small(it, 56, "#FFD23F", "#111111") }.toTypedArray()))
         snap(col)
+    }
+}
+
+// ---------------- v0.11.0 대비 감사: 모든 화면을 다크·글자 200%·강제 다크 흉내로도 ----------------
+/** 다크 모드에서 PhoneShots 전부(캡처 + 대비 감사) */
+class DarkAllShots : PhoneShotsBase(DeviceConfig.PIXEL_5.copy(nightMode = NightMode.NIGHT))
+/** 글자 200% 에서 PhoneShots 전부 */
+class BigFontAllShots : PhoneShotsBase(DeviceConfig.PIXEL_5.copy(fontScale = 2.0f))
+/**
+ * 강제 다크(삼성·샤오미 등 '앱에도 다크 모드 적용') 흉내. 실제 앱은 테마에서 forceDarkAllowed=false 로 막지만(ThemeGuardShots),
+ * 막는 줄이 빠져도 글자가 사라지지 않는지 이중으로 본다(밝은 테마 화면의 배경·글자 색을 HWUI 규칙대로 뒤집어 계산).
+ */
+class ForceDarkSimShots : PhoneShotsBase(DeviceConfig.PIXEL_5) { override val forceDarkSim = true }
+
+/** 눌림·비활성·선택 상태 견본(모든 버튼·칩·체크·탭·스위치·꼬리표) */
+class StateShots : StateShotsBase(DeviceConfig.PIXEL_5.copy(screenHeight = 4200))
+abstract class StateShotsBase(config: DeviceConfig) : Base(config) {
+    private fun sheet(): View {
+        val c = paparazzi.context
+        val d = c.resources.displayMetrics.density
+        val col = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL; setBackgroundResource(R.color.bd_bg); setPadding((16 * d).toInt(), (8 * d).toInt(), (16 * d).toInt(), (16 * d).toInt())
+        }
+        fun row(vararg vs: View) = io.github.manaofacsha.ridedots.ui.widget.FlowLayout(c).apply { vs.forEach { addView(it) } }.also { col.addView(it) }
+        fun lp(v: View) = v.apply { layoutParams = ViewGroup.MarginLayoutParams(-2, -2).apply { setMargins(0, (6 * d).toInt(), (8 * d).toInt(), 0) } }
+        fun label(t: String) = col.addView(TextView(c, null, 0, R.style.Bd_Text_Muted).apply { text = t; setPadding(0, (10 * d).toInt(), 0, 0) })
+        fun states(make: (String) -> View) = row(
+            lp(make("보통")), lp(make("눌림").apply { isPressed = true }), lp(make("꺼짐").apply { isEnabled = false }))
+        val buttons = listOf(R.style.Bd_Button to "흰", R.style.Bd_Button_Yellow to "노랑", R.style.Bd_Button_Pink to "분홍",
+            R.style.Bd_Button_Lime to "라임", R.style.Bd_Button_Link to "링크", R.style.Bd_TextButton to "글자")
+        for ((st, nm) in buttons) { label("버튼 · $nm"); states { s -> android.widget.Button(c, null, 0, st).apply { text = s } } }
+        label("버튼 · 하늘(홈 쉼 토글)")
+        states { s -> android.widget.Button(c, null, 0, R.style.Bd_Button).apply { setBackgroundResource(R.drawable.bd_btn_sky); setTextColor(c.getColorStateList(R.color.bd_text_enabled)); text = s } }
+        label("칩")
+        row(lp(RadioButton(c, null, 0, R.style.Bd_Chip).apply { text = "안 고름" }), lp(RadioButton(c, null, 0, R.style.Bd_Chip).apply { text = "고름"; isChecked = true }),
+            lp(RadioButton(c, null, 0, R.style.Bd_Chip).apply { text = "눌림"; isPressed = true }), lp(RadioButton(c, null, 0, R.style.Bd_Chip).apply { text = "꺼짐"; isEnabled = false }),
+            lp(RadioButton(c, null, 0, R.style.Bd_Chip).apply { text = "고름·꺼짐"; isChecked = true; isEnabled = false }))
+        label("체크(동의 항목)")
+        row(lp(android.widget.CheckBox(c, null, 0, R.style.Bd_Check).apply { text = "안 고름" }), lp(android.widget.CheckBox(c, null, 0, R.style.Bd_Check).apply { text = "고름"; isChecked = true }),
+            lp(android.widget.CheckBox(c, null, 0, R.style.Bd_Check).apply { text = "꺼짐"; isEnabled = false }))
+        label("하단 탭")
+        col.addView(LinearLayout(c).apply {
+            listOf("홈" to R.drawable.ic_tab_home, "설정" to R.drawable.ic_tab_settings, "기록" to R.drawable.ic_tab_research, "도움말" to R.drawable.ic_tab_info).forEachIndexed { i, (t, ic) ->
+                addView(TextView(c, null, 0, R.style.Bd_Tab).apply {
+                    text = t; setCompoundDrawablesRelativeWithIntrinsicBounds(0, ic, 0, 0); compoundDrawableTintList = compoundDrawableTintList /* 앱처럼 XML drawableTop 과 같게: 스타일 색조 다시 적용 */; isSelected = i == 0; isPressed = i == 2
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                })
+            }
+        })
+        label("스위치")
+        for ((t, on, en) in listOf(Triple("켜짐", true, true), Triple("꺼짐", false, true), Triple("꺼짐·못 바꿈", false, false), Triple("켜짐·못 바꿈", true, false)))
+            col.addView(android.widget.Switch(c, null, 0, R.style.Bd_Switch).apply { text = t; isChecked = on; isEnabled = en })
+        label("꼬리표 · 슬라이더")
+        row(lp(TextView(c, null, 0, R.style.Bd_Tag).apply { text = "v0.11.0" }))
+        col.addView(SeekBar(c, null, 0, R.style.Seek).apply { max = 10; progress = 4; layoutParams = LinearLayout.LayoutParams(-1, (56 * d).toInt()) })
+        col.addView(SeekBar(c, null, 0, R.style.Seek).apply { max = 10; progress = 4; isEnabled = false; layoutParams = LinearLayout.LayoutParams(-1, (56 * d).toInt()) })
+        label("확인 창 버튼(시스템 버튼 줄 스타일)")
+        states { s -> android.widget.Button(c, null, 0, R.style.Bd_DialogButton).apply { text = s } }
+        return col
+    }
+    @Test fun t1_states() = snap(sheet())
+}
+class StateDarkShots : StateShotsBase(DeviceConfig.PIXEL_5.copy(screenHeight = 4200, nightMode = NightMode.NIGHT))
+class StateFontShots : StateShotsBase(DeviceConfig.PIXEL_5.copy(screenHeight = 6000, fontScale = 2.0f))
+
+/** 실제 폰 경로 막기: 모든 화면 테마가 강제 다크를 끄고, 위젯 기본 스타일이 우리 것으로 정해져 있는지 */
+class ThemeGuardShots : Base(DeviceConfig.PIXEL_5) {
+    @Test fun forceDarkBlocked() {
+        val c = paparazzi.context
+        for (theme in listOf(R.style.AppTheme, R.style.Bd_Dialog, R.style.Bd_DialogWindow)) {
+            val a = c.resources.newTheme().apply { applyStyle(theme, true) }.obtainStyledAttributes(intArrayOf(android.R.attr.forceDarkAllowed))
+            val allowed = a.getBoolean(0, true); a.recycle()
+            org.junit.Assert.assertFalse("테마 $theme 가 강제 다크를 허용함", allowed)
+        }
     }
 }

@@ -102,7 +102,7 @@
                 android:id="@+id/txtResult"
                 style="@style/Bd.Card"
                 android:accessibilityLiveRegion="polite"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>

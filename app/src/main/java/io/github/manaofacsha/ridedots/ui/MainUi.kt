@@ -476,6 +476,8 @@ class MainUi(
                 background = android.graphics.drawable.GradientDrawable().apply {
                     // 칸 사이 틈·칸별 테두리 없이 한 줄 게이지(바깥 테두리는 rowMeter) — 칸이 버튼처럼 보이지 않게(5초 테스트)
                     setColor(ctx.getColor(if (on) fills[k] else R.color.bd_disabled))
+                    // v0.11.0 색약(적록)에선 분홍·라임이 회색처럼 보인다 → 지금 칸만 굵은 테두리(모양으로도 구분)
+                    if (on) setStroke((3 * dp).toInt(), ctx.getColor(R.color.bd_ink))
                 }
             }
         }
@@ -642,10 +644,10 @@ class MainUi(
         v<TextView>(R.id.txtBgBadge).apply {
             text = if (bgOk) "✓ 허용됨" else "✕ 안 됨"
             setBackgroundResource(if (bgOk) R.drawable.bd_card_lime else R.drawable.bd_card_surface)
-            setTextColor(ctx.getColor(if (bgOk) R.color.bd_on_accent else R.color.bd_ink))
+            setTextColor(ctx.getColor(R.color.bd_ink)) // v0.11.0 꼬리표 면이 옅은 톤/흰 면 → 늘 테마 글자색
             contentDescription = if (bgOk) "백그라운드 실행 허용됨" else "백그라운드 실행 안 됨"
         }
-        val onCard = ctx.getColor(if (bgOk) R.color.bd_ink else R.color.bd_on_accent)
+        val onCard = ctx.getColor(R.color.bd_ink) // 카드가 옅은 분홍/흰 면이라 테마 글자색
         v<TextView>(R.id.txtBgTitle).apply { setTextColor(onCard); compoundDrawableTintList = android.content.res.ColorStateList.valueOf(onCard) }
         v<TextView>(R.id.txtBgBody).apply {
             setTextColor(onCard)

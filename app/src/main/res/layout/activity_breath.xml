@@ -37,7 +37,7 @@
         android:layout_marginTop="@dimen/bd_space_m"
         android:background="@drawable/bd_card_pink"
         android:accessibilityLiveRegion="polite"
-        android:textColor="@color/bd_on_accent"
+        android:textColor="@color/bd_ink"
         android:textStyle="bold"
         android:visibility="gone" />
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 하단 탭: 선택 = 노랑 상자 → 검정, 그 밖(눌림 = 종이색 면 포함) → 테마 글자색 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/bd_on_accent" />
+    <item android:color="@color/bd_ink" />
+</selector>

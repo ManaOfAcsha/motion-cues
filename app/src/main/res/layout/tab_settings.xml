@@ -168,7 +168,7 @@
                     android:layout_weight="1"
                     android:drawableStart="@drawable/ic_battery"
                     android:drawablePadding="@dimen/bd_space_s"
-                    android:drawableTint="@color/bd_on_accent"
+                    android:drawableTint="@color/bd_ink"
                     android:text="앱 잠들지 않게" />
 
                 <TextView
@@ -212,7 +212,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityHeading="true"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_heading"
                 android:textStyle="bold" />
             <TextView
@@ -220,7 +220,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_small" />
             <Button
                 android:id="@+id/btnReset"

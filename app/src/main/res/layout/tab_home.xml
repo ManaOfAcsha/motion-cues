@@ -282,7 +282,7 @@
                     android:layout_height="28dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_bell"
-                    android:tint="@color/bd_on_accent" />
+                    android:tint="@color/bd_ink" />
 
                 <TextView
                     android:id="@+id/txtNoticeTitle"
@@ -291,7 +291,7 @@
                     android:layout_marginStart="@dimen/bd_space_s"
                     android:layout_weight="1"
                     android:accessibilityHeading="true"
-                    android:textColor="@color/bd_on_accent"
+                    android:textColor="@color/bd_ink"
                     android:textSize="@dimen/bd_text_body"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -301,7 +301,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_small" />
 
             <Button

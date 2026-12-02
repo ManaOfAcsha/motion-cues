@@ -76,7 +76,7 @@ class Bd(val ctx: Context) {
         contentDescription = t
         textSize = 17f
         setPadding(0, px(6), 0, 0)
-        if (onAccent) setTextColor(ctx.getColor(R.color.bd_on_accent))
+        if (onAccent) setTextColor(ctx.getColor(R.color.bd_ink))
     }
 
     /** v0.10.0 '자세히 ▸' + 접힌 내용(처음엔 접힘). 반환한 두 뷰를 차례로 붙인다. */
@@ -173,18 +173,13 @@ object ConsentViews {
         return sv
     }
 
-    private fun inkOnAccent(v: View) {
-        if (v is TextView) v.setTextColor(v.context.getColor(R.color.bd_on_accent))
-        if (v is ViewGroup) for (i in 0 until v.childCount) inkOnAccent(v.getChildAt(i))
-    }
-
-    private fun onAccent(b: Bd, t: CharSequence) = b.body(t).apply { setTextColor(b.ctx.getColor(R.color.bd_on_accent)) }
+    private fun onAccent(b: Bd, t: CharSequence) = b.body(t).apply { setTextColor(b.ctx.getColor(R.color.bd_ink)) }
 
     private fun intro(b: Bd, col: LinearLayout, a: Actions) {
         col.addView(b.tag("연구 참여 · 1/4"))
         col.addView(b.title(ConsentText.INTRO_TITLE))
         val card = b.card(R.drawable.bd_card_sky, *ConsentText.INTRO_SHORT.map { (i, t) -> b.iconLine(i, t, onAccent = true) }.toTypedArray())
-        b.fold(*ConsentText.INTRO.map { onAccent(b, Bd.rich("• $it")) }.toTypedArray()).forEach { card.addView(it.also { v -> (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_on_accent)) }) }
+        b.fold(*ConsentText.INTRO.map { onAccent(b, Bd.rich("• $it")) }.toTypedArray()).forEach { card.addView(it.also { v -> (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_ink)) }) }
         col.addView(card)
         col.addView(b.button("다음", R.style.Bd_Button_Yellow) { a.next() })
         col.addView(b.button(ConsentText.LATER_BUTTON) { a.later() })
@@ -220,13 +215,13 @@ object ConsentViews {
             full += b.muted(item.note)
             b.fold(*full.toTypedArray()).forEach { card.addView(it) }
             card.addView(b.check(Bd.rich(item.check)) { c -> if (c) on += item else on -= item; refresh() }.apply { isChecked = item in on })
-            // 분홍 카드 위 글자는 다크 모드에서도 검정(대비 4.5:1)
-            if (item == ConsentText.HEALTH) inkOnAccent(card)
+            // v0.11.0: 예전엔 분홍 카드 안 글자를 전부 검정으로 칠해 다크 모드 체크 칩(어두운 면) 글자가 사라졌다(1.1:1).
+            // 이제 카드는 옅은 톤이라 각 글자는 원래 색(테마·칩 상태색)을 그대로 쓴다.
             col.addView(card)
         }
         val where = b.card(R.drawable.bd_card_lime, *ConsentText.WHERE_SHORT.map { (i, t) -> b.iconLine(i, t, onAccent = true) }.toTypedArray())
         b.fold(*ConsentText.WHERE.map { onAccent(b, "• $it") }.toTypedArray()).forEach { v ->
-            (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_on_accent)); where.addView(v)
+            (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_ink)); where.addView(v)
         }
         col.addView(where)
         col.addView(b.button("개인정보처리방침", R.style.Bd_Button_Link) { a.privacy() })
@@ -245,7 +240,7 @@ object ConsentViews {
             b.iconLine("✓", "탑승이 끝나면 요약을 보내요", onAccent = true),
             b.iconLine("👀", "내 기록 › 보낸 데이터 보기", onAccent = true))
         b.fold(onAccent(b, "한 번 누르기를 물었으면 답한 뒤, 아니면 하루 뒤에 보내요. 참여를 시작하기 전에 탄 기록은 보내지 않아요. 그만두기도 내 기록 탭 > 연구 참여에 있어요."))
-            .forEach { v -> (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_on_accent)); card.addView(v) }
+            .forEach { v -> (v as? TextView)?.setTextColor(b.ctx.getColor(R.color.bd_ink)); card.addView(v) }
         col.addView(card)
         if (offerProfile) col.addView(b.button("나에 대한 질문 (선택)", R.style.Bd_Button_Yellow) { a.profile() })
         col.addView(b.button("닫기") { a.later() })
@@ -289,7 +284,7 @@ class ProfileActivity : Activity() {
         }
         if (c.health) {
             col.addView(b.card(R.drawable.bd_card_pink, b.heading("편두통·어지럼 진단"),
-                b.body("진단받은 적이 있나요?").apply { setTextColor(getColor(R.color.bd_on_accent)) },
+                b.body("진단받은 적이 있나요?").apply { setTextColor(getColor(R.color.bd_ink)) },
                 b.chips(listOf("yes" to "예", "no" to "아니요", "na" to "답하지 않음"), migraine) { migraine = it }))
         }
         col.addView(b.button("저장", R.style.Bd_Button_Yellow) {
@@ -323,8 +318,8 @@ class SentDataActivity : Activity() {
             fun kind(k: String) = when (k) { "consent" -> "동의 기록"; "profile" -> "나에 대한 정보"; "ride" -> "탑승 요약"; "deletion" -> "삭제 요청"; else -> k }
             s.pending.filter { it.method == "create" }.forEach { op ->
                 col.addView(b.card(R.drawable.bd_card_yellow,
-                    b.heading("보낼 예정 · ${kind(op.kind)}").apply { setTextColor(ctx.getColor(R.color.bd_on_accent)) },
-                    b.body(ResearchSchema.describe(op.fields.orEmpty())).apply { setTextColor(ctx.getColor(R.color.bd_on_accent)) }))
+                    b.heading("보낼 예정 · ${kind(op.kind)}").apply { setTextColor(ctx.getColor(R.color.bd_ink)) },
+                    b.body(ResearchSchema.describe(op.fields.orEmpty())).apply { setTextColor(ctx.getColor(R.color.bd_ink)) }))
             }
             s.sent.sortedByDescending { it.sentMs }.forEach { x ->
                 col.addView(b.card(R.drawable.bd_card_surface,

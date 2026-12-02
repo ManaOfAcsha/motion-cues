@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테두리 없는 글자 버튼(자세히·건너뛰기·확인 창 버튼 줄): 꺼짐은 흐린 색(바탕 대비 5.7:1 이상)으로 켜짐과 구분 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="@color/bd_ink_disabled" />
+    <item android:color="@color/bd_ink" />
+</selector>

@@ -22,7 +22,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityHeading="true"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_heading"
                 android:textStyle="bold"
                 android:text="멀미 줄이는 요령" />
@@ -32,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingMultiplier="1.25"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:text="@string/tips_text" />
             <Button
                 android:id="@+id/btnBreath"
@@ -48,13 +48,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/bd_space_s"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:contentDescription="요령 근거 자세히" />
             <TextView
                 android:id="@+id/txtFoldTips"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_small"
                 android:visibility="gone"
                 android:text="@string/tips_detail" />
@@ -161,14 +161,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityHeading="true"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_heading"
                 android:textStyle="bold" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:text="@string/disclaimer_short" />
         </LinearLayout>
     </LinearLayout>

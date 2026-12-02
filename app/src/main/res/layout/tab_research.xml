@@ -31,23 +31,23 @@
 
         <!-- 내 예보(기기 안 학습): 상태 한 줄 + 학습 진행 막대 -->
         <LinearLayout android:id="@+id/cardModel" style="@style/Bd.Card" android:background="@drawable/bd_card_sky">
-            <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_on_accent" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="내 예보" />
+            <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_ink" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="내 예보" />
             <TextView
                 android:id="@+id/txtModelHeadline"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFamily="sans-serif-black"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_body"
                 android:textStyle="bold" />
             <LinearLayout android:id="@+id/boxModelBars" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_s" android:orientation="vertical" />
-            <Button android:id="@+id/btnModelMore" style="@style/Bd.TextButton" android:textColor="@color/bd_on_accent" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <Button android:id="@+id/btnModelMore" style="@style/Bd.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <TextView
                 android:id="@+id/txtModelDetails"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_small" />
         </LinearLayout>
 
@@ -101,36 +101,36 @@
 
         <!-- 나의 멀미 패턴: '불편해요' 기록으로 개인 시작점을 배워 미리 알림 -->
         <LinearLayout android:id="@+id/cardPattern" style="@style/Bd.Card" android:background="@drawable/bd_card_lime">
-            <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_on_accent" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="멀미 패턴" />
+            <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_ink" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="멀미 패턴" />
             <TextView
                 android:id="@+id/txtPatternHeadline"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFamily="sans-serif-black"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_body"
                 android:textStyle="bold" />
             <LinearLayout android:id="@+id/boxPatternBars" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_s" android:orientation="vertical" />
-            <Button android:id="@+id/btnPatternMore" style="@style/Bd.TextButton" android:textColor="@color/bd_on_accent" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <Button android:id="@+id/btnPatternMore" style="@style/Bd.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <LinearLayout android:id="@+id/boxPatternMore" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <TextView
                     android:id="@+id/txtPatternDetails"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/bd_on_accent"
+                    android:textColor="@color/bd_ink"
                     android:textSize="@dimen/bd_text_small" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:textColor="@color/bd_on_accent"
+                    android:textColor="@color/bd_ink"
                     android:textSize="@dimen/bd_text_small"
                     android:text="연구 기록을 켜지 않아도 동작해요. 흔들림 노출량과 '불편해요' 시각만 이 휴대폰 안에 저장하고 밖으로 보내지 않아요('연구 참여' 중이고 건강 정보에 동의했다면 '불편해요' 시점(분)만 탑승 요약에 들어가요). 근거: 멀미 시작점은 사람마다 크게 다르지만 같은 사람 안에서는 꽤 일정해요(Irmak 등 2021). 미리 알림의 효과 자체는 아직 검증되지 않았어요." />
                 <Button
                     android:id="@+id/btnPatternClear"
                     style="@style/Bd.TextButton"
-                    android:textColor="@color/bd_on_accent"
+                    android:textColor="@color/bd_ink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="멀미 패턴 기록 지우기"
@@ -140,14 +140,14 @@
 
         <!-- 효과 있나: 점 켬/끔 평균 멀미 점수 막대 2개 -->
         <LinearLayout android:id="@+id/cardEffect" style="@style/Bd.Card" android:background="@drawable/bd_card_yellow">
-            <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_on_accent" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="점이 효과 있나?" />
+            <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_ink" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="점이 효과 있나?" />
             <TextView
                 android:id="@+id/txtEffectHeadline"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFamily="sans-serif-black"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_body"
                 android:textStyle="bold" />
             <TextView
@@ -155,16 +155,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textStyle="bold"
                 android:text="멀미 점수 (짧을수록 편해요)" />
             <LinearLayout android:id="@+id/boxEffectBars" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/bd_space_s" android:orientation="vertical" />
-            <Button android:id="@+id/btnEffectMore" style="@style/Bd.TextButton" android:textColor="@color/bd_on_accent" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <Button android:id="@+id/btnEffectMore" style="@style/Bd.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <TextView
                 android:id="@+id/txtEffectDetails"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_small" />
             <Button
                 android:id="@+id/btnEffectStart"
@@ -181,21 +181,21 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:text="연구 기록" />
             <TextView
                 android:id="@+id/txtResearchIntro"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_small"
                 android:text="이 폰에만 저장 · 보내지 않아요" />
-            <Button android:id="@+id/btnResearchMore" style="@style/Bd.TextButton" android:textColor="@color/bd_on_accent" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <Button android:id="@+id/btnResearchMore" style="@style/Bd.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <TextView
                 android:id="@+id/txtResearchMore"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_small"
                 android:text="탑승마다 시간·흔들림 요약(탑승 후 질문을 켰다면 그 답도)만 이 휴대폰 안에 저장해요. 위치·이름·연락처는 저장하지 않아요. 이 기록은 인터넷으로 보내지 않아요(아래 '연구 참여'를 따로 켠 경우에만 동의한 요약을 보내요)." />
         </LinearLayout>
@@ -271,7 +271,7 @@
         <!-- 연구 참여(선택, 기본 꺼짐): 동의한 사람만 요약을 연구 서버로 보낸다. 문구: research/ConsentText.kt -->
         <LinearLayout android:id="@+id/cardStudy" style="@style/Bd.Card" android:background="@drawable/bd_card_sky">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_on_accent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="연구 참여" />
+                <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_ink" android:layout_width="wrap_content" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="연구 참여" />
                 <TextView style="@style/Bd.Tag" android:background="@drawable/bd_card_surface" android:textColor="@color/bd_ink" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/bd_space_s" android:text="선택" />
             </LinearLayout>
             <TextView
@@ -280,7 +280,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFamily="sans-serif-black"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_body"
                 android:textStyle="bold" />
             <TextView
@@ -288,13 +288,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/bd_on_accent" />
-            <Button android:id="@+id/btnStudyMore" style="@style/Bd.TextButton" android:textColor="@color/bd_on_accent" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                android:textColor="@color/bd_ink" />
+            <Button android:id="@+id/btnStudyMore" style="@style/Bd.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             <TextView
                 android:id="@+id/txtStudyDetail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:textSize="@dimen/bd_text_small" />
             <Button
                 android:id="@+id/btnStudyJoin"
@@ -327,7 +327,7 @@
                 android:id="@+id/swStudyWifi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:text="와이파이에서만" />
             <Button
                 android:id="@+id/btnStudyPrivacy"
@@ -347,13 +347,13 @@
         </LinearLayout>
 
         <LinearLayout style="@style/Bd.Card" android:background="@drawable/bd_card_lime">
-            <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_on_accent" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="혼자 실험하기" />
+            <TextView style="@style/Bd.Text.Heading" android:textColor="@color/bd_ink" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="혼자 실험하기" />
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:lineSpacingExtra="4dp"
-                android:textColor="@color/bd_on_accent"
+                android:textColor="@color/bd_ink"
                 android:text="@string/self_experiment_steps" />
             <Button
                 android:id="@+id/btnProtocol"

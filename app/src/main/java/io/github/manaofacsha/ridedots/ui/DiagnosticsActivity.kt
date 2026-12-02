@@ -161,7 +161,7 @@ class DiagnosticsActivity : Activity() {
                     .apply { topMargin = pad }
             }
             val verdict = TextView(ctx).apply {
-                textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(ctx.getColor(R.color.bd_on_accent))
+                textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(ctx.getColor(R.color.bd_ink))
                 accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             }
             col.addView(verdict); card(verdict, R.drawable.bd_card_yellow)

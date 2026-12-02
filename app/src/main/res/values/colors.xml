@@ -8,11 +8,17 @@
     <!-- 선·글자·그림자 -->
     <color name="bd_ink">#111111</color>
     <color name="bd_ink_muted">#3D3A35</color>
+    <color name="bd_ink_disabled">#66615A</color>  <!-- 테두리 없는 글자 버튼의 꺼짐(바탕 5.7:1) -->
     <color name="bd_shadow">#111111</color>
     <!-- 강조색: 위의 글자는 늘 bd_on_accent(검정) -->
     <color name="bd_yellow">#FFD23F</color>
     <color name="bd_pink">#FF7AA8</color>
     <color name="bd_sky">#7CC8FF</color>
-    <color name="bd_lime">#B8F25B</color>
+    <color name="bd_lime">#ADE05F</color>  <!-- v0.11.0 #B8F25B → 살짝 낮춤(켜짐 토글 눈부심) -->
     <color name="bd_on_accent">#111111</color>
+    <!-- v0.11.0 넓은 면(정보 카드·꼬리표·알림 카드)용 옅은 톤: 위 글자는 bd_ink(테마 따라감). 원색은 누르는 것·지금 상태에만 -->
+    <color name="bd_yellow_soft">#FFF1BF</color>
+    <color name="bd_pink_soft">#FFE3EC</color>
+    <color name="bd_sky_soft">#E0F1FF</color>
+    <color name="bd_lime_soft">#ECF8D4</color>
 </resources>
