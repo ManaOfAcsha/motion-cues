@@ -26,6 +26,9 @@ tap(){ # 화면 글자로 누르기
   set -- $b; [ -z "${1:-}" ] && return 1
   "$ADB" shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); return 0
 }
+ko(){ # 점검은 한국어 글자로 누르므로 기기 언어와 상관없이 앱 언어를 한국어로 고정
+  "$ADB" shell cmd locale set-app-locales $P --locales ko-KR >/dev/null 2>&1 || true
+}
 windows(){ "$ADB" shell dumpsys window windows | grep -oE "Window\{[^ ]+ u0 RideDots-[LRTB]" | sort -u | wc -l | tr -d ' '; }
 edge_diff(){ # 두 화면 캡처의 왼쪽 가장자리 띠(폭 5%)에서 달라진 픽셀 수
   python3 - "$1" "$2" <<'PY'
@@ -61,6 +64,7 @@ PY
 }
 check(){ # $1 기대 창 수, $2 이름
   "$ADB" shell am force-stop $P; "$ADB" shell appops set $P SYSTEM_ALERT_WINDOW allow; "$ADB" shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+  ko
   "$ADB" shell am start -W -n $P/.ui.MainActivity >/dev/null; sleep 8
   tap "건너뛰기"; sleep 3; tap "계속" && { sleep 2; tap "Allow" || tap "허용"; sleep 2; }
   "$ADB" exec-out screencap -p > /tmp/smoke-off.png
@@ -92,6 +96,7 @@ put_prefs(){ # $1 = <map> 안에 넣을 XML 조각
   printf '%s' "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><boolean name=\"onboarding_done\" value=\"true\" />$1</map>" | "$ADB" shell "run-as $P sh -c 'cat > shared_prefs/ridedots.xml'"
 }
 start_and_check(){ # $1 이름, $2 기대 창 수, $3 켠 뒤 기다릴 초
+  ko
   "$ADB" shell am start -W -n $P/.ui.MainActivity >/dev/null; sleep 6
   "$ADB" exec-out screencap -p > /tmp/smoke-off.png
   tap "시작" || { say "✗ $1: '시작' 버튼을 못 찾음"; fail=1; return; }
