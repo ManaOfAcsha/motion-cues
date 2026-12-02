@@ -168,7 +168,7 @@ service cloud.firestore {
         && data().keys().hasAll(['schema', 'consent_ver', 'consent_date', 'consent_ride', 'consent_health',
                                  'consent_profile', 'consent_overseas', 'age19', 'korea', 'app_ver'])
         && data().schema == 1
-        && data().consent_ver in ['1', '2']
+        && data().consent_ver in ['1', '2', '3']
         && isDate(data().consent_date) && recentDate(data().consent_date)
         && data().consent_ride == true
         && data().consent_overseas == true
@@ -211,8 +211,8 @@ service cloud.firestore {
           // 건강 관련 필드는 건강 정보 별도 동의가 있을 때만
           && (participant(uid).consent_health == true
               || !request.resource.data.keys().hasAny(['misc_max', 'misc_end', 'onset_min', 'quick_feel', 'weak_score']))
-          // v0.8.0 동의 문구 2판 항목은 2판에 동의한 사람만
-          && (participant(uid).consent_ver == '2'
+          // v0.8.0 동의 문구 2판 항목은 2판(v0.15.0부터 간편 3판 포함)에 동의한 사람만
+          && (participant(uid).consent_ver in ['2', '3']
               || !request.resource.data.keys().hasAny(['dot_style', 'remedy', 'longest_use_min', 'stopped_in_vehicle', 'quick_feel', 'weak_score']));
         allow delete: if signedIn(uid);
         allow read, update: if false;

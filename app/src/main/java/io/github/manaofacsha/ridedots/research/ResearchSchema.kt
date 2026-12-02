@@ -15,7 +15,9 @@ object ResearchSchema {
     /** 동의 문구 버전. 문구(ConsentText)를 바꾸면 올리고 서버 규칙의 consent_ver 허용 목록에도 추가한다. */
     /** v0.8.0: "2" = 설문 없는 지표(점 모양·완화법·화면 연속 사용·타는 중 끔, 건강: 한 번 누르기·짐작한 불편) 추가 */
     const val CONSENT_VER = "2"
-    val CONSENT_VERS = setOf("1", "2")
+    /** v0.15.0 간편 참여(시작 안내 단계·확인 창 한 번). 보여 준 문구가 전문 동의서(2판)와 달라 따로 기록한다. 서버 규칙에도 있음. */
+    const val CONSENT_VER_QUICK = "3"
+    val CONSENT_VERS = setOf("1", "2", "3")
     /** 동의 문구 2판부터 보내는 필드(1판 동의자에게는 보내지 않는다) */
     val V2_FIELDS = setOf("dot_style", "remedy", "longest_use_min", "stopped_in_vehicle", "quick_feel", "weak_score")
     const val SCHEMA = 1L
@@ -186,7 +188,7 @@ object ResearchSchema {
         row["screen_use"]?.takeIf { it in SCREEN_USES }?.let { m["screen_use"] = it }
         row["seat_dir"]?.takeIf { it in SEAT_DIRS }?.let { m["seat_dir"] = it }
         int("survey_delay_min", "survey_delay_s", 0, 10_080, div = 60)
-        val v2 = c.version == "2"
+        val v2 = c.version == "2" || c.version == ResearchSchema.CONSENT_VER_QUICK // v0.15.0 간편(3판)도 건강 아닌 2판 항목은 보냄
         if (v2) row["dot_style"]?.takeIf { it in DOT_STYLES }?.let { m["dot_style"] = it }
         if (v2) {
             row["remedy"]?.takeIf { it in REMEDIES }?.let { m["remedy"] = it }

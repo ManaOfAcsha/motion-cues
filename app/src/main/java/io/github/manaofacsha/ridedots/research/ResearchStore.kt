@@ -78,7 +78,7 @@ class ResearchStore(val file: File) {
 
     /** 참여 시작. 조건(19세·한국·필수 동의)이 안 맞으면 false. */
     fun join(c: Consent, appVer: String, androidMajor: Int, nowMs: Long): Boolean = synchronized(LOCK) {
-        if (!c.canJoin || c.version != ResearchSchema.CONSENT_VER) return false
+        if (!c.canJoin || (c.version != ResearchSchema.CONSENT_VER && c.version != ResearchSchema.CONSENT_VER_QUICK)) return false
         val cur = load()
         if (cur.phase != Phase.NONE) return false
         save(State(

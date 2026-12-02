@@ -117,6 +117,7 @@ def check(name, got, want_ok):
 
 
 def main():
+    extra_tokens = []
     a_uid, a = sign_up()
     b_uid, b = sign_up()
     created = []  # (path, token)
@@ -156,6 +157,13 @@ def main():
         check("1판 동의자가 2판 항목(점 모양) 보내기", create(f"{P(a_uid)}/rides", f"{DID}-03", ride(dot_style="depth"), a), False)
         check("1판·건강 동의 없이 한 번 누르기", create(f"{P(a_uid)}/rides", f"{DID}-03", ride(quick_feel=2), a), False)
         check("B 가 A 탑승 지우기", call("DELETE", f"{DOCS}/{P(a_uid)}/rides/{DID}-00", token=b)[0], False)
+        # v0.15.0 간편 참여(3판): 건강 아닌 2판 항목은 허용, 건강 항목은 거부
+        c_uid, c_tok = sign_up(); extra_tokens.append(c_tok)
+        s = create("participants", c_uid, consent(consent_ver="3"), c_tok); check("C 간편 동의(3판)", s, True)
+        created.append((P(c_uid), c_tok))
+        s = create(f"{P(c_uid)}/rides", f"{DID}-00", ride(dot_style="depth", remedy="early"), c_tok); check("C 3판 점 모양·완화법 탑승", s, True)
+        created.append((f"{P(c_uid)}/rides/{DID}-00", c_tok))
+        check("C 3판 멀미 점수(건강 동의 없음)", create(f"{P(c_uid)}/rides", f"{DID}-01", ride(misc_max=5), c_tok), False)
         # 건강 동의한 B
         s = create("participants", b_uid, consent(consent_health=True, consent_profile=True, consent_ver="2"), b); check("B 동의(2판, 건강·프로필 O)", s, True)
         created.append((P(b_uid), b))
@@ -199,7 +207,7 @@ def main():
         for path, tok in reversed(created):
             s, _ = call("DELETE", f"{DOCS}/{path}", token=tok)
             check(f"정리: 자기 문서 지우기 {path.split('/')[-1]}", s, True)
-        for tok in (a, b):
+        for tok in [a, b] + extra_tokens:
             call("POST", f"https://identitytoolkit.googleapis.com/v1/accounts:delete?key={API_KEY}", {"idToken": tok}, extra=ANDROID)
         print(f"남은 테스트 흔적: deletions/{b_uid} 1건(규칙상 앱은 못 지움) → export_research.py --purge-test {b_uid} 로 지움")
         print("TEST_DELETION_UID=" + b_uid)

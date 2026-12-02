@@ -40,14 +40,14 @@ object Research {
     fun participating(ctx: Context): Boolean = state(ctx).phase == ResearchStore.Phase.ACTIVE
 
     /**
-     * v0.14.0 한 번에 참여(회장 지시 2026-12-02 '체크하면 참여하는 거고'): 시작 안내의 체크박스나 확인 창 한 번.
-     * 필수 항목(탑승 요약·익명 계정 미국 보관)만 동의한다. 멀미 점수(건강 정보)·내 정보는 법상 따로 동의가 필요해 보내지 않는다.
-     * 만 19세 이상·한국 거주는 체크 글귀에 적고 그 체크로 확인한다.
+     * 간편 참여(v0.14.0 회장 지시 '체크하면 참여하는 거고', v0.15.0 고지 보강).
+     * 필수 항목(탑승 요약, 익명 계정 미국 보관)만 동의한다. 멀미 점수(건강 정보)와 내 정보는 법상 따로 동의가 필요해 보내지 않는다.
+     * 화면에는 OnboardingContent.STUDY_BODY 와 대상(만 19세 이상, 한국 거주)을 모두 보여 준 뒤 사용자가 '참여할게요'를 누를 때만 부른다.
+     * 동의 판은 [ResearchSchema.CONSENT_VER_QUICK] 으로 남긴다(전문 동의서 2판과 구분).
      */
-    const val QUICK_TEXT = "탑승 요약 숫자만 익명으로 보내요 · 이름·위치·연락처는 안 받아요 · 언제든 그만두면 지워요"
-    const val QUICK_CHECK = "연구에 참여할게요 (선택 · 만 19세 이상 · 한국 거주)"
     fun quickJoin(ctx: Context): Boolean = join(ctx, ResearchSchema.Consent(
         ride = true, health = false, profile = false, overseas = true, age19 = true, korea = true,
+        version = ResearchSchema.CONSENT_VER_QUICK,
     ))
 
     fun join(ctx: Context, c: ResearchSchema.Consent): Boolean {
