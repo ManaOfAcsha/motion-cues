@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 호흡 도우미·탑승 설문 화면 글(한국어 기본). 영어는 values-en/strings_svc.xml -->
+<resources>
+    <!-- 호흡 도우미 -->
+    <string name="svc_breath_title">호흡 도우미</string>
+    <string name="svc_breath_inhale">들이쉬기</string>
+    <string name="svc_breath_evidence">근거 약함~보통. 어지러우면 멈추세요.</string>
+    <string name="svc_breath_vibe">진동 박자</string>
+    <string name="svc_breath_vibe_desc">진동으로 박자를 알려요. 들이쉴 때 한 번, 내쉴 때 두 번</string>
+    <string name="svc_breath_done">끝내기</string>
+
+    <!-- 탑승 설문 -->
+    <string name="svc_survey_title">탑승 설문</string>
+    <string name="svc_survey_scale">0은 괜찮음, 10은 구토예요. 6부터 메스꺼움이에요.</string>
+    <string name="svc_survey_level">멀미 정도</string>
+    <string name="svc_survey_ride_q">무엇을 탔나요?</string>
+    <string name="svc_survey_ride_car_front">승용차 앞자리</string>
+    <string name="svc_survey_ride_car_back">승용차 뒷자리</string>
+    <string name="svc_survey_ride_bus">버스</string>
+    <string name="svc_survey_ride_train">기차나 지하철</string>
+    <string name="svc_survey_ride_boat">배</string>
+    <string name="svc_survey_ride_other">기타</string>
+    <string name="svc_survey_screen_q">화면으로 뭘 했나요?</string>
+    <string name="svc_survey_screen_read">글 읽기</string>
+    <string name="svc_survey_screen_read_desc">글 읽기, 기사나 웹툰, 메신저</string>
+    <string name="svc_survey_screen_video">영상 보기</string>
+    <string name="svc_survey_screen_game">게임</string>
+    <string name="svc_survey_screen_mixed">섞어서</string>
+    <string name="svc_survey_screen_little">거의 안 봄</string>
+    <string name="svc_survey_seat_q">어느 쪽을 보고 있었나요? (선택)</string>
+    <string name="svc_survey_seat_forward">앞(가는 방향)</string>
+    <string name="svc_survey_seat_backward">뒤(거꾸로)</string>
+    <string name="svc_survey_seat_sideways">옆</string>
+    <string name="svc_survey_seat_standing">서 있었음</string>
+    <string name="svc_survey_save">저장</string>
+    <string name="svc_survey_skip">건너뛰기</string>
+</resources>

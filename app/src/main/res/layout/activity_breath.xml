@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <TextView style="@style/Bd.Text.Title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="호흡 도우미" />
+        <TextView style="@style/Bd.Text.Title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/svc_breath_title" />
         <!-- v0.10.0: 4초/6초·근거 수준·진동 박자 설명은 ⓘ 창(breath_detail) -->
         <Button
             android:id="@+id/btnBreathInfo"
@@ -57,7 +57,7 @@
         android:gravity="center"
         android:textSize="@dimen/bd_text_title"
         android:textStyle="bold"
-        android:text="들이쉬기" />
+        android:text="@string/svc_breath_inhale" />
     <TextView
         android:id="@+id/txtBreathCount"
         style="@style/Bd.Text.Muted"
@@ -70,7 +70,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/bd_space_m"
-        android:text="근거 약함~보통 · 어지러우면 멈추세요" />
+        android:text="@string/svc_breath_evidence" />
 
     <Switch
         android:id="@+id/swBreathVibe"
@@ -78,8 +78,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/bd_space_m"
         android:checked="true"
-        android:contentDescription="진동으로 박자 알림. 들이쉴 때 한 번, 내쉴 때 두 번"
-        android:text="진동 박자" />
+        android:contentDescription="@string/svc_breath_vibe_desc"
+        android:text="@string/svc_breath_vibe" />
 
     <Button
         android:id="@+id/btnBreathDone"
@@ -87,5 +87,5 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/bd_space_m"
-        android:text="끝내기" />
+        android:text="@string/svc_breath_done" />
 </LinearLayout>

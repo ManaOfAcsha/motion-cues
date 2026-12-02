@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.github.manaofacsha.ridedots.ui.MainActivity
+import io.github.manaofacsha.ridedots.i18n.T
 
 /** 빠른 설정 타일: 누르면 켜짐/꺼짐. 권한이 없으면 앱 화면을 연다. */
 class CueTileService : TileService() {
@@ -61,7 +62,7 @@ class CueTileService : TileService() {
         val t = qsTile ?: return
         t.state = if (CueService.running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         t.label = "RideDots"
-        if (Build.VERSION.SDK_INT >= 29) t.subtitle = if (!CueService.running) "꺼짐" else CueService.statusLine(
+        if (Build.VERSION.SDK_INT >= 29) t.subtitle = if (!CueService.running) T.r("꺼짐", "Off") else CueService.statusLine(
             true, io.github.manaofacsha.ridedots.Prefs(this).systemDots, CueDiagnostics.stalledNow, CueDiagnostics.active)
         t.updateTile()
     }

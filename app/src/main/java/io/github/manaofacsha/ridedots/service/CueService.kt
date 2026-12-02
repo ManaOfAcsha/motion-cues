@@ -46,6 +46,7 @@ import io.github.manaofacsha.ridedots.dose.DoseHistory
 import io.github.manaofacsha.ridedots.settings.Presets
 import io.github.manaofacsha.ridedots.dose.MotionDose
 import io.github.manaofacsha.ridedots.dose.OnsetModel
+import io.github.manaofacsha.ridedots.i18n.T
 import io.github.manaofacsha.ridedots.motion.CuePipeline
 import io.github.manaofacsha.ridedots.motion.HorizonTracker
 import io.github.manaofacsha.ridedots.motion.LowPass
@@ -304,7 +305,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
                 // 점을 띄울 수 없으면 '켜짐'인 척하지 않고 멈춘 뒤 이유를 알린다.
                 running = false; prefs.wasRunning = false
                 // 시작에 실패한 탑승은 배정을 쓰지 않은 것으로 되돌린다(무작위 균형이 몰래 깨지지 않게).
-                postProblemNotification("점을 못 띄웠어요", "'다른 앱 위에 표시'를 켜 주세요")
+                postProblemNotification(T.r("점을 띄우지 못했어요", "Couldn't show the dots"), T.r("'다른 앱 위에 표시'를 켜 주세요", "Turn on \"Display over other apps\""))
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 notifyStateChanged()
@@ -362,7 +363,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             hasGyro = false; pipeline.hasGyro = false
         }
         fallbackMode = useFallback
-        CueDiagnostics.sensorSource = if (useFallback) "가속도계만(간이)" else "선형가속+중력"
+        CueDiagnostics.sensorSource = if (useFallback) T.r("가속도계만(간이)", "Accelerometer only (basic)") else T.r("선형 가속과 중력", "Linear acceleration and gravity")
         CueDiagnostics.registerOk = ok
         return ok
     }
@@ -404,8 +405,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             SensorWatchdog.Action.REPORT_FAILED -> {
                 diag("센서 회복 실패 → 3단계: '누르면 다시 시작' 알림 + 재등록")
                 postRestartNotification(
-                    "점이 멈췄어요",
-                    "센서 신호 없음 · 누르면 다시 시작",
+                    T.r("점이 멈췄어요", "Dots stopped"),
+                    T.r("센서 신호가 없어요. 누르면 다시 시작해요", "No sensor signal. Tap to restart"),
                 )
                 reRegisterSensors(now)
             }
@@ -425,8 +426,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
                 RecoveryPlanner.Act.NOTIFY_STUCK -> {
                     diag("점 창을 다시 만들어도 그려지지 않음 → '누르면 다시 시작' 알림")
                     postRestartNotification(
-                        "점이 멈췄어요",
-                        "그림 멈춤 · 누르면 다시 시작",
+                        T.r("점이 멈췄어요", "Dots stopped"),
+                        T.r("점 그리기가 멈췄어요. 누르면 다시 시작해요", "Drawing stopped. Tap to restart"),
                     )
                 }
                 else -> {}
@@ -457,7 +458,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         if (now - lastPermCheckMs > 3000) {
             lastPermCheckMs = now
             if (overlayOk && !Settings.canDrawOverlays(this)) {
-                postProblemNotification("점이 꺼졌어요", "'다른 앱 위에 표시'가 꺼졌어요")
+                postProblemNotification(T.r("점이 꺼졌어요", "Dots turned off"), T.r("'다른 앱 위에 표시'가 꺼졌어요", "\"Display over other apps\" was turned off"))
                 stopEverything("overlay_lost")
                 return
             }
@@ -479,8 +480,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         d.context = c.label
         d.contextWindow = ctxDet.lastWindow.label
         d.contextFeatures = ctxDet.lastFeatures?.let {
-            String.format(java.util.Locale.US, "상하 %.2f m/s² · 리듬 %.1f Hz · 수평 %.2f · 자기장 %s · 기울기 %.1f° · 손 %d%%",
-                it.vertStd, it.vertFreq, it.horizRms, if (it.magStd < 0) "없음" else String.format(java.util.Locale.US, "%.1fµT", it.magStd),
+            String.format(java.util.Locale.US, T.r("상하 %.2f m/s², 리듬 %.1f Hz, 수평 %.2f, 자기장 %s, 기울기 %.1f°, 손 %d%%",
+                    "vertical %.2f m/s², rhythm %.1f Hz, horizontal %.2f, magnetic %s, tilt %.1f°, hand %d%%"),
+                it.vertStd, it.vertFreq, it.horizRms, if (it.magStd < 0) T.r("없음", "none") else String.format(java.util.Locale.US, "%.1fµT", it.magStd),
                 it.tiltStdDeg, (it.handFraction * 100).toInt())
         } ?: "-"
         // 자동 맞춤: 연구의 무작위 비교 중에는 설정을 바꾸지 않는다(비교가 섞이지 않게).
@@ -509,14 +511,14 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             this, 7, Intent(this, CueService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = "${ctxDet.stable.label} 2분째 · 다 왔으면 끄세요"
+        val text = T.r("${ctxDet.stable.label} 2분째예요. 다 왔으면 끄세요", "${ctxDet.stable.label} for 2 min. Turn off if you've arrived")
         val n = Notification.Builder(this, ALERT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
-            .setContentTitle("내리셨나요?")
+            .setContentTitle(T.r("내리셨나요?", "Did you get off?"))
             .setContentText(text)
             .setAutoCancel(true)
             .setTimeoutAfter(30 * 60_000L)
-            .addAction(Notification.Action.Builder(null, "정지", stop).build())
+            .addAction(Notification.Action.Builder(null, T.r("정지", "Stop"), stop).build())
             .build()
         runCatching { nm.notify(GOTOFF_NOTIF_ID, n) }
     }
@@ -547,13 +549,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             postWarnNotification(fc)
         }
         gaugeLine = when {
-            c == Ctx.WALKING || c == Ctx.STILL -> "${c.label} · 게이지 멈춤"
-            fc != null && onsetDose == null -> "예보 ${fc.level.label}" +
-                (fc.minutesToSoon?.let { m -> if (m == 0) " · 쉬어 가요" else if (fc.level != Forecast.Level.SOON) " · 약 ${m}분 뒤 불편" else "" } ?: "") +
-                (if (fc.learning) " · 배우는 중" else " · 추정")
+            c == Ctx.WALKING || c == Ctx.STILL -> T.r("${c.label}, 게이지 멈춤", "${c.label}, gauge paused")
+            fc != null && onsetDose == null -> T.r("예보 ${fc.level.label}", "Forecast: ${fc.level.label}") +
+                (fc.minutesToSoon?.let { m -> if (m == 0) T.r(", 쉬어 가요", ", take a break") else if (fc.level != Forecast.Level.SOON) T.r(", 약 ${m}분 뒤 불편 예상", ", sick in about $m min") else "" } ?: "") +
+                (if (fc.learning) T.r(", 배우는 중", ", learning") else T.r(", 추정", ", estimate"))
             else -> OnsetModel.gaugeText(dose.dose, profile, warnAt?.takeIf { warnedSec == null && onsetDose == null }?.let { dose.secondsTo(it) })
-                .let { if (onsetDose != null) "$it · 불편 기록됨" else it }
-                .let { if (c.vehicle) "${c.label} · $it" else it }
+                .let { if (onsetDose != null) T.r("$it, 불편 기록됨", "$it, sickness logged") else it }
+                .let { if (c.vehicle) "${c.label}, $it" else it }
         }
         magRate.roll(now); CueDiagnostics.magPerSec = magRate.perSec
         if (now - lastGaugeNotifyMs >= 15_000L) {
@@ -627,25 +629,25 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(WARN_CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(WARN_CHANNEL_ID, "멀미 미리 알림", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "불편해지기 전에 알려 줘요(추정)"
+                NotificationChannel(WARN_CHANNEL_ID, T.r("멀미 미리 알림", "Motion sickness warnings"), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = T.r("불편해지기 전에 알려 줘요(추정)", "Warns you before you start to feel sick (estimate)")
                     setShowBadge(false)
                 }
             )
         }
-        val tag = if (fc != null && fc.learning) "배우는 중" else "추정"
-        val text = "2~3분 앞(바깥)을 보세요 · $tag"
-        val big = "$text\n" + (fc?.reason?.let { "이유: $it" } ?: "평소 불편해지던 때예요")
+        val tag = if (fc != null && fc.learning) T.r("배우는 중", "learning") else T.r("추정", "estimate")
+        val text = T.r("2~3분 동안 앞쪽 바깥을 보세요($tag)", "Look ahead out the window for 2 to 3 min ($tag)")
+        val big = "$text\n" + (fc?.reason?.let { T.r("이유: $it", "Why: $it") } ?: T.r("평소 불편해지던 때예요", "This is when you usually start to feel sick"))
         val n = Notification.Builder(this, WARN_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
-            .setContentTitle("곧 불편할 수 있어요")
+            .setContentTitle(T.r("곧 불편할 수 있어요", "You may feel sick soon"))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(big))
             .setAutoCancel(true)
             .setTimeoutAfter(10 * 60_000L)
             .setContentIntent(breathIntent(5, onset = false, fromWarning = true))
-            .addAction(Notification.Action.Builder(null, "호흡", breathIntent(5, onset = false, fromWarning = true)).build())
-            .addAction(Notification.Action.Builder(null, "불편할 때 누르기", breathIntent(6, onset = true)).build())
+            .addAction(Notification.Action.Builder(null, T.r("호흡하기", "Breathe"), breathIntent(5, onset = false, fromWarning = true)).build())
+            .addAction(Notification.Action.Builder(null, T.r("불편할 때 누르기", "I feel sick"), breathIntent(6, onset = true)).build())
             .build()
         runCatching { nm.notify(WARN_NOTIF_ID, n) }
     }
@@ -667,7 +669,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         // 다시 켜서 살아난 것도 알려 준다(10분에 한 번까지 — 알림 폭탄 방지).
         if (now - lastRecoveredNoticeMs > 10 * 60_000L) {
             lastRecoveredNoticeMs = now
-            postProblemNotification("센서 다시 켰어요", "잠깐 멈췄다 다시 움직여요")
+            postProblemNotification(T.r("센서를 다시 켰어요", "Sensors restarted"), T.r("잠깐 멈췄다가 다시 움직여요", "They paused for a moment and are working again"))
             lastProblem = null
         }
     }
@@ -767,7 +769,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         if (!overlayOk || !showCues) return
         if (!Settings.canDrawOverlays(this) || !addOverlay()) {
             diag("점 창 다시 만들기 실패")
-            postProblemNotification("점이 꺼졌어요", "'다른 앱 위에 표시'를 확인해 주세요")
+            postProblemNotification(T.r("점이 꺼졌어요", "Dots turned off"), T.r("'다른 앱 위에 표시'를 확인해 주세요", "Check \"Display over other apps\""))
             stopEverything("overlay_lost")
         }
     }
@@ -1122,8 +1124,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         val waiting = prefs.pendingSurveyIds.size
         val n = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
-            .setContentTitle(if (waiting > 1) "탑승 설문 ${waiting}건" else "탑승 설문 (10초)")
-            .setContentText("멀미 정도 0~10 고르기")
+            .setContentTitle(if (waiting > 1) T.r("탑승 설문 ${waiting}건", "$waiting ride surveys") else T.r("탑승 설문(10초)", "Ride survey (10 sec)"))
+            .setContentText(T.r("멀미 정도를 0~10 중에 골라 주세요", "Rate your motion sickness from 0 to 10"))
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
@@ -1171,8 +1173,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(restart)
             .setAutoCancel(true)
-            .addAction(Notification.Action.Builder(null, "다시 시작", restart).build())
-            .addAction(Notification.Action.Builder(null, "정지", stop).build())
+            .addAction(Notification.Action.Builder(null, T.r("다시 시작", "Restart"), restart).build())
+            .addAction(Notification.Action.Builder(null, T.r("정지", "Stop"), stop).build())
             .build()
         runCatching { nm.notify(PROBLEM_NOTIF_ID, n) }
         lastProblem = text
@@ -1199,10 +1201,11 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         diag("폰 높이 알림(화면이 ${tiltDeg.toInt()}도로 ${(now - lowSinceMs) / 1000}초)")
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         ensureAlertChannel(nm)
-        val text = "화면이 눈높이에 가까울수록 멀미가 덜했어요. 폰을 조금 들어 앞 유리 쪽에 맞춰 보세요."
+        val text = T.r("화면이 눈높이에 가까울수록 멀미가 덜했어요. 폰을 조금 들어 앞 유리 쪽에 맞춰 보세요.",
+            "Motion sickness was lower when the screen was closer to eye level. Raise your phone a little, toward the windshield.")
         val n = Notification.Builder(this, ALERT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
-            .setContentTitle("폰을 조금 들어 보세요")
+            .setContentTitle(T.r("폰을 조금 들어 보세요", "Raise your phone a little"))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setOnlyAlertOnce(true)
@@ -1215,8 +1218,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private fun ensureAlertChannel(nm: NotificationManager) {
         if (nm.getNotificationChannel(ALERT_CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(ALERT_CHANNEL_ID, "점 문제 알림", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "점이 멈추거나 꺼졌을 때"
+                NotificationChannel(ALERT_CHANNEL_ID, T.r("점 문제 알림", "Dot problems"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = T.r("점이 멈추거나 꺼졌을 때 알려 줘요", "When the dots stop or turn off")
                     setShowBadge(false)
                 }
             )
@@ -1226,8 +1229,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private fun ensureChannel(nm: NotificationManager) {
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "멀미 점 실행 중", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "켜져 있는 동안"
+                NotificationChannel(CHANNEL_ID, T.r("RideDots 실행 중", "RideDots running"), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = T.r("RideDots가 켜져 있는 동안 보여요", "Shown while RideDots is on")
                     setShowBadge(false)
                 }
             )
@@ -1247,19 +1250,19 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         )
         // v0.15.0 알림·타일·홈이 같은 상태를 말하게(검토 지적: 점이 숨어도 알림은 '점 표시 중'이었다).
         val base = statusLine(running, systemMode, CueDiagnostics.stalledNow, CueDiagnostics.active) +
-            if (running && chosenByBandit) "\n이번 방법: ${remedy.short}" else ""
+            if (running && chosenByBandit) T.r("\n이번 방법: ${remedy.short}", "\nThis ride: ${remedy.short}") else ""
         val text = gaugeLine?.let { "$it\n$base" } ?: base
         val b = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_dots)
-            .setContentTitle("RideDots 켜짐")
+            .setContentTitle(T.r("RideDots 켜짐", "RideDots on"))
             .setContentText(text.substringBefore('\n'))
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             // v0.5.0: '속 불편해요' = 나의 멀미 시작점 기록 + 바로 할 일(호흡·눈 감기) 화면.
-            .addAction(Notification.Action.Builder(null, if (onsetDose == null) "불편할 때 누르기" else "호흡하기", breathIntent(4, onset = onsetDose == null)).build())
-            .addAction(Notification.Action.Builder(null, "정지", stop).build())
+            .addAction(Notification.Action.Builder(null, if (onsetDose == null) T.r("불편할 때 누르기", "I feel sick") else T.r("호흡하기", "Breathe"), breathIntent(4, onset = onsetDose == null)).build())
+            .addAction(Notification.Action.Builder(null, T.r("정지", "Stop"), stop).build())
 
         return b.build()
     }
@@ -1360,11 +1363,11 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
         /** 알림·타일·홈이 함께 쓰는 지금 상태 한 줄 */
         fun statusLine(running: Boolean, systemMode: Boolean, stalled: Boolean, active: Boolean): String = when {
-            !running -> "시작하는 중"
-            systemMode -> "예보만 켜짐"
-            stalled -> "센서 다시 켜는 중, 점은 그대로 있어요"
-            !active -> "점 잠깐 숨김, 흔들리면 다시 떠요"
-            else -> "점 표시 중"
+            !running -> T.r("시작하는 중", "Starting")
+            systemMode -> T.r("예보만 켜짐", "Forecast only")
+            stalled -> T.r("센서 다시 켜는 중, 점은 그대로 있어요", "Restarting sensors, dots stay on screen")
+            !active -> T.r("점을 잠깐 숨겼어요, 흔들리면 다시 떠요", "Dots hidden for now, back when it shakes")
+            else -> T.r("점 표시 중", "Showing dots")
         }
 
         /** v0.13.0 지금 점 배치(진단용) */

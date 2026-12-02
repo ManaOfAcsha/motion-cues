@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.github.manaofacsha.ridedots.BuildConfig
+import io.github.manaofacsha.ridedots.i18n.T
 import io.github.manaofacsha.ridedots.R
 import io.github.manaofacsha.ridedots.service.CueService
 import io.github.manaofacsha.ridedots.ui.MainActivity
@@ -133,7 +134,7 @@ object Updater {
             try {
                 checkNow(app, trigger)
             } catch (t: Throwable) {
-                setStatus(app, "확인 실패 · 잠시 뒤 다시 (${t.javaClass.simpleName})")
+                setStatus(app, T.r("확인하지 못했어요. 잠시 뒤에 다시 해요(${t.javaClass.simpleName})", "Couldn't check. Will retry soon (${t.javaClass.simpleName})"))
             } finally {
                 done?.invoke()
             }
@@ -143,10 +144,10 @@ object Updater {
     private fun checkNow(ctx: Context, trigger: Trigger) {
         cleanupOld(ctx)
         if (isWifiOnly(ctx) && trigger != Trigger.MANUAL && isMetered(ctx)) {
-            setStatus(ctx, "와이파이 연결 시 확인")
+            setStatus(ctx, T.r("와이파이에 연결되면 확인해요", "Will check on Wi-Fi"))
             return
         }
-        setStatus(ctx, "확인 중…")
+        setStatus(ctx, T.r("확인 중", "Checking"))
         // 시도 시각을 먼저 기록: 오프라인일 때 화면을 열 때마다 다시 접속하지 않게(v0.2.2).
         sp(ctx).edit().putLong(K_LAST_CHECK, System.currentTimeMillis()).apply()
         val json = httpGet(UpdateCore.LATEST_JSON_URL, UpdateCore.MAX_JSON_BYTES.toLong(), null)
@@ -161,14 +162,14 @@ object Updater {
             s.getString(K_READY_SHA, null), if (trigger == Trigger.MANUAL) null else s.getString(K_BAD, null),
             bucket = bucket(ctx), manual = trigger == Trigger.MANUAL,
         )) {
-            UpdateCore.Decision.HELD -> { setStatus(ctx, "${info.versionName} · 배포 잠시 멈춤"); return }
-            UpdateCore.Decision.NOT_YET -> { setStatus(ctx, "${info.versionName} · 차례대로 배포 중"); return }
-            UpdateCore.Decision.NONE -> { setStatus(ctx, "최신 · ${BuildConfig.VERSION_NAME}"); return }
+            UpdateCore.Decision.HELD -> { setStatus(ctx, T.r("${info.versionName}: 배포를 잠시 멈췄어요", "${info.versionName}: rollout paused")); return }
+            UpdateCore.Decision.NOT_YET -> { setStatus(ctx, T.r("${info.versionName}: 차례대로 배포하는 중이에요", "${info.versionName}: rolling out gradually")); return }
+            UpdateCore.Decision.NONE -> { setStatus(ctx, T.r("최신 버전이에요(${BuildConfig.VERSION_NAME})", "Up to date (${BuildConfig.VERSION_NAME})")); return }
             UpdateCore.Decision.TOO_NEW_ANDROID -> {
-                setStatus(ctx, "${info.versionName} · 이 폰에선 못 써요"); return
+                setStatus(ctx, T.r("${info.versionName}: 이 폰에서는 쓸 수 없어요", "${info.versionName}: not available for this phone")); return
             }
             UpdateCore.Decision.KNOWN_BAD -> {
-                setStatus(ctx, "${info.versionName} · 파일 검증 실패, 안 받음"); return
+                setStatus(ctx, T.r("${info.versionName}: 파일 검증에 실패해서 받지 않았어요", "${info.versionName}: file check failed, not downloaded")); return
             }
             UpdateCore.Decision.ALREADY_READY -> Unit
             UpdateCore.Decision.DOWNLOAD -> {
@@ -179,7 +180,7 @@ object Updater {
     }
 
     private fun download(ctx: Context, info: UpdateInfo): Boolean {
-        setStatus(ctx, "${info.versionName} 받는 중…")
+        setStatus(ctx, T.r("${info.versionName} 받는 중", "Downloading ${info.versionName}"))
         val target = apkFile(ctx, info.versionCode)
         val tmp = File(dir(ctx), "download.tmp")
         tmp.delete()
@@ -188,7 +189,7 @@ object Updater {
         if (problem != null) {
             tmp.delete()
             sp(ctx).edit().putString(K_BAD, UpdateCore.key(info)).apply()
-            setStatus(ctx, "안전 검사 실패로 버림: $problem")
+            setStatus(ctx, T.r("안전 검사에 실패해서 지웠어요: $problem", "Deleted after failing the safety check: $problem"))
             return false
         }
         target.delete()
@@ -203,16 +204,16 @@ object Updater {
 
     /** 검증 실패 이유(쉬운 말) 또는 null(통과). */
     private fun verify(ctx: Context, f: File, info: UpdateInfo): String? {
-        if (!UpdateCore.verifySha256(f, info.sha256)) return "파일 지문(sha256)이 다릅니다"
+        if (!UpdateCore.verifySha256(f, info.sha256)) return T.r("파일 지문(sha256)이 달라요", "File fingerprint (sha256) doesn't match")
         val pm = ctx.packageManager
-        val archive = archiveInfo(pm, f) ?: return "APK 를 읽을 수 없습니다"
-        if (archive.packageName != ctx.packageName) return "다른 앱의 파일입니다"
+        val archive = archiveInfo(pm, f) ?: return T.r("APK를 읽을 수 없어요", "Can't read the APK")
+        if (archive.packageName != ctx.packageName) return T.r("다른 앱의 파일이에요", "The file belongs to a different app")
         @Suppress("DEPRECATION")
         val code = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
-        if (code != info.versionCode.toLong()) return "버전 번호가 안내와 다릅니다"
-        if (code <= BuildConfig.VERSION_CODE) return "지금 버전보다 새 버전이 아닙니다"
+        if (code != info.versionCode.toLong()) return T.r("버전 번호가 안내와 달라요", "Version number doesn't match the release info")
+        if (code <= BuildConfig.VERSION_CODE) return T.r("지금 버전보다 새 버전이 아니에요", "Not newer than the current version")
         val mine = pm.getPackageInfo(ctx.packageName, signFlags())
-        if (!UpdateCore.sameSigners(signerHashes(mine), signerHashes(archive))) return "서명이 지금 앱과 다릅니다"
+        if (!UpdateCore.sameSigners(signerHashes(mine), signerHashes(archive))) return T.r("서명이 지금 앱과 달라요", "Signature doesn't match this app")
         return null
     }
 
@@ -326,7 +327,7 @@ object Updater {
 
     fun onReady(ctx: Context, trigger: Trigger) {
         val r = ready(ctx) ?: return
-        setStatus(ctx, "새 버전 ${r.name} 준비됨")
+        setStatus(ctx, T.r("새 버전(${r.name})이 준비됐어요", "New version ${r.name} is ready"))
         when {
             CueService.running -> postReadyNotification(ctx, r, deferred = true)
             trigger == Trigger.JOB && !MainActivity.visible && !io.github.manaofacsha.ridedots.ui.SurveyActivity.visible -> {
@@ -361,8 +362,8 @@ object Updater {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "앱 업데이트", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "새 버전 준비·설치 확인"
+                NotificationChannel(CHANNEL_ID, T.r("앱 업데이트", "App updates"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = T.r("새 버전 준비와 설치 확인", "New version ready and install prompts")
                     setShowBadge(false)
                 }
             )
@@ -375,9 +376,9 @@ object Updater {
             ctx, 20, Intent(ctx, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION_INSTALL_NOW),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = (if (deferred) "내린 뒤 누르면 설치" else "누르면 설치") +
+        val text = (if (deferred) T.r("내린 뒤에 누르면 설치해요", "Tap to install after your ride") else T.r("누르면 설치해요", "Tap to install")) +
             if (r.changes.isNotEmpty()) "\n" + r.changes.take(2).joinToString("\n") { "• $it" } else ""
-        post(ctx, "새 버전 ${r.name}", text, tap)
+        post(ctx, T.r("새 버전 ${r.name}", "New version ${r.name}"), text, tap)
     }
 
     fun post(ctx: Context, title: String, text: String, tap: PendingIntent) {

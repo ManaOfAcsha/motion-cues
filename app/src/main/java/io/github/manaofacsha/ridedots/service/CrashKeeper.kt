@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.os.SystemClock
 import io.github.manaofacsha.ridedots.BuildConfig
+import io.github.manaofacsha.ridedots.i18n.T
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -36,7 +37,7 @@ object CrashKeeper {
             runCatching {
                 val sw = StringWriter(); e.printStackTrace(PrintWriter(sw))
                 val tail = CueDiagnostics.log.format(SystemClock.elapsedRealtime()).lines().takeLast(40).joinToString("\n")
-                append(File(app.filesDir, CRASH_FILE), "=== ${stamp()} v${BuildConfig.VERSION_NAME} 오류로 꺼짐 (스레드 ${t.name})\n$sw\n--- 직전 기록\n$tail\n")
+                append(File(app.filesDir, CRASH_FILE), "=== ${stamp()} v${BuildConfig.VERSION_NAME} " + T.r("오류로 꺼짐(스레드 ${t.name})", "crashed (thread ${t.name})") + "\n$sw\n" + T.r("--- 직전 기록", "--- Log just before") + "\n$tail\n")
             }
             prev?.uncaughtException(t, e)
         }
@@ -46,15 +47,17 @@ object CrashKeeper {
     fun saveTail(ctx: Context) {
         runCatching {
             val text = CueDiagnostics.log.format(SystemClock.elapsedRealtime()).lines().takeLast(200).joinToString("\n")
-            File(ctx.filesDir, TAIL_FILE).writeText("저장 ${stamp()} v${BuildConfig.VERSION_NAME}\n$text\n")
+            File(ctx.filesDir, TAIL_FILE).writeText(T.r("저장", "Saved") + " ${stamp()} v${BuildConfig.VERSION_NAME}\n$text\n")
         }
     }
 
     /** '기록 보내기'에 붙일 글: 꺼진 이유, 오류 기록, 마지막으로 저장된 진단 기록 */
     fun report(ctx: Context): String = buildString {
-        append("--- 최근에 앱이 꺼진 이유(시스템 기록) ---\n").append(exitReasons(ctx).ifEmpty { "(없음 또는 안드로이드 10 이하)" }).append("\n\n")
-        append("--- 오류로 꺼진 기록 ---\n").append(read(File(ctx.filesDir, CRASH_FILE)).ifEmpty { "(없음)" }).append("\n\n")
-        append("--- 마지막으로 저장된 진단 기록 ---\n").append(read(File(ctx.filesDir, TAIL_FILE)).ifEmpty { "(없음)" })
+        val none = T.r("(없음)", "(none)")
+        append(T.r("--- 최근에 앱이 꺼진 이유(시스템 기록) ---", "--- Recent app exit reasons (system record) ---")).append("\n")
+            .append(exitReasons(ctx).ifEmpty { T.r("(없음, 또는 안드로이드 10 이하)", "(none, or Android 10 and below)") }).append("\n\n")
+        append(T.r("--- 오류로 꺼진 기록 ---", "--- Crash log ---")).append("\n").append(read(File(ctx.filesDir, CRASH_FILE)).ifEmpty { none }).append("\n\n")
+        append(T.r("--- 마지막으로 저장된 진단 기록 ---", "--- Last saved diagnostics log ---")).append("\n").append(read(File(ctx.filesDir, TAIL_FILE)).ifEmpty { none })
     }
 
     fun exitReasons(ctx: Context): String {
@@ -63,25 +66,25 @@ object CrashKeeper {
             val am = ctx.getSystemService(ActivityManager::class.java)
             am.getHistoricalProcessExitReasons(ctx.packageName, 0, 6).joinToString("\n") { i ->
                 "${SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(Date(i.timestamp))} ${reasonName(i.reason)}" +
-                    (i.description?.let { ", $it" } ?: "") + ", 중요도 ${i.importance}"
+                    (i.description?.let { ", $it" } ?: "") + T.r(", 중요도 ${i.importance}", ", importance ${i.importance}")
             }
         }.getOrDefault("")
     }
 
     private fun reasonName(r: Int): String = when (r) {
-        ApplicationExitInfo.REASON_ANR -> "응답 없음(ANR)"
-        ApplicationExitInfo.REASON_CRASH -> "오류(CRASH)"
-        ApplicationExitInfo.REASON_CRASH_NATIVE -> "오류(NATIVE)"
-        ApplicationExitInfo.REASON_LOW_MEMORY -> "메모리 부족"
-        ApplicationExitInfo.REASON_USER_REQUESTED -> "사용자가 강제 종료"
-        ApplicationExitInfo.REASON_USER_STOPPED -> "사용자가 앱 중지"
-        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "자원 과다 사용"
-        ApplicationExitInfo.REASON_SIGNALED -> "시스템 신호(절전 등)"
-        ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "권한 바뀜"
-        ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "의존 프로세스 종료"
-        ApplicationExitInfo.REASON_EXIT_SELF -> "앱이 스스로 종료"
-        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "시작 실패"
-        else -> "기타($r)"
+        ApplicationExitInfo.REASON_ANR -> T.r("응답 없음(ANR)", "Not responding (ANR)")
+        ApplicationExitInfo.REASON_CRASH -> T.r("오류(CRASH)", "Crash")
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> T.r("오류(NATIVE)", "Native crash")
+        ApplicationExitInfo.REASON_LOW_MEMORY -> T.r("메모리 부족", "Low memory")
+        ApplicationExitInfo.REASON_USER_REQUESTED -> T.r("사용자가 강제 종료", "Force-stopped by user")
+        ApplicationExitInfo.REASON_USER_STOPPED -> T.r("사용자가 앱 중지", "Stopped by user")
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> T.r("자원 과다 사용", "Excessive resource use")
+        ApplicationExitInfo.REASON_SIGNALED -> T.r("시스템 신호(절전 등)", "System signal (e.g. power saving)")
+        ApplicationExitInfo.REASON_PERMISSION_CHANGE -> T.r("권한 바뀜", "Permission changed")
+        ApplicationExitInfo.REASON_DEPENDENCY_DIED -> T.r("의존 프로세스 종료", "Dependent process died")
+        ApplicationExitInfo.REASON_EXIT_SELF -> T.r("앱이 스스로 종료", "App exited by itself")
+        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> T.r("시작 실패", "Startup failed")
+        else -> T.r("기타($r)", "Other ($r)")
     }
 
     private fun stamp() = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())

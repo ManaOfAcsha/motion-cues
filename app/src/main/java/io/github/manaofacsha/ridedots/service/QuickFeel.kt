@@ -10,6 +10,7 @@ import android.content.Intent
 import io.github.manaofacsha.ridedots.Prefs
 import io.github.manaofacsha.ridedots.R
 import io.github.manaofacsha.ridedots.ai.Ai
+import io.github.manaofacsha.ridedots.i18n.T
 import io.github.manaofacsha.ridedots.research.Research
 import io.github.manaofacsha.ridedots.research.SessionLog
 
@@ -23,20 +24,20 @@ object QuickFeel {
     const val EXTRA_FEEL = "feel"
     private const val CHANNEL = "quick_feel"
     const val NOTIF_ID = 9
-    val LABELS = listOf("😀 괜찮음", "😐 조금", "🤢 불편")
+    val LABELS: List<String> get() = listOf(T.r("😀 괜찮음", "😀 Fine"), T.r("😐 조금", "😐 A little"), T.r("🤢 불편", "🤢 Sick"))
 
     fun post(ctx: Context, rideId: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "탑승 끝 한 번 누르기", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "가끔 탑승이 어땠는지 묻기(설정에서 끔)"
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, T.r("탑승 후 한 번 묻기", "Quick after-ride check"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = T.r("가끔 탑승이 어땠는지 물어요. 설정에서 끌 수 있어요", "Sometimes asks how your ride went. You can turn this off in Settings")
                 setShowBadge(false)
             })
         }
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_dots)
-            .setContentTitle("방금 탑승 어땠어요?")
-            .setContentText("하나만 눌러요 · 안 해도 돼요")
+            .setContentTitle(T.r("방금 탑승은 어땠어요?", "How was that ride?"))
+            .setContentText(T.r("하나만 누르면 돼요. 안 해도 괜찮아요", "Just tap one. It's optional"))
             .setAutoCancel(true)
             .setTimeoutAfter(6 * 3_600_000L)
         LABELS.forEachIndexed { feel, label ->
