@@ -39,7 +39,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:accessibilityTraversalAfter="@+id/btnPrimary"
-            android:text="건너뛰기" />
+            android:text="@string/study_onboarding_skip" />
     </LinearLayout>
 
     <ScrollView
@@ -112,7 +112,7 @@
                     style="@style/Bd.Button.Link"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="개인정보처리방침" />
+                    android:text="@string/study_privacy_policy" />
             </LinearLayout>
 
             <TextView
@@ -138,11 +138,11 @@
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_marginEnd="@dimen/bd_space_m"
-            android:contentDescription="이전 단계로"
+            android:contentDescription="@string/study_onboarding_back_desc"
             android:drawableStart="@drawable/ic_arrow_back"
             android:drawablePadding="4dp"
             android:drawableTint="@color/bd_ink"
-            android:text="이전"
+            android:text="@string/study_onboarding_back"
             android:visibility="gone" />
 
         <Button

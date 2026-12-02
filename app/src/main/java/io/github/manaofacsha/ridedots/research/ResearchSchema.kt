@@ -1,5 +1,6 @@
 package io.github.manaofacsha.ridedots.research
 
+import io.github.manaofacsha.ridedots.i18n.T
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -228,7 +229,9 @@ object ResearchSchema {
 
     /** 시간대 5구간: 0 새벽(0~5시) · 1 출근(6~9) · 2 낮(10~15) · 3 퇴근(16~19) · 4 밤(20~23) */
     fun timeBand(hour: Int): Int = when (hour) { in 0..5 -> 0; in 6..9 -> 1; in 10..15 -> 2; in 16..19 -> 3; else -> 4 }
-    val TIME_BANDS = listOf("새벽(0~5시)", "출근 시간(6~9시)", "낮(10~15시)", "퇴근 시간(16~19시)", "밤(20~23시)")
+    val TIME_BANDS: List<String> get() = listOf(
+        T.r("새벽(0~5시)", "Early morning (0 to 5 h)"), T.r("출근 시간(6~9시)", "Morning commute (6 to 9 h)"),
+        T.r("낮(10~15시)", "Daytime (10 to 15 h)"), T.r("퇴근 시간(16~19시)", "Evening commute (16 to 19 h)"), T.r("밤(20~23시)", "Night (20 to 23 h)"))
 
     fun cleanVer(v: String): String = Regex("^[0-9]+\\.[0-9]+\\.[0-9]+").find(v)?.value ?: "0.0.0"
 
@@ -237,53 +240,85 @@ object ResearchSchema {
         return (v * f).roundToLong() / f
     }
 
-    /** 사람이 읽는 이름(‘보낸 데이터 보기’) */
-    val LABELS: Map<String, String> = mapOf(
-        "ride_seq" to "참여 후 몇 번째 탑승", "week" to "주(연도-주차)", "weekday" to "요일(1=월)", "time_band" to "시간대",
-        "duration_min" to "탑승 시간(5분 단위)", "condition" to "점 조건", "assignment" to "조건 정한 방법", "preset" to "상황 설정",
-        "dot_size_dp" to "점 크기", "dot_count" to "점 개수", "opacity_pct" to "진하기(%)", "sensitivity_pct" to "민감도(%)",
-        "auto_hide" to "움직일 때만 보이기", "horizon" to "수평선", "settings_changed" to "도중에 설정 바꿈",
-        "sensor_source" to "센서 종류", "sensor_stalls" to "센서 멈춤 횟수", "end_reason" to "끝난 이유",
-        "mean_acc" to "평균 흔들림(m/s²)", "p95_acc" to "큰 흔들림(m/s²)", "moving_fraction" to "움직인 비율",
-        "visible_fraction" to "점 보인 비율", "screen_off_min" to "화면 꺼진 시간(분)",
-        "msdv_lat" to "좌우 느린 흔들림 양", "msdv_lon" to "앞뒤 느린 흔들림 양", "lowfreq_energy" to "아주 느린 흔들림",
-        "phone_pitch_med" to "폰 기울기(도)", "dose_msdv" to "흔들림 노출량", "surveyed" to "설문 답함",
-        "ride_type" to "탈것", "screen_use" to "화면으로 한 일", "seat_dir" to "앉은 방향", "survey_delay_min" to "설문까지 걸린 시간(분)",
-        "dot_style" to "점 모양", "remedy" to "완화법", "longest_use_min" to "화면 연속 사용 최장(분)", "stopped_in_vehicle" to "타는 중에 직접 끔",
-        "quick_feel" to "탑승 끝 한 번 누르기(0 괜찮음·1 조금·2 불편)", "weak_score" to "수동 신호로 짐작한 불편(0~0.7)",
-        "misc_max" to "가장 심했던 멀미(0~10)", "misc_end" to "설문 때 멀미(0~10)", "onset_min" to "'속 불편해요' 누른 때(분)",
-        "consent_ver" to "동의 문구 버전", "consent_date" to "동의한 날", "consent_ride" to "탑승 요약 동의",
-        "consent_health" to "건강 정보 동의", "consent_profile" to "나에 대한 정보 동의", "consent_overseas" to "익명 계정 국외 보관 동의",
-        "age19" to "만 19세 이상", "korea" to "한국 거주", "app_ver" to "앱 버전", "android_major" to "안드로이드 버전",
-        "age_band" to "나이대", "sex" to "성별", "mssq_child" to "평소 멀미(12살 전)", "mssq_adult" to "평소 멀미(최근 10년)",
-        "migraine" to "편두통·어지럼 진단", "deleted" to "지운 문서 수", "schema" to "형식 번호",
+    /** 사람이 읽는 이름('보낸 데이터 보기'). 키(서버 필드 이름)는 그대로, 보이는 이름만 언어에 따라 바뀐다. */
+    val LABELS: Map<String, String> get() = mapOf(
+        "ride_seq" to T.r("참여 후 몇 번째 탑승", "Ride number since joining"), "week" to T.r("주(연도-주차)", "Week (year-week)"),
+        "weekday" to T.r("요일(1=월)", "Weekday (1 = Mon)"), "time_band" to T.r("시간대", "Time of day"),
+        "duration_min" to T.r("탑승 시간(5분 단위)", "Ride length (5-minute steps)"), "condition" to T.r("점 조건", "Dot condition"),
+        "assignment" to T.r("조건 정한 방법", "How the condition was set"), "preset" to T.r("상황 설정", "Situation preset"),
+        "dot_size_dp" to T.r("점 크기", "Dot size"), "dot_count" to T.r("점 개수", "Dot count"),
+        "opacity_pct" to T.r("진하기(%)", "Opacity (%)"), "sensitivity_pct" to T.r("민감도(%)", "Sensitivity (%)"),
+        "auto_hide" to T.r("움직일 때만 보이기", "Show only when moving"), "horizon" to T.r("수평선", "Horizon line"),
+        "settings_changed" to T.r("도중에 설정 바꿈", "Settings changed during ride"),
+        "sensor_source" to T.r("센서 종류", "Sensor type"), "sensor_stalls" to T.r("센서 멈춤 횟수", "Sensor stalls"),
+        "end_reason" to T.r("끝난 이유", "Why it ended"),
+        "mean_acc" to T.r("평균 흔들림(m/s²)", "Average shaking (m/s²)"), "p95_acc" to T.r("큰 흔들림(m/s²)", "Strong shaking (m/s²)"),
+        "moving_fraction" to T.r("움직인 비율", "Share of time moving"),
+        "visible_fraction" to T.r("점 보인 비율", "Share of time dots were visible"), "screen_off_min" to T.r("화면 꺼진 시간(분)", "Screen-off time (min)"),
+        "msdv_lat" to T.r("좌우 느린 흔들림 양", "Side-to-side slow sway"), "msdv_lon" to T.r("앞뒤 느린 흔들림 양", "Front-to-back slow sway"),
+        "lowfreq_energy" to T.r("아주 느린 흔들림", "Very slow sway"),
+        "phone_pitch_med" to T.r("폰 기울기(도)", "Phone tilt (degrees)"), "dose_msdv" to T.r("흔들림 노출량", "Motion exposure"),
+        "surveyed" to T.r("설문 답함", "Answered survey"),
+        "ride_type" to T.r("탈것", "Vehicle"), "screen_use" to T.r("화면으로 한 일", "Screen activity"),
+        "seat_dir" to T.r("앉은 방향", "Seat direction"), "survey_delay_min" to T.r("설문까지 걸린 시간(분)", "Time until survey (min)"),
+        "dot_style" to T.r("점 모양", "Dot style"), "remedy" to T.r("완화법", "Relief method"),
+        "longest_use_min" to T.r("화면을 가장 오래 이어 본 시간(분)", "Longest continuous screen use (min)"),
+        "stopped_in_vehicle" to T.r("타는 중에 직접 끔", "Turned off during ride"),
+        "quick_feel" to T.r("탑승 끝 한 번 누르기(0 괜찮음, 1 조금, 2 불편)", "One-tap rating at ride end (0 fine, 1 a little, 2 uncomfortable)"),
+        "weak_score" to T.r("수동 신호로 짐작한 불편(0~0.7)", "Discomfort estimated from passive signals (0 to 0.7)"),
+        "misc_max" to T.r("가장 심했던 멀미(0~10)", "Worst motion sickness (0 to 10)"),
+        "misc_end" to T.r("설문 때 멀미(0~10)", "Motion sickness at survey time (0 to 10)"),
+        "onset_min" to T.r("'속 불편해요' 누른 때(분)", "When \"I feel sick\" was tapped (min)"),
+        "consent_ver" to T.r("동의 문구 버전", "Consent text version"), "consent_date" to T.r("동의한 날", "Consent date"),
+        "consent_ride" to T.r("탑승 요약 동의", "Ride summary consent"),
+        "consent_health" to T.r("건강 정보 동의", "Health data consent"), "consent_profile" to T.r("내 정보 동의", "About-you consent"),
+        "consent_overseas" to T.r("익명 계정 국외 보관 동의", "Consent to store anonymous account abroad"),
+        "age19" to T.r("만 19세 이상", "19 or older"), "korea" to T.r("한국 거주", "Lives in South Korea"),
+        "app_ver" to T.r("앱 버전", "App version"), "android_major" to T.r("안드로이드 버전", "Android version"),
+        "age_band" to T.r("나이대", "Age group"), "sex" to T.r("성별", "Sex"),
+        "mssq_child" to T.r("평소 멀미(12살 이전)", "Usual motion sickness (before age 12)"),
+        "mssq_adult" to T.r("평소 멀미(최근 10년)", "Usual motion sickness (last 10 years)"),
+        "migraine" to T.r("편두통, 어지럼 진단", "Migraine or dizziness diagnosis"), "date" to T.r("날짜", "Date"),
+        "deleted" to T.r("지운 문서 수", "Documents deleted"), "schema" to T.r("형식 번호", "Format version"),
     )
 
     /** 값 코드 → 사람이 읽는 말(서버에는 코드 그대로 감) */
-    val VALUE_LABELS: Map<String, String> = mapOf(
-        "cues_on" to "점 보임", "cues_off" to "점 숨김(비교용)", "cues_failed" to "점을 못 띄움", "cues_system" to "예보만(점은 시스템 것)",
-        "uniform" to "균일한 점", "depth" to "깊이 점", "early" to "이른 미리 알림",
-        "random_block" to "앱이 무작위로", "manual" to "직접",
-        "default" to "기본", "video" to "영상·게임", "reading" to "글 읽기", "citybus" to "시내버스", "highway" to "고속도로",
-        "sensitive" to "멀미 심함", "trainboat" to "기차·배", "custom" to "직접 설정",
-        "user" to "직접 끔", "interrupted" to "앱이 강제 종료됨", "overlay_lost" to "권한이 꺼짐", "system" to "시스템이 끝냄", "short" to "30초 미만",
-        "linear+gravity" to "표준 센서", "accel_fallback" to "간이 센서",
-        "car_front" to "승용차 앞자리", "car_back" to "승용차 뒷자리", "bus" to "버스", "train_subway" to "기차·지하철", "boat" to "배", "other" to "기타",
-        "little" to "거의 안 봄", "game" to "게임", "mixed" to "섞어서",
-        "forward" to "앞(가는 방향)", "backward" to "뒤", "sideways" to "옆", "standing" to "서 있음",
-        "f" to "여성", "m" to "남성", "na" to "답하지 않음", "yes" to "예", "no" to "아니요",
+    val VALUE_LABELS: Map<String, String> get() = mapOf(
+        "cues_on" to T.r("점 보임", "Dots shown"), "cues_off" to T.r("점 숨김(비교용)", "Dots hidden (for comparison)"),
+        "cues_failed" to T.r("점을 못 띄움", "Dots failed to show"), "cues_system" to T.r("예보만(점은 시스템 기능)", "Forecast only (system dots)"),
+        "uniform" to T.r("균일한 점", "Uniform dots"), "depth" to T.r("깊이 점", "Depth dots"), "early" to T.r("이른 미리 알림", "Early alert"),
+        "random_block" to T.r("앱이 무작위로", "Randomly by the app"), "manual" to T.r("직접", "Manually"),
+        "default" to T.r("기본", "Default"), "video" to T.r("영상, 게임", "Video, games"), "reading" to T.r("글 읽기", "Reading"),
+        "citybus" to T.r("시내버스", "City bus"), "highway" to T.r("고속도로", "Highway"),
+        "sensitive" to T.r("멀미 심함", "Strong motion sickness"), "trainboat" to T.r("기차, 배", "Train, boat"), "custom" to T.r("직접 설정", "Custom"),
+        "user" to T.r("직접 끔", "Turned off by you"), "interrupted" to T.r("앱이 강제 종료됨", "App was force-closed"),
+        "overlay_lost" to T.r("권한이 꺼짐", "Permission turned off"), "system" to T.r("시스템이 끝냄", "Ended by the system"),
+        "short" to T.r("30초 미만", "Under 30 seconds"),
+        "linear+gravity" to T.r("표준 센서", "Standard sensor"), "accel_fallback" to T.r("간이 센서", "Basic sensor"),
+        "car_front" to T.r("승용차 앞자리", "Car, front seat"), "car_back" to T.r("승용차 뒷자리", "Car, back seat"), "bus" to T.r("버스", "Bus"),
+        "train_subway" to T.r("기차, 지하철", "Train, subway"), "boat" to T.r("배", "Boat"), "other" to T.r("기타", "Other"),
+        "little" to T.r("거의 안 봄", "Barely used"), "game" to T.r("게임", "Games"), "mixed" to T.r("섞어서", "Mixed"),
+        "forward" to T.r("앞(가는 방향)", "Forward (direction of travel)"), "backward" to T.r("뒤", "Backward"),
+        "sideways" to T.r("옆", "Sideways"), "standing" to T.r("서 있음", "Standing"),
+        "f" to T.r("여성", "Female"), "m" to T.r("남성", "Male"), "na" to T.r("답하지 않음", "Prefer not to say"),
+        "yes" to T.r("예", "Yes"), "no" to T.r("아니요", "No"),
     )
 
-    fun describe(d: Map<String, Any?>): String = d.entries.filter { it.key != "schema" }.joinToString("\n") { (k, v) ->
-        val value = when {
-            k == "time_band" && v is Long -> TIME_BANDS.getOrElse(v.toInt()) { v.toString() }
-            v is Boolean -> if (v) "예" else "아니요"
-            v is Double -> "%.4f".format(Locale.US, v).trimEnd('0').trimEnd('.')
-            k == "screen_use" && v == "video" -> "영상"
-            k == "screen_use" && v == "reading" -> "글 읽기"
-            v is String && k != "app_ver" && k != "consent_ver" -> VALUE_LABELS[v] ?: v
-            else -> v.toString()
+    fun describe(d: Map<String, Any?>): String {
+        val labels = LABELS
+        val values = VALUE_LABELS
+        val bands = TIME_BANDS
+        return d.entries.filter { it.key != "schema" }.joinToString("\n") { (k, v) ->
+            val value = when {
+                k == "time_band" && v is Long -> bands.getOrElse(v.toInt()) { v.toString() }
+                v is Boolean -> if (v) T.r("예", "Yes") else T.r("아니요", "No")
+                v is Double -> "%.4f".format(Locale.US, v).trimEnd('0').trimEnd('.')
+                k == "screen_use" && v == "video" -> T.r("영상", "Video")
+                k == "screen_use" && v == "reading" -> T.r("글 읽기", "Reading")
+                v is String && k != "app_ver" && k != "consent_ver" -> values[v] ?: v
+                else -> v.toString()
+            }
+            "${labels[k] ?: k}: $value"
         }
-        "${LABELS[k] ?: k}: $value"
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="study_onboarding_skip">Skip</string>
+    <string name="study_onboarding_back">Back</string>
+    <string name="study_onboarding_back_desc">Previous step</string>
+    <string name="study_privacy_policy">Privacy policy</string>
+</resources>

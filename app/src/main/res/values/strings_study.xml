@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 연구 참여, 첫 실행 안내 화면 문구(한국어 기본). 영어는 values-en/strings_study.xml -->
+<resources>
+    <string name="study_onboarding_skip">건너뛰기</string>
+    <string name="study_onboarding_back">이전</string>
+    <string name="study_onboarding_back_desc">이전 단계로</string>
+    <string name="study_privacy_policy">개인정보처리방침</string>
+</resources>
