@@ -26,8 +26,13 @@ tap(){ # 화면 글자로 누르기
   set -- $b; [ -z "${1:-}" ] && return 1
   "$ADB" shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); return 0
 }
-ko(){ # 점검은 한국어 글자로 누르므로 기기 언어와 상관없이 앱 언어를 한국어로 고정
-  "$ADB" shell cmd locale set-app-locales $P --locales ko-KR >/dev/null 2>&1 || true
+# 2026-12-16 기본 언어=영어(전 세계 출시). 점검 언어 LOC: ko=한국어 폰, ja=그 밖의 언어 폰(일본어 번역이 없으니 영어로 나와야 한다).
+# 버튼을 그 언어 글자로 찾으므로, 영어 자리에 한국어(또는 반대)가 나오면 '버튼을 못 찾음'으로 실패한다 = 언어 고르기 검사도 겸한다.
+LOC=ko
+L(){ [ "$LOC" = ko ] && echo "$1" || echo "$2"; } # 사용: L 한국어 영어
+ko(){ # 앱 언어를 LOC 로 고정(안드로이드 13+ 앱별 언어 — 기기 언어와 상관없이 같은 결과). 이름은 예전 호환.
+  local tag=ko-KR; [ "$LOC" = ko ] || tag=ja-JP
+  "$ADB" shell cmd locale set-app-locales $P --locales $tag >/dev/null 2>&1 || true
 }
 windows(){ "$ADB" shell dumpsys window windows | grep -oE "Window\{[^ ]+ u0 RideDots-[LRTB]" | sort -u | wc -l | tr -d ' '; }
 edge_diff(){ # 두 화면 캡처의 왼쪽 가장자리 띠(폭 5%)에서 달라진 픽셀 수
@@ -66,16 +71,16 @@ check(){ # $1 기대 창 수, $2 이름
   "$ADB" shell am force-stop $P; "$ADB" shell appops set $P SYSTEM_ALERT_WINDOW allow; "$ADB" shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
   ko
   "$ADB" shell am start -W -n $P/.ui.MainActivity >/dev/null; sleep 8
-  tap "건너뛰기"; sleep 3; tap "계속" && { sleep 2; tap "Allow" || tap "허용"; sleep 2; }
+  tap "$(L 건너뛰기 Skip)"; sleep 3; tap "$(L 계속 Continue)" && { sleep 2; tap "Allow" || tap "허용"; sleep 2; }
   "$ADB" exec-out screencap -p > /tmp/smoke-off.png
-  tap "시작" || { say "✗ $2: '시작' 버튼을 못 찾음"; fail=1; return; }
+  tap "$(L 시작 Start)" || { say "✗ $2: '시작' 버튼을 못 찾음"; fail=1; return; }
   sleep 7
   local wn; wn=$(windows)
   "$ADB" exec-out screencap -p > /tmp/smoke-on.png
   local px; px=$(edge_diff /tmp/smoke-off.png /tmp/smoke-on.png)
   if [ "$wn" -ne "$1" ]; then say "✗ $2: 점 창 $wn 개 (기대 $1)"; fail=1; else say "✓ $2: 점 창 $wn 개"; fi
   if [ "$px" -lt 200 ]; then say "✗ $2: 가장자리에 점이 그려지지 않음(달라진 픽셀 $px)"; fail=1; else say "✓ $2: 점이 그려짐(달라진 픽셀 $px)"; fi
-  tap "켜져 있어요"; sleep 4
+  tap "$(L "켜져 있어요" Running)"; sleep 4
   wn=$(windows); if [ "$wn" -ne 0 ]; then say "✗ $2: 정지 뒤에도 점 창 $wn 개"; fail=1; else say "✓ $2: 정지하면 점 창 0"; fi
   cp /tmp/smoke-on.png "/tmp/smoke-$2.png"
 }
@@ -83,9 +88,10 @@ run_avd(){ # $1 avd $2 기대 창 수
   boot "$1" || { say "✗ $1 에뮬레이터가 안 켜짐"; fail=1; return; }
   "$ADB" shell settings put system accelerometer_rotation 0; "$ADB" shell settings put system user_rotation 0
   "$ADB" uninstall $P >/dev/null 2>&1; "$ADB" install "$APK" >/dev/null || { say "✗ $1 설치 실패"; fail=1; return; }
-  check "$2" "$1-새로설치"
+  LOC=ko check "$2" "$1-새로설치"
+  LOC=ja check "$2" "$1-새로설치-ja(영어)"
   if [ -n "$PREV" ]; then
-    "$ADB" uninstall $P >/dev/null 2>&1; "$ADB" install "$PREV" >/dev/null && "$ADB" install -r "$APK" >/dev/null && check "$2" "$1-업데이트"
+    "$ADB" uninstall $P >/dev/null 2>&1; "$ADB" install "$PREV" >/dev/null && "$ADB" install -r "$APK" >/dev/null && LOC=ko check "$2" "$1-업데이트"
   fi
 }
 # 설정 조합(개발용 APK 로 설정 파일을 미리 넣는다 — 배포 APK 는 설정 파일을 못 건드린다). v0.15.0 검토 지적.
@@ -99,7 +105,7 @@ start_and_check(){ # $1 이름, $2 기대 창 수, $3 켠 뒤 기다릴 초
   ko
   "$ADB" shell am start -W -n $P/.ui.MainActivity >/dev/null; sleep 6
   "$ADB" exec-out screencap -p > /tmp/smoke-off.png
-  tap "시작" || { say "✗ $1: '시작' 버튼을 못 찾음"; fail=1; return; }
+  tap "$(L 시작 Start)" || { say "✗ $1: '시작' 버튼을 못 찾음"; fail=1; return; }
   sleep "${3:-7}"
   [ "${4:-}" = "screen" ] && { "$ADB" shell input keyevent KEYCODE_SLEEP; sleep 5; "$ADB" shell input keyevent KEYCODE_WAKEUP; sleep 2; "$ADB" shell wm dismiss-keyguard; sleep 4; }
   local wn; wn=$(windows); "$ADB" exec-out screencap -p > /tmp/smoke-on.png
@@ -107,7 +113,7 @@ start_and_check(){ # $1 이름, $2 기대 창 수, $3 켠 뒤 기다릴 초
   if [ "$wn" -ne "$2" ]; then say "✗ $1: 점 창 $wn 개 (기대 $2)"; fail=1; else say "✓ $1: 점 창 $wn 개"; fi
   if [ "$px" -lt 200 ]; then say "✗ $1: 점이 그려지지 않음(달라진 픽셀 $px)"; fail=1; else say "✓ $1: 점이 그려짐(달라진 픽셀 $px)"; fi
   cp /tmp/smoke-on.png "/tmp/smoke-$1.png"
-  tap "켜져 있어요"; sleep 3
+  tap "$(L "켜져 있어요" Running)"; sleep 3
 }
 combos(){
   [ -z "$DEBUG_APK" ] && { say "(개발용 APK 없음 — 설정 조합 검사 건너뜀)"; return; }

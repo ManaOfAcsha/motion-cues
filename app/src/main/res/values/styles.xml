@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 네오 브루탈리즘 테마·위젯 스타일. 규칙은 docs/DESIGN.md -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">RideDots</string>
-    <string name="tile_label">RideDots</string>
+    <string name="app_name" translatable="false">RideDots</string>
+    <string name="tile_label" translatable="false">RideDots</string>
 
     <style name="Base.AppTheme" parent="Platform.AppTheme">
         <!-- v0.11.0 삼성·샤오미 등 '앱에도 다크 모드 강제 적용'이 우리 색을 뒤집지 못하게(다크는 values-night 로 직접 그림) -->

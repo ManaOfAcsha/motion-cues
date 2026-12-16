@@ -54,7 +54,7 @@
             android:name=".ui.OnboardingActivity"
             android:enableOnBackInvokedCallback="true"
             android:exported="false"
-            android:label="시작 안내" />
+            android:label="@string/label_onboarding" />
 
         <activity
             android:name=".ui.SurveyActivity"
@@ -66,27 +66,27 @@
         <activity
             android:name=".ui.BreathActivity"
             android:exported="false"
-            android:label="호흡 도우미" />
+            android:label="@string/label_breath" />
 
         <activity
             android:name=".ui.ConsentActivity"
             android:exported="false"
-            android:label="연구 참여" />
+            android:label="@string/label_consent" />
 
         <activity
             android:name=".ui.ProfileActivity"
             android:exported="false"
-            android:label="나에 대한 질문" />
+            android:label="@string/label_profile" />
 
         <activity
             android:name=".ui.SentDataActivity"
             android:exported="false"
-            android:label="보낸 데이터" />
+            android:label="@string/label_sent" />
 
         <activity
             android:name=".ui.DiagnosticsActivity"
             android:exported="false"
-            android:label="진단" />
+            android:label="@string/label_diag" />
 
         <service
             android:name=".service.CueService"
