@@ -28,6 +28,9 @@ object CueLayout {
         return Plan(edges, if (large) LARGE_SCALE else 1f)
     }
 
+    /** 2026-12-17 XR 시제품: 창 하나(XrCueView)의 위·아래 가장자리, 크기는 큰 화면 배율. */
+    fun planXr(): Plan = Plan(listOf(Edge.TOP, Edge.BOTTOM), LARGE_SCALE)
+
     /** 위·아래 띠의 점 개수: 좌우 줄과 같은 간격이 되게(화면 높이에 [dotCount] 개 → 같은 간격으로 폭을 채움). */
     fun countAlong(lengthPx: Float, screenHeightPx: Float, dotCount: Int): Int =
         if (screenHeightPx <= 0f) dotCount else (dotCount * lengthPx / screenHeightPx).let { Math.round(it) }.coerceAtLeast(3)

@@ -47,6 +47,24 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_HORIZON, d.horizon)
         set(v) = sp.edit().putBoolean(K_HORIZON, v).apply()
 
+    /**
+     * 2026-12-17 실험(기본 꺼짐): 지구 고정 가상 수평선. XR 에서는 옅은 긴 선, 폰에서는 기존 좌우 띠 수평선을 켠다.
+     * 지금은 디버그 빌드의 adb 명령(DebugReceiver)으로만 켤 수 있다(설정 화면 토글은 아직 없음).
+     */
+    var horizonLine: Boolean
+        get() = sp.getBoolean(K_HORIZON_LINE, false)
+        set(v) = sp.edit().putBoolean(K_HORIZON_LINE, v).apply()
+
+    /** 2026-12-17 실험(기본 꺼짐): 급한 커브·급제동 때 앱 화면을 잠깐 투명하게(자동 투명화, motion/SeeThrough.kt). 지금은 디버그 adb 명령으로만 켬. */
+    var seeThrough: Boolean
+        get() = sp.getBoolean(K_SEE_THROUGH, false)
+        set(v) = sp.edit().putBoolean(K_SEE_THROUGH, v).apply()
+
+    /** 2026-12-17 실험(기본 꺼짐): 밤·터널(시계 + 주변 밝기)로 점 색·진하기를 부드럽게 바꾸고 자동 투명화를 줄인다(context/OutsideVisibility.kt). 지금은 디버그 adb 명령으로만 켬. */
+    var visibilityAdapt: Boolean
+        get() = sp.getBoolean(K_VIS_ADAPT, false)
+        set(v) = sp.edit().putBoolean(K_VIS_ADAPT, v).apply()
+
     /** 마지막으로 고른 프리셋 id 또는 'custom'. 값이 직접 바뀌면 currentPresetId() 가 custom 을 돌려준다. */
     fun currentPresetId(): String =
         Presets.match(dotSizeDp, dotCount, opacityPct, sensitivityPct, autoHide, cutoffDeciHz, horizon)
@@ -246,6 +264,9 @@ class Prefs(context: Context) {
         const val K_NOTIF_ASKED = "notif_asked"
         const val K_ONBOARDED = "onboarding_done"
         const val K_HORIZON = "horizon"
+        const val K_HORIZON_LINE = "horizon_line_exp"
+        const val K_SEE_THROUGH = "see_through_exp"
+        const val K_VIS_ADAPT = "visibility_adapt_exp"
         const val K_MIGRATED_040 = "migrated_040"
         const val K_AUTO_CTX = "auto_context"
         const val K_FRAME_DOTS = "frame_dots"

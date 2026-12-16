@@ -110,11 +110,29 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         runCatching { windowInfo.addWindowLayoutInfoListener(this, mainExecutor, onWindowLayout) }
+        CueService.seeThroughListener = onSeeThrough
+        onSeeThrough(CueService.seeThroughLevel, CueService.seeThroughActive)
     }
 
     override fun onStop() {
         runCatching { windowInfo.removeWindowLayoutInfoListener(onWindowLayout) }
+        if (CueService.seeThroughListener === onSeeThrough) CueService.seeThroughListener = null
+        applySeeThrough(0f)
         super.onStop()
+    }
+
+    // ---- 2026-12-17 자동 투명화(실험, 기본 꺼짐): 급한 커브·급제동 동안 이 앱 창을 옅게 해 바깥을 보게 한다(L1: 우리 앱 창만) ----
+    private var seeThroughApplied = 0f
+    private val onSeeThrough: (Float, Boolean) -> Unit = { level, _ -> applySeeThrough(level) }
+
+    private fun applySeeThrough(level: Float) {
+        if (kotlin.math.abs(level - seeThroughApplied) < 0.02f && !(level == 0f && seeThroughApplied != 0f)) return
+        seeThroughApplied = level
+        val a = 1f - level * (1f - SEE_THROUGH_MIN_ALPHA)
+        // 창 전체 불투명도(XR 에서는 공중의 앱 창 자체가 옅어진다) + 내용 뷰(창 불투명도를 무시하는 기기 대비).
+        runCatching { window.attributes = window.attributes.also { it.alpha = a } }
+        window.decorView.alpha = a
+        io.github.manaofacsha.ridedots.ui.SeeThroughHooks.onLevel?.invoke(this, level)
     }
 
     override fun onResume() {
@@ -410,6 +428,8 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        /** 자동 투명화 때 앱 창의 최소 불투명도(완전히 사라지면 앱이 꺼진 줄 안다) [추정] */
+        const val SEE_THROUGH_MIN_ALPHA = 0.15f
         private val PLAY_NO_STUDY = setOf(UiAction.STUDY_JOIN, UiAction.STUDY_SENT, UiAction.STUDY_PROFILE, UiAction.STUDY_RETRY, UiAction.STUDY_WITHDRAW)
         private const val REQ_NOTIF = 1
 

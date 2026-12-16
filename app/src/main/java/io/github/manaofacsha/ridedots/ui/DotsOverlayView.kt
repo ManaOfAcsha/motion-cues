@@ -13,7 +13,7 @@ import android.view.View
  * '가려진 화면 위 터치'로 받아, 은행·결제 앱이나 설치 확인 버튼처럼 이를 거부하는 버튼이 눌리지 않을 수 있었다.
  * 점은 흰 테두리가 있는 어두운 원이라 밝은 화면·어두운 화면 모두에서 보인다. 이 뷰는 터치를 받지 않는다.
  */
-class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context) {
+open class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context) {
     constructor(context: Context, rightSide: Boolean) : this(context, if (rightSide) CueLayout.Edge.RIGHT else CueLayout.Edge.LEFT)
     private val rightSide = edge == CueLayout.Edge.RIGHT
     private val horizontalBand = edge == CueLayout.Edge.TOP || edge == CueLayout.Edge.BOTTOM
@@ -26,8 +26,28 @@ class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context
         set(v) { field = v; invalidate() }
     /** 위·아래 띠의 점 간격을 좌우 줄과 맞추려고 화면 높이(px)를 안다. */
     private var screenH = 0f
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 40); style = Paint.Style.FILL }
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE }
+    protected val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 40); style = Paint.Style.FILL }
+    protected val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE }
+
+    /**
+     * 2026-12-17 실험: 바깥이 잘 안 보이는 정도(밤·터널, 0..1, 이미 느리게 바뀌는 값). 테두리를 흰색 → 덜 눈부신 따뜻한 호박색으로,
+     * 속은 더 어둡게 — 어두운 데서 눈부시지 않으면서 윤곽은 보이게. 0 이면 기존 색 그대로.
+     */
+    var lowVis = 0f
+        set(v) {
+            val c = v.coerceIn(0f, 1f)
+            if (kotlin.math.abs(c - field) < 0.01f && !(c == 0f && field != 0f)) return
+            field = c
+            ring.color = warm(Color.WHITE, WARM_RING, c); horizonHalo.color = ring.color
+            fill.color = warm(Color.rgb(40, 40, 40), Color.rgb(20, 16, 12), c); horizonInk.color = fill.color
+            invalidate()
+        }
+
+    protected fun warm(a: Int, b: Int, t: Float): Int = Color.rgb(
+        (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt(),
+        (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(),
+        (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt(),
+    )
 
     var dotSizeDp = 8
         set(v) { field = v; invalidate() }
@@ -38,10 +58,13 @@ class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context
         set(v) { if (field != v) { field = v; invalidate() } }
 
     /** 정규화된 오프셋(-1..1) */
-    private var offX = 0f
-    private var offY = 0f
+    protected var offX = 0f
+        private set
+    protected var offY = 0f
+        private set
     /** 0..1 (자동 숨김·쉼) */
-    private var fade = 1f
+    protected var fade = 1f
+        private set
 
     fun setOffset(x: Float, y: Float) {
         // 0.5px 미만 변화는 다시 그리지 않는다(v0.2.2: 센서 잡음 때문에 정차 중에도 초당 50번 다시 그려 배터리를 썼다).
@@ -78,11 +101,14 @@ class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context
     }
 
     // ---- 인공 수평선(v0.4.0). 두 띠의 짧은 선을 이은 가상의 선이 지구 수평과 나란하게 ----
-    private val horizonInk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 40); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private val horizonHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private var horizonOn = false
-    private var hRoll = 0f
-    private var hPitch = 0f
+    protected val horizonInk = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(40, 40, 40); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    protected val horizonHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    protected var horizonOn = false
+        private set
+    protected var hRoll = 0f
+        private set
+    protected var hPitch = 0f
+        private set
     private var screenW = 0f
     private var screenX = 0f
     private val loc = IntArray(2)
@@ -99,7 +125,7 @@ class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context
     }
 
     /** 피치 1 rad 당 화면 이동(px): 눈과 화면 거리 약 25 cm 로 보고 실제 각도와 맞춘다 [추정]. */
-    private fun pxPerRad(): Float = resources.displayMetrics.ydpi / 0.0254f * 0.25f
+    protected fun pxPerRad(): Float = resources.displayMetrics.ydpi / 0.0254f * 0.25f
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -154,6 +180,11 @@ class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context
         pendingDrawSinceMs = Long.MIN_VALUE
         onDrawn?.invoke()
         if (fade <= 0f) return
+        drawCues(canvas)
+    }
+
+    /** onDraw 본체(진하기 > 0 일 때만). XR 용 [XrCueView] 가 바꿔 그린다. */
+    protected open fun drawCues(canvas: Canvas) {
         // 접이식 기기에서 화면이 바뀌면 밀도도 바뀌므로 매번 읽는다.
         val density = resources.displayMetrics.density
         val w = width.toFloat()
@@ -226,6 +257,8 @@ class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(context
         @Volatile var attachedCount = 0
             private set
 
+        /** 밤·터널 테두리 색(밝기 약 75%, 따뜻한 호박색) [추정] */
+        val WARM_RING = Color.rgb(225, 170, 115)
         const val INNER_DP = 14f
         const val OUTER_DP = 36f
         /** 좌우 최대 이동. v0.1.0 은 56dp 까지 움직여 한쪽 점이 화면 밖으로 사라지고 반대쪽은 본문을 가렸다. */

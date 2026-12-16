@@ -64,6 +64,8 @@ class HorizonTracker(
     var roll = 0f; private set
     var pitchDev = 0f; private set
     var valid = false; private set
+    /** 부드럽게 한 절대 피치(rad). 지구 고정 수평선(XR 실험)용 — 평소 자세를 빼지 않는다. */
+    val pitchAbs: Float get() = pitch
     private var pitch = 0f
     private var baseline = Float.NaN
     private var lastNs = 0L
@@ -92,4 +94,19 @@ class HorizonTracker(
         /** 피치 차이 최대(rad, 약 17°). 이보다 크면 선이 끝에 붙어 있게 */
         const val MAX_DEV = 0.3f
     }
+}
+
+/**
+ * 2026-12-17 XR 시제품(실험, 기본 꺼짐): **지구 고정** 가상 수평선 위치.
+ * 근거: Hemmerich 등 2020 — 지구(세계) 기준으로 고정된 수평선만 멀미를 줄였고, 머리에 붙어 같이 움직이는 선은 효과가 없었다.
+ * 그래서 차량 가속으로 '흔들리는' 선이 아니라, 중력(자세)으로 구한 롤·피치만큼 **반대로** 돌리고 밀어
+ * 실제 지평선이 보일 자리와 겹치게 그린다. 롤: 화면이 시계 방향으로 돌면 선은 반시계(오른쪽이 올라감).
+ * 피치: 화면이 하늘 쪽(+)을 보면 지평선은 화면에서 아래(+y)로.
+ */
+object HorizonLine {
+    data class Placement(val cy: Float, val roll: Float)
+
+    /** [h] 화면 높이(px), [pitch] 절대 피치(rad), [pxPerRad] 화면 1 rad 이 몇 px 인지. cy 는 화면 안(5~95%)으로 제한. */
+    fun place(h: Float, roll: Float, pitch: Float, pxPerRad: Float): Placement =
+        Placement((h / 2f + pitch * pxPerRad).coerceIn(h * 0.05f, h * 0.95f), roll)
 }

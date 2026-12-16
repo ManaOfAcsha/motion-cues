@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 디버그 빌드 전용(2026-12-17 XR 시제품): adb 로 센서 재생·실험 기능을 켜는 수신기. 릴리스 APK 에는 들어가지 않는다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name=".debug.DebugReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver"
+            xmlns:tools="http://schemas.android.com/tools">
+            <intent-filter>
+                <action android:name="io.github.manaofacsha.ridedots.debug.REPLAY" />
+                <action android:name="io.github.manaofacsha.ridedots.debug.SET" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

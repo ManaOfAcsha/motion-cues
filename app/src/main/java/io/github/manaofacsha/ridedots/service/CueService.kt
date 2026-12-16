@@ -86,6 +86,27 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var autoHidePref = true
     private var horizonPref = false
     private val horizon = HorizonTracker()
+    // 2026-12-17 XR 시제품(실험): XR 기기면 점 창 하나(XrCueView)·지구 고정 수평선·자동 투명화
+    private var xrMode = false
+    private var horizonLinePref = false
+    /** 지구 고정 수평선용: 중력 센서(TYPE_GRAVITY = 자이로 융합으로 선형 가속을 뺀 중력)를 한 번 더 부드럽게(0.25초) — 제동·커브에 선이 튀지 않게. */
+    private val horizonLine = HorizonTracker(smoothTauSec = 0.25f)
+    private var seeThroughPref = false
+    private val seeThrough = io.github.manaofacsha.ridedots.motion.SeeThroughDetector()
+    private var lastGyroRate = 0f
+    // 2026-12-17 실험: 밤·터널(바깥이 잘 안 보임) — 시계 + 주변 밝기 + 근접 센서
+    private var visPref = false
+    private val vis = io.github.manaofacsha.ridedots.context.OutsideVisibility()
+    private var visSensorsOn = false
+    private var proxMax = 5f
+    private var lastVisUpdateMs = 0L
+    private var lastVisLogMs = 0L
+    private var appliedAlpha = -1f
+    /** 디버그 센서 재생이 정한 '지금 시각'(밤 구간 시험용). Long.MIN_VALUE 면 실제 시계. */
+    @Volatile private var debugClockEpochMs = Long.MIN_VALUE
+    private var debugClockSetAtMs = 0L
+    /** 디버그 센서 재생 중이면 실제 센서 값은 무시한다(디버그 빌드만). */
+    @Volatile private var replayActive = false
     private var lastFrameAtMs = Long.MIN_VALUE
     private var lastRecoveredNoticeMs = Long.MIN_VALUE / 2
     // v0.6.2 화면 켜짐 회복·그리기 감시·진단 기록
@@ -175,6 +196,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         prefs = Prefs(this)
         prefs.migrate()
         sensors = getSystemService(SENSOR_SERVICE) as SensorManager
+        if (io.github.manaofacsha.ridedots.BuildConfig.DEBUG) debugInstance = this
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -242,6 +264,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         startSens = prefs.sensitivityPct; startAutoHide = prefs.autoHide; startCutoff = prefs.cutoffDeciHz / 10f
         startHorizon = prefs.horizon
         horizon.reset()
+        horizonLine.reset(); seeThrough.reset(); publishSeeThrough(0f, false)
+        vis.reset(); appliedAlpha = -1f
         dose.reset()
         rmetrics.reset()
         profile = runCatching { OnsetModel.profile(DoseHistory(this).read()) }.getOrDefault(OnsetModel.profile(emptyList()))
@@ -365,6 +389,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         fallbackMode = useFallback
         CueDiagnostics.sensorSource = if (useFallback) T.r("가속도계만(간이)", "Accelerometer only (basic)") else T.r("선형 가속과 중력", "Linear acceleration and gravity")
         CueDiagnostics.registerOk = ok
+        // 밤·터널 감지(실험)용 빛·근접 센서는 켜 둔 경우에만 다시 붙인다(전체 해제 뒤 호출되므로 상태를 먼저 비운다).
+        visSensorsOn = false
+        updateVisibilitySensors()
         return ok
     }
 
@@ -813,8 +840,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         overlayDensityDpi = ctx.resources.configuration.densityDpi
         // v0.13.0 화면 크기에 맞춘 배치: 큰 화면(가장 짧은 변 ≥ 600dp)은 위·아래 테두리에도 점, 점·이동 폭 1.25배(CueLayout).
         overlaySw = ctx.resources.configuration.smallestScreenWidthDp
-        val plan = io.github.manaofacsha.ridedots.ui.CueLayout.plan(overlaySw, prefs.frameDots)
+        xrMode = io.github.manaofacsha.ridedots.ui.Xr.isXr(ctx)
+        val plan = layoutPlan(overlaySw)
         cueLayoutNow = plan
+        if (xrMode) return addXrOverlay(ctx, manager, plan)
         val widthPx = (DotsOverlayView.STRIP_WIDTH_DP * plan.scale * density).toInt()
         for (edge in plan.edges) {
             val band = edge == io.github.manaofacsha.ridedots.ui.CueLayout.Edge.TOP || edge == io.github.manaofacsha.ridedots.ui.CueLayout.Edge.BOTTOM
@@ -860,6 +889,39 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
     private var overlaySw = 0
 
+    /** XR 은 좌우만(위·아래 가로 줄이 앱 창을 가로질렀다), 폰·태블릿은 기존 규칙 그대로. */
+    private fun layoutPlan(sw: Int): io.github.manaofacsha.ridedots.ui.CueLayout.Plan =
+        if (xrMode) io.github.manaofacsha.ridedots.ui.CueLayout.planXr()
+        else io.github.manaofacsha.ridedots.ui.CueLayout.plan(sw, prefs.frameDots)
+
+    /** XR: 화면 전체 크기의 투명 창 하나(터치 통과, 불투명도 0.8 이하)에 좌우 가장자리 점과 실험 수평선을 그린다. */
+    private fun addXrOverlay(ctx: Context, manager: WindowManager, plan: io.github.manaofacsha.ridedots.ui.CueLayout.Plan): Boolean {
+        val v = io.github.manaofacsha.ridedots.ui.XrCueView(ctx)
+        v.scale = plan.scale
+        v.onDrawn = { onOverlayDrawn() }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT,
+        )
+        lp.gravity = Gravity.TOP or Gravity.LEFT
+        lp.alpha = alphaFor(prefs.opacityPct)
+        if (Build.VERSION.SDK_INT >= 30) lp.fitInsetsTypes = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+        lp.title = "RideDots-XR"
+        try {
+            manager.addView(v, lp)
+            overlays += v
+        } catch (e: Exception) {
+            removeOverlay()
+            return false
+        }
+        applySettings()
+        diag("점 배치(XR): 창 하나 · 위·아래 가장자리 · 크기 ×${plan.scale}")
+        return true
+    }
+
     private fun onOverlayDrawn() {
         drawRate.tick(SystemClock.elapsedRealtime())
         if (planner.onDraw()) {
@@ -879,12 +941,59 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         // 접이식 기기 안/바깥 화면 전환 등으로 밀도가 바뀌면 띠 창을 다시 만든다.
         // v0.13.0: 펼치기·접기로 화면 크기 등급이 바뀌어도(같은 밀도라도) 배치(좌우/네 변)를 다시 정한다.
         if (running && overlays.isNotEmpty() && (newConfig.densityDpi != overlayDensityDpi ||
-                io.github.manaofacsha.ridedots.ui.CueLayout.plan(newConfig.smallestScreenWidthDp, prefs.frameDots) != cueLayoutNow)) {
+                layoutPlan(newConfig.smallestScreenWidthDp) != cueLayoutNow)) {
             if (!addOverlay()) stopEverything("overlay_lost")
         }
     }
 
     private fun alphaFor(pct: Int) = (pct / 100f).coerceIn(0.2f, 0.8f)
+
+    /** 창 불투명도: 설정값 + (실험) 바깥이 안 보일수록 최대 +15%p (0.8 상한은 그대로 — 터치 통과 조건). */
+    private fun overlayAlpha(): Float = alphaFor(prefs.opacityPct + if (visPref) (VIS_OPACITY_BOOST_PCT * vis.factor).toInt() else 0)
+
+    private fun updateVisibilitySensors() {
+        if (!running) return
+        if (visPref && !visSensorsOn) {
+            sensors.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+            sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let { proxMax = it.maximumRange; sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+            visSensorsOn = true
+            diag("밤·터널 감지 켬(빛 센서 ${sensors.getDefaultSensor(Sensor.TYPE_LIGHT) != null}, 근접 ${sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY) != null})")
+        } else if (!visPref && visSensorsOn) {
+            sensors.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sensors.unregisterListener(this, it) }
+            sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let { sensors.unregisterListener(this, it) }
+            visSensorsOn = false
+        }
+    }
+
+    private fun clockNow(): Long =
+        if (debugClockEpochMs != Long.MIN_VALUE) debugClockEpochMs + (SystemClock.elapsedRealtime() - debugClockSetAtMs) else System.currentTimeMillis()
+
+    /** 디버그 빌드 전용: 센서 재생이 '지금 시각'을 바꾼다(밤 구간 시험). epochMs = Long.MIN_VALUE 면 실제 시계로. */
+    fun debugSetClock(epochMs: Long) {
+        if (!io.github.manaofacsha.ridedots.BuildConfig.DEBUG) return
+        debugClockEpochMs = epochMs; debugClockSetAtMs = SystemClock.elapsedRealtime()
+    }
+
+    /** 0.1초마다(가속 샘플에서): 바깥 보임 정도를 갱신하고 점 색·창 불투명도에 천천히 반영. */
+    private fun visibilityTick(now: Long) {
+        if (!visPref || now - lastVisUpdateMs < 100) return
+        lastVisUpdateMs = now
+        vis.update(clockNow(), java.util.TimeZone.getDefault(), now)
+        for (v in overlays) v.lowVis = vis.factor
+        val a = overlayAlpha()
+        if (kotlin.math.abs(a - appliedAlpha) >= 0.01f) {
+            appliedAlpha = a
+            for (v in overlays) {
+                val lp = v.layoutParams as? WindowManager.LayoutParams ?: continue
+                lp.alpha = a; runCatching { wm?.updateViewLayout(v, lp) }
+            }
+        }
+        if (now - lastVisLogMs >= 1000) {
+            lastVisLogMs = now
+            android.util.Log.i("RideDotsVis", "t=$now factor=%.3f night=%.3f tunnel=${vis.tunnel} lux=%.1f base=%.1f conf=%.2f covered=${vis.covered} alpha=%.2f".format(
+                vis.factor, vis.night, vis.lux, vis.baselineLux, vis.lightConfidence, a))
+        }
+    }
 
     private fun applySettings() {
         // v0.6.0: 기차·배로 인식되면 '기차·배' 프리셋의 움직임 값(민감도·부드러움·수평선)만 잠시 쓴다. 저장된 설정은 그대로.
@@ -896,13 +1005,23 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         pipeline.autoHideEnabled = autoHidePref
         // v0.6.1: 수평선은 사용자가 직접 켰을 때만. 자동 인식이 승용차를 기차·배로 오인해 수평선이 뜬 사례(회장 제보 2026-12-01).
         horizonPref = remedyHorizon ?: prefs.horizon
+        // 2026-12-17 실험 수평선: XR 은 XrCueView 의 지구 고정 긴 선, 폰은 기존 좌우 띠 수평선을 켠다(꺼져 있으면 폰 동작 그대로).
+        horizonLinePref = prefs.horizonLine && xrMode
+        if (prefs.horizonLine && !xrMode) horizonPref = true
+        val stWas = seeThroughPref
+        seeThroughPref = prefs.seeThrough
+        visPref = prefs.visibilityAdapt
+        updateVisibilitySensors()
+        if (!visPref) { vis.reset(); for (v in overlays) v.lowVis = 0f }
+        if (stWas && !seeThroughPref) { seeThrough.reset(); publishSeeThrough(0f, false) }
         val depth = remedyDepth ?: prefs.depthDots
         for (v in overlays) {
             v.dotSizeDp = prefs.dotSizeDp
             v.dotCount = prefs.dotCount
             v.depth = depth
             val lp = v.layoutParams as? WindowManager.LayoutParams ?: continue
-            val a = alphaFor(prefs.opacityPct)
+            val a = overlayAlpha()
+            appliedAlpha = a
             if (lp.alpha != a) {
                 lp.alpha = a
                 runCatching { wm?.updateViewLayout(v, lp) }
@@ -915,6 +1034,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             if (!addOverlay()) stopEverything("overlay_lost")
             return
         }
+        if (key == Prefs.K_HORIZON_LINE || key == Prefs.K_SEE_THROUGH || key == Prefs.K_VIS_ADAPT) { applySettings(); return }
         if (key == null || key in Prefs.VISUAL_KEYS) {
             if (running) settingsChanged = true
             applySettings()
@@ -927,40 +1047,76 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             ?: (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay?.rotation ?: 0
 
     override fun onSensorChanged(e: SensorEvent) {
+        if (replayActive && e.sensor.type != Sensor.TYPE_MAGNETIC_FIELD) return
+        // 빛·근접 센서는 값이 1개뿐이다(values.size == 1) — 없는 칸은 0 으로(2026-12-17 에뮬레이터에서 실제로 죽었던 자리).
+        val v = e.values
+        onSample(e.sensor.type, v[0], if (v.size > 1) v[1] else 0f, if (v.size > 2) v[2] else 0f, e.timestamp)
+    }
+
+    /**
+     * 디버그 빌드 전용: 기록된 센서 값을 계산 경로에 그대로 넣는다(차 없이 에뮬레이터에서 시험, debug/SensorReplay.kt).
+     * 릴리스 빌드에서는 BuildConfig.DEBUG=false 라 아무것도 하지 않고, R8 이 본문을 지운다.
+     */
+    fun debugInject(type: Int, x: Float, y: Float, z: Float, timestampNs: Long) {
+        if (!io.github.manaofacsha.ridedots.BuildConfig.DEBUG || !running) return
+        onSample(type, x, y, z, timestampNs)
+    }
+
+    fun debugSetReplay(active: Boolean) {
+        if (!io.github.manaofacsha.ridedots.BuildConfig.DEBUG) return
+        replayActive = active
+        gravity = null; pipeline.resetFilters(); horizon.reset(); horizonLine.reset(); seeThrough.reset()
+        vis.reset() // 재생 시작·끝은 시각·밝기가 끊기는 지점이라 부드럽게 잇지 않고 새로 시작
+        diag("디버그 센서 재생 ${if (active) "시작" else "끝"}")
+    }
+
+    private fun onSample(type: Int, v0: Float, v1: Float, v2: Float, timestampNs: Long) {
         val linear: Vec3
         val grav: Vec3
         val now = SystemClock.elapsedRealtime()
-        when (e.sensor.type) {
+        when (type) {
             Sensor.TYPE_GYROSCOPE -> {
-                val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
+                val (x, y, z) = Triple(v0, v1, v2)
                 val rate = sqrt(x * x + y * y + z * z)
+                lastGyroRate = rate
                 pipeline.onGyro(rate, now)
                 gyroRate.tick(now)
                 CueDiagnostics.gyroRate = rate
                 return
             }
             Sensor.TYPE_MAGNETIC_FIELD -> {
-                val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
+                val (x, y, z) = Triple(v0, v1, v2)
                 // 폰을 손으로 돌리는 중에는 보정 오차로 세기가 출렁일 수 있어 넣지 않는다.
                 if (!pipeline.last.handHold) ctxDet.onMag(sqrt(x * x + y * y + z * z), rotating = CueDiagnostics.gyroRate > io.github.manaofacsha.ridedots.context.ContextRules.ROT_RATE)
                 magRate.tick(now)
                 return
             }
+            Sensor.TYPE_LIGHT -> {
+                if (visPref && vis.onLight(v0, timestampNs, now)) {
+                    diag("터널(어두워짐) ${if (vis.tunnel) "시작" else "끝"} #${vis.tunnelCount} · %.0f lux (기준 %.0f)".format(vis.lux, vis.baselineLux))
+                    android.util.Log.i("RideDotsVis", "TUNNEL_${if (vis.tunnel) "ON" else "OFF"} t=$now lux=${vis.lux} base=${vis.baselineLux}")
+                }
+                return
+            }
+            Sensor.TYPE_PROXIMITY -> {
+                if (visPref) vis.onProximity(v0 < proxMax)
+                return
+            }
             Sensor.TYPE_GRAVITY -> {
-                gravity = Vec3(e.values[0], e.values[1], e.values[2])
+                gravity = Vec3(v0, v1, v2)
                 gravityRate.tick(now)
                 return
             }
             Sensor.TYPE_LINEAR_ACCELERATION -> {
                 accelRate.tick(now)
                 grav = gravity ?: return
-                linear = Vec3(e.values[0], e.values[1], e.values[2])
+                linear = Vec3(v0, v1, v2)
             }
             Sensor.TYPE_ACCELEROMETER -> {
                 accelRate.tick(now)
-                val raw = Vec3(e.values[0], e.values[1], e.values[2])
-                val dt = if (lastFallbackNs == 0L) 0f else ((e.timestamp - lastFallbackNs) / 1e9f).coerceIn(0f, 0.5f)
-                lastFallbackNs = e.timestamp
+                val raw = Vec3(v0, v1, v2)
+                val dt = if (lastFallbackNs == 0L) 0f else ((timestampNs - lastFallbackNs) / 1e9f).coerceIn(0f, 0.5f)
+                lastFallbackNs = timestampNs
                 grav = fallbackGravity.update(raw, dt)
                 linear = raw - grav
             }
@@ -971,31 +1127,51 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         if (watchdog.onEvent(now) == SensorWatchdog.Action.RECOVERED) onFrameRecovered(now)
         pipeline.testUntilMs = motionTestUntilMs
         val rotation = displayRotation()
-        val f = pipeline.onAccel(linear, grav, rotation, e.timestamp, now)
+        val f = pipeline.onAccel(linear, grav, rotation, timestampNs, now)
         checkPosture(grav, f.handHold, now)
-        if (horizonPref) horizon.update(grav, rotation, e.timestamp)
+        if (horizonPref) horizon.update(grav, rotation, timestampNs)
         val showHorizon = horizonPref && horizon.valid
+        if (horizonLinePref) horizonLine.update(grav, rotation, timestampNs)
+        val showLine = horizonLinePref && horizonLine.valid
         for (v in overlays) {
             v.setOffset(f.offX, f.offY)
             v.setHorizon(showHorizon, horizon.roll, horizon.pitchDev)
+            if (v is io.github.manaofacsha.ridedots.ui.XrCueView) v.setHorizonLine(showLine, horizonLine.roll, horizonLine.pitchAbs)
             v.setFade(f.fade)
+        }
+        visibilityTick(now)
+        if (seeThroughPref) {
+            val ra = processor.lastRide
+            if (seeThrough.update(ra.lateral, ra.longitudinal, lastGyroRate, timestampNs, now)) {
+                diag("자동 투명화 ${if (seeThrough.active) "켬" else "끔"} #${seeThrough.triggerCount} (좌우 %.1f · 앞뒤 %.1f m/s² · 회전 %.2f rad/s)".format(seeThrough.lat, seeThrough.lon, seeThrough.yaw))
+                android.util.Log.i("RideDotsSeeThrough", "${if (seeThrough.active) "TRIGGER_ON" else "TRIGGER_OFF"} n=${seeThrough.triggerCount} t=$now lat=${seeThrough.lat} lon=${seeThrough.lon} yaw=${seeThrough.yaw}")
+            }
+            // 밤·터널에는 투명화를 줄인다: 어두우면 바깥이 보이지 않아 투명화가 줄 정보가 없고, 대신 점·수평선에 기댄다.
+            val damp = if (visPref) 1f - SEE_THROUGH_NIGHT_DAMP * vis.factor else 1f
+            publishSeeThrough(seeThrough.level * damp, seeThrough.active)
+        }
+        if (io.github.manaofacsha.ridedots.BuildConfig.DEBUG && (replayActive || visPref || seeThroughPref || horizonLinePref)) {
+            val txt = "debug · see-through %.2f (#%d) · vis %.2f night %.2f tunnel %s lux %.0f · roll %.1f° pitch %.1f°".format(
+                seeThroughLevel, seeThrough.triggerCount, vis.factor, vis.night, vis.tunnel, if (vis.lux.isNaN()) -1f else vis.lux,
+                Math.toDegrees(horizonLine.roll.toDouble()), Math.toDegrees(horizonLine.pitchAbs.toDouble()))
+            for (v in overlays) if (v is io.github.manaofacsha.ridedots.ui.XrCueView) v.debugText = txt
         }
         // v0.6.0 상황 인식: 위아래 가속(선형 가속의 중력 방향 성분) + 느린 수평 가속 + 기울기
         val gn = sqrt(grav.x * grav.x + grav.y * grav.y + grav.z * grav.z)
         if (gn > 1f) {
             val ux = grav.x / gn; val uy = grav.y / gn; val uz = grav.z / gn
             val vertical = linear.x * ux + linear.y * uy + linear.z * uz
-            ctxDet.onAccel(vertical, f.accel, ux, uy, uz, f.handHold || f.testing, e.timestamp)?.let { onContextWindow() }
+            ctxDet.onAccel(vertical, f.accel, ux, uy, uz, f.handHold || f.testing, timestampNs)?.let { onContextWindow() }
         }
         // 게이지는 탈것에 타고 있을 때만 쌓는다(걷기·멈춤 = 차 밖일 수 있음). 처음 1분(확인 중)은 일단 쌓는다.
         val countDose = ctxDet.stable.vehicle || ctxDet.stable == Ctx.UNKNOWN
         if (!f.handHold && !f.testing) {
             stats.add(f.accel, overlayOk && f.visible)
             val ra = processor.lastRide
-            if (countDose) dose.add(ra.lateral, ra.longitudinal, e.timestamp) else dose.skip(e.timestamp)
-            if (countDose) rmetrics.add(ra.lateral, ra.longitudinal, e.timestamp) else rmetrics.skip(e.timestamp)
-        } else { dose.skip(e.timestamp); rmetrics.skip(e.timestamp) }
-        rmetrics.addGravity(grav.x, grav.y, grav.z, e.timestamp)
+            if (countDose) dose.add(ra.lateral, ra.longitudinal, timestampNs) else dose.skip(timestampNs)
+            if (countDose) rmetrics.add(ra.lateral, ra.longitudinal, timestampNs) else rmetrics.skip(timestampNs)
+        } else { dose.skip(timestampNs); rmetrics.skip(timestampNs) }
+        rmetrics.addGravity(grav.x, grav.y, grav.z, timestampNs)
         val d = CueDiagnostics
         d.accel = f.accel; d.offX = f.offX; d.offY = f.offY; d.handHold = f.handHold; d.handMoving = f.handMoving
         d.fade = f.fade; d.active = f.active; d.resting = f.resting; d.testing = f.testing
@@ -1276,7 +1452,15 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         }
     }
 
+    private fun publishSeeThrough(level: Float, active: Boolean) {
+        if (level == seeThroughLevel && active == seeThroughActive) return
+        seeThroughLevel = level; seeThroughActive = active
+        seeThroughListener?.invoke(level, active)
+    }
+
     override fun onDestroy() {
+        if (debugInstance === this) debugInstance = null
+        publishSeeThrough(0f, false)
         if (running) {
             running = false
             handler.removeCallbacks(tick)
@@ -1304,6 +1488,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         const val EXTRA_CTX = "ctx"
         /** '이른 알림' 완화법의 예보 경계(보통은 '곧 불편' 50%) [설계 선택] */
         const val EARLY_WARN_P = 0.35
+        /** 바깥이 안 보일 때 점 창 불투명도를 최대 몇 %p 올릴지 [추정] */
+        const val VIS_OPACITY_BOOST_PCT = 15
+        /** 바깥이 안 보일 때 자동 투명화를 얼마나 줄일지(1 = 완전히 끔) [추정] */
+        const val SEE_THROUGH_NIGHT_DAMP = 0.8f
         private const val QUICK_MIN_SEC = 300.0
 
         /** v0.8.0 지금 멀미 예보(홈 화면용). 꺼져 있거나 1분 전이면 null */
@@ -1338,6 +1526,17 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         private const val NOTIF_ID = 1
         private const val SURVEY_NOTIF_ID = 2
         private const val PROBLEM_NOTIF_ID = 3
+
+        /** 2026-12-17 자동 투명화(실험): 0 = 평소, 1 = 최대 투명. 화면(MainActivity)이 매 프레임 읽어 창을 옅게 한다. */
+        @Volatile var seeThroughLevel = 0f
+            private set
+        @Volatile var seeThroughActive = false
+            private set
+        /** 투명화 값이 바뀔 때 불린다(메인 스레드). 화면이 등록·해제. */
+        @Volatile var seeThroughListener: ((Float, Boolean) -> Unit)? = null
+        /** 디버그 빌드 전용: 실행 중인 서비스(센서 재생이 값을 넣을 곳). 릴리스에서는 늘 null. */
+        @Volatile var debugInstance: CueService? = null
+            private set
 
         @Volatile var running = false
             private set
