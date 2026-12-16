@@ -113,7 +113,8 @@ class MainActivity : Activity() {
         CueService.seeThroughListener = onSeeThrough
         onSeeThrough(CueService.seeThroughLevel, CueService.seeThroughActive)
         xrPassthrough?.onStart()
-        if (xrPassthrough != null && prefs.seeThrough) xrPassthrough?.prepare()
+        // XR: 세션은 늘 만든다(앱 창 크기·위치를 읽어 점 띠가 피하게 — 점 위치는 XR 에서 자동). 통과 화면은 '자동 투명화'를 켰을 때만 건드린다.
+        xrPassthrough?.prepare()
     }
 
     override fun onStop() {

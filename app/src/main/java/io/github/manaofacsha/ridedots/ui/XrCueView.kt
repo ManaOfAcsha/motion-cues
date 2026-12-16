@@ -29,6 +29,17 @@ class XrCueView(context: Context) : DotsOverlayView(context, CueLayout.Edge.LEFT
         set(v) { if (v != field) { field = v; if (fade > 0f) postInvalidateOnAnimation() } }
     private val debugPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; setShadowLayer(4f, 0f, 0f, Color.BLACK) }
 
+    /** 이 점 창이 생길 때의 앱 창 폭(앱 창 px). 첫 앱 창 정보로 정한다 [추정 — XrBand 설명]. */
+    private var panelW0: Float? = null
+    private var panel: XrBand.Panel? = null
+    /** 앱 창 크기·위치가 바뀌었을 때(XR). null = 정보 없음 → 기본 자리. */
+    fun setPanel(p: XrBand.Panel?) {
+        if (p != null && panelW0 == null) panelW0 = p.wPx
+        if (p == panel) return
+        panel = p
+        if (fade > 0f) postInvalidateOnAnimation()
+    }
+
     fun setHorizonLine(on: Boolean, roll: Float, pitch: Float) {
         val changed = on != lineOn ||
             kotlin.math.abs(roll - lineRoll) * (width / 2f) >= 0.5f ||
@@ -52,11 +63,16 @@ class XrCueView(context: Context) : DotsOverlayView(context, CueLayout.Edge.LEFT
         // 위·아래 띠에 가로 점 줄 두 개씩(바깥 줄 = 가까운 층). 좌우 가속 → 줄을 따라 가로로, 앞뒤 가속 → 위아래로.
         val inset = h * EDGE_INSET_FRAC
         val gap = (OUTER_DP - INNER_DP) * k
-        val rows = floatArrayOf(inset, inset + gap, h - inset, h - inset - gap)
         val n = CueLayout.countAlong(w, h, dotCount)
+        // 앱 창이 옮겨지거나 커지면 위·아래 남는 띠에 맞춰 줄을 옮기고, 자리가 없으면 그 줄은 그리지 않는다(XrBand).
+        val p = panel; val w0 = panelW0
+        val span = if (p != null && w0 != null && w0 > 0f) XrBand.panelSpan(w, h, w0, p) else null
+        val clear = DepthLayers.sizeDp(dotSizeDp, DepthLayers.layer(0, depth), MAX_DOT_DP) * k / 2f + MAX_SHIFT_X_DP * k
+        val rows = XrBand.rows(h, inset, gap, clear, span?.first, span?.second)
         val spacing = w / n
         val maxAlong = minOf(spacing * 0.8f, MAX_SHIFT_Y_DP * k)
         for ((ri, cy0) in rows.withIndex()) {
+            if (cy0.isNaN()) continue
             val layer = DepthLayers.layer(ri % 2, depth)
             val r = DepthLayers.sizeDp(dotSizeDp, layer, MAX_DOT_DP) * k / 2f
             val dx = DepthLayers.shiftPx(offX, maxAlong, layer)

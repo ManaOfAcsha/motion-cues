@@ -197,6 +197,13 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         prefs.migrate()
         sensors = getSystemService(SENSOR_SERVICE) as SensorManager
         if (io.github.manaofacsha.ridedots.BuildConfig.DEBUG) debugInstance = this
+        live = this
+    }
+
+    /** XR 점 창에 지금 앱 창 상태를 넘긴다(메인 스레드). */
+    private fun pushXrPanel() {
+        val p = xrPanel
+        for (v in overlays) (v as? io.github.manaofacsha.ridedots.ui.XrCueView)?.setPanel(p)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -917,6 +924,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             removeOverlay()
             return false
         }
+        v.setPanel(xrPanel)
         applySettings()
         diag("점 배치(XR): 창 하나 · 위·아래 가장자리 · 크기 ×${plan.scale}")
         return true
@@ -1460,6 +1468,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
     override fun onDestroy() {
         if (debugInstance === this) debugInstance = null
+        if (live === this) live = null
         publishSeeThrough(0f, false)
         if (running) {
             running = false
@@ -1534,6 +1543,14 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             private set
         /** 투명화 값이 바뀔 때 불린다(메인 스레드). 화면이 등록·해제. */
         @Volatile var seeThroughListener: ((Float, Boolean) -> Unit)? = null
+        /** 2026-12-17 XR: 앱 창 크기·위치(앱 화면이 scenecore 로 읽어 넣는다). 점 띠가 앱 창을 피하게 한다. 폰은 늘 null. */
+        @Volatile var xrPanel: io.github.manaofacsha.ridedots.ui.XrBand.Panel? = null
+            private set
+        @Volatile private var live: CueService? = null
+        fun setXrPanel(p: io.github.manaofacsha.ridedots.ui.XrBand.Panel?) {
+            xrPanel = p
+            live?.let { s -> s.handler.post { s.pushXrPanel() } }
+        }
         /** 디버그 빌드 전용: 실행 중인 서비스(센서 재생이 값을 넣을 곳). 릴리스에서는 늘 null. */
         @Volatile var debugInstance: CueService? = null
             private set
