@@ -35,6 +35,8 @@ object CueDiagnostics {
     @Volatile var contextWindow = "-"
     @Volatile var contextFeatures = "-"
     @Volatile var magPerSec = 0f
+    /** v0.16.0 밤·터널에 맞추기: 바깥이 잘 안 보이는 정도 0..1. -1 = 꺼짐 */
+    @Volatile var visibility = -1f
     /** v0.6.2 그리기·화면 켜짐 회복 */
     @Volatile var drawPerSec = 0f
     @Volatile var wakes = 0

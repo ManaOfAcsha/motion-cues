@@ -25,8 +25,9 @@ android {
         applicationId = "io.github.manaofacsha.ridedots"
         minSdk = 26
         targetSdk = 34
-        versionCode = 25
-        versionName = "0.15.0"
+        // v0.16.0(2026-12-17): 두 판 모두 28 — play 의 27 다음, github 판도 같은 번호로 맞춘다.
+        versionCode = 28
+        versionName = "0.16.0"
     }
 
     signingConfigs {
@@ -58,9 +59,7 @@ android {
             dimension = "dist"
             // 2026-12-16 플레이 콘솔이 targetSdk 36 이상을 요구(35 거절). 안드로이드 16 변경 점검: docs/PLAY_RELEASE.md 안드로이드 16
             targetSdk = 36
-            // 플레이스토어 첫 업로드(연구 참여 없는 판). 26 은 targetSdk 35 로 만들었다가 콘솔이 거절해 올리지 못함 → 27.
-            // github 판은 25 그대로 — 다음 공통 릴리스는 두 판 모두 28 이상으로 올린다.
-            versionCode = 27
+            // 27 = 플레이스토어 첫 업로드. v0.16.0 부터 defaultConfig 의 공통 versionCode(28) 를 쓴다.
             versionNameSuffix = "-play"
             buildConfigField("boolean", "SELF_UPDATE", "false")
             buildConfigField("boolean", "PLAY", "true")

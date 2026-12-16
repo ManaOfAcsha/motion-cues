@@ -86,6 +86,14 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var autoHidePref = true
     private var horizonPref = false
     private val horizon = HorizonTracker()
+    // v0.16.0 밤·터널에 맞추기(설정, 기본 꺼짐): 시계 + 기기 안 태양 계산 + 주변 밝기 + 근접 센서 → 바깥이 잘 안 보이는 정도(0..1)
+    private var visPref = false
+    private val vis = io.github.manaofacsha.ridedots.context.OutsideVisibility()
+    private var visSensorsOn = false
+    private var proxMax = 5f
+    private var lastVisUpdateMs = 0L
+    private var lastVisLogMs = 0L
+    private var appliedAlpha = -1f
     private var lastFrameAtMs = Long.MIN_VALUE
     private var lastRecoveredNoticeMs = Long.MIN_VALUE / 2
     // v0.6.2 화면 켜짐 회복·그리기 감시·진단 기록
@@ -241,6 +249,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         startDotSize = prefs.dotSizeDp; startDotCount = prefs.dotCount; startOpacity = prefs.opacityPct
         startSens = prefs.sensitivityPct; startAutoHide = prefs.autoHide; startCutoff = prefs.cutoffDeciHz / 10f
         startHorizon = prefs.horizon
+        vis.reset(); appliedAlpha = -1f
         horizon.reset()
         dose.reset()
         rmetrics.reset()
@@ -365,6 +374,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         fallbackMode = useFallback
         CueDiagnostics.sensorSource = if (useFallback) T.r("가속도계만(간이)", "Accelerometer only (basic)") else T.r("선형 가속과 중력", "Linear acceleration and gravity")
         CueDiagnostics.registerOk = ok
+        // v0.16.0 밤·터널용 빛·근접 센서는 설정을 켠 경우에만(전체 해제 뒤 불리므로 상태를 먼저 비운다).
+        visSensorsOn = false
+        updateVisibilitySensors()
         return ok
     }
 
@@ -886,6 +898,47 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
 
     private fun alphaFor(pct: Int) = (pct / 100f).coerceIn(0.2f, 0.8f)
 
+    /** 창 불투명도: 설정값 + (밤·터널에 맞추기) 바깥이 안 보일수록 최대 +[VIS_OPACITY_BOOST_PCT]%p. 0.8 상한(터치 통과 조건)은 그대로. */
+    private fun overlayAlpha(): Float = alphaFor(prefs.opacityPct + if (visPref) (VIS_OPACITY_BOOST_PCT * vis.factor).toInt() else 0)
+
+    private fun updateVisibilitySensors() {
+        if (!running) return
+        if (visPref && !visSensorsOn) {
+            val light = sensors.getDefaultSensor(Sensor.TYPE_LIGHT)
+            val prox = sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+            light?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+            prox?.let { proxMax = it.maximumRange; sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
+            visSensorsOn = true
+            diag("밤·터널에 맞추기 켬(빛 센서 ${light != null}, 근접 센서 ${prox != null})")
+        } else if (!visPref && visSensorsOn) {
+            sensors.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sensors.unregisterListener(this, it) }
+            sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let { sensors.unregisterListener(this, it) }
+            visSensorsOn = false
+        }
+    }
+
+    /** 0.1초마다(가속 샘플에서): 바깥 보임 정도를 갱신하고 점 색·창 불투명도에 천천히 반영(값 자체가 수 초~수십 초에 걸쳐 바뀐다). */
+    private fun visibilityTick(now: Long) {
+        if (!visPref || now - lastVisUpdateMs < 100) return
+        lastVisUpdateMs = now
+        vis.update(System.currentTimeMillis(), java.util.TimeZone.getDefault(), now)
+        for (v in overlays) v.lowVis = vis.factor
+        val a = overlayAlpha()
+        if (kotlin.math.abs(a - appliedAlpha) >= 0.01f) {
+            appliedAlpha = a
+            for (v in overlays) {
+                val lp = v.layoutParams as? WindowManager.LayoutParams ?: continue
+                lp.alpha = a; runCatching { wm?.updateViewLayout(v, lp) }
+            }
+        }
+        CueDiagnostics.visibility = vis.factor
+        if (io.github.manaofacsha.ridedots.BuildConfig.DEBUG && now - lastVisLogMs >= 1000) {
+            lastVisLogMs = now
+            android.util.Log.i("RideDotsVis", "t=$now factor=%.3f night=%.3f tunnel=${vis.tunnel} lux=%.1f base=%.1f conf=%.2f covered=${vis.covered} alpha=%.2f".format(
+                vis.factor, vis.night, vis.lux, vis.baselineLux, vis.lightConfidence, a))
+        }
+    }
+
     private fun applySettings() {
         // v0.6.0: 기차·배로 인식되면 '기차·배' 프리셋의 움직임 값(민감도·부드러움·수평선)만 잠시 쓴다. 저장된 설정은 그대로.
         val tb = if (ctxOverride) Presets.byId("trainboat") else null
@@ -896,13 +949,17 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         pipeline.autoHideEnabled = autoHidePref
         // v0.6.1: 수평선은 사용자가 직접 켰을 때만. 자동 인식이 승용차를 기차·배로 오인해 수평선이 뜬 사례(회장 제보 2026-12-01).
         horizonPref = remedyHorizon ?: prefs.horizon
+        visPref = prefs.visibilityAdapt
+        updateVisibilitySensors()
+        if (!visPref) { vis.reset(); CueDiagnostics.visibility = -1f; for (v in overlays) v.lowVis = 0f }
         val depth = remedyDepth ?: prefs.depthDots
         for (v in overlays) {
             v.dotSizeDp = prefs.dotSizeDp
             v.dotCount = prefs.dotCount
             v.depth = depth
             val lp = v.layoutParams as? WindowManager.LayoutParams ?: continue
-            val a = alphaFor(prefs.opacityPct)
+            val a = overlayAlpha()
+            appliedAlpha = a
             if (lp.alpha != a) {
                 lp.alpha = a
                 runCatching { wm?.updateViewLayout(v, lp) }
@@ -915,6 +972,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             if (!addOverlay()) stopEverything("overlay_lost")
             return
         }
+        if (key == Prefs.K_VIS_ADAPT) { if (running) settingsChanged = true; applySettings(); return }
         if (key == null || key in Prefs.VISUAL_KEYS) {
             if (running) settingsChanged = true
             applySettings()
@@ -944,6 +1002,17 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
                 // 폰을 손으로 돌리는 중에는 보정 오차로 세기가 출렁일 수 있어 넣지 않는다.
                 if (!pipeline.last.handHold) ctxDet.onMag(sqrt(x * x + y * y + z * z), rotating = CueDiagnostics.gyroRate > io.github.manaofacsha.ridedots.context.ContextRules.ROT_RATE)
                 magRate.tick(now)
+                return
+            }
+            // v0.16.0 빛·근접 센서는 값이 1개뿐(values[1] 을 읽으면 죽는다 — XR 시제품에서 실제로 재현). values[0] 만 쓴다.
+            Sensor.TYPE_LIGHT -> {
+                if (visPref && vis.onLight(e.values[0], e.timestamp, now)) {
+                    diag("터널(급히 어두워짐) ${if (vis.tunnel) "시작" else "끝"} · %.0f lux (기준 %.0f)".format(vis.lux, vis.baselineLux))
+                }
+                return
+            }
+            Sensor.TYPE_PROXIMITY -> {
+                if (visPref) vis.onProximity(e.values[0] < proxMax)
                 return
             }
             Sensor.TYPE_GRAVITY -> {
@@ -980,6 +1049,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             v.setHorizon(showHorizon, horizon.roll, horizon.pitchDev)
             v.setFade(f.fade)
         }
+        visibilityTick(now)
         // v0.6.0 상황 인식: 위아래 가속(선형 가속의 중력 방향 성분) + 느린 수평 가속 + 기울기
         val gn = sqrt(grav.x * grav.x + grav.y * grav.y + grav.z * grav.z)
         if (gn > 1f) {
@@ -1304,6 +1374,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         const val EXTRA_CTX = "ctx"
         /** '이른 알림' 완화법의 예보 경계(보통은 '곧 불편' 50%) [설계 선택] */
         const val EARLY_WARN_P = 0.35
+        /** 밤·터널에 점 창 불투명도를 최대 몇 %p 올릴지 [추정] — 눈에 띄는 변화가 아니라 '조금 또렷하게' */
+        const val VIS_OPACITY_BOOST_PCT = 10
         private const val QUICK_MIN_SEC = 300.0
 
         /** v0.8.0 지금 멀미 예보(홈 화면용). 꺼져 있거나 1분 전이면 null */

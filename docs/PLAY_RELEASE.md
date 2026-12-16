@@ -132,6 +132,12 @@
 - [ ] 9번: 개인정보처리방침 1.3판 웹 배포(firebase)
 - [ ] 10번: 국가 전체, AAB 올리기, 출시 노트, 검토 보내기
 
+## v0.16.0 (versionCode 28) — 내부 테스트 먼저 (2026-12-17)
+- 바뀐 점: 설정 > 실험에 **밤·터널에 맞추기**(기본 꺼짐). 어두우면(밤: 시계 + 기기 안 태양 계산, 터널: 밝기 센서 급감) 점 테두리가 천천히 덜 눈부신 호박색으로, 점 창이 최대 10%p 더 또렷하게. 위치·인터넷 권한 없음, 새 권한 없음.
+- 출시 노트(en-US): `New: "Adapt to night & tunnels" in Settings (off by default). In the dark, dots slowly turn a softer amber and get a little clearer. Uses only the clock and light sensor - no location, no internet.`
+- 출시 노트(ko-KR): `새 기능: 설정의 '밤·터널에 맞추기'(기본 꺼짐). 어두우면 점이 천천히 덜 눈부신 호박색으로 바뀌고 조금 더 또렷해져요. 시계와 밝기 센서만 쓰고 위치·인터넷은 쓰지 않아요.`
+- AAB 는 맥미니(업로드 키 있는 곳)에서 `./gradlew :app:bundlePlayRelease` 로 만든다.
+
 ## 안드로이드 16(targetSdk 36) 점검 결과 — 2026-12-16
 | 바뀐 점 | 이 앱 | 조치 |
 |---|---|---|

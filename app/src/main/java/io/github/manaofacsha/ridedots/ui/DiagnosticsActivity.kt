@@ -142,6 +142,8 @@ class DiagnosticsActivity : Activity() {
                     "rotation ${f(d.gyroRate)} rad/s (threshold ${f(Defaults.HAND_GYRO_RAD_S, 1)} for ${Defaults.HAND_SUSTAIN_MS} ms), dots stay visible"),
             T.r("보임: 진하기 ${(d.fade * 100).toInt()}%, ${if (d.resting) "쉼" else if (d.active) "보임" else "숨김"}, 움직일 때만 보이기 ${if (prefs.autoHide) "켬" else "끔"}",
                 "Visibility: opacity ${(d.fade * 100).toInt()}%, ${if (d.resting) "resting" else if (d.active) "shown" else "hidden"}, show only when moving ${if (prefs.autoHide) "on" else "off"}"),
+            T.r("밤·터널에 맞추기: ${if (d.visibility < 0f) "꺼짐" else "어두움 ${(d.visibility * 100).toInt()}%"}",
+                "Night & tunnel: ${if (d.visibility < 0f) "off" else "dark ${(d.visibility * 100).toInt()}%"}"),
             T.r("점 창: 화면에 ${windows}개, 서비스 목록 ${d.windowsInList}개(켜져 있을 때 두 숫자가 같으면 정상), 배치 $layout",
                 "Dot windows: $windows on screen, ${d.windowsInList} in service list (should match while on), layout $layout"),
             T.r("센서 멈춤: 감지 ${d.stalls}회, 재시도 실패 ${d.failures}회, 회복 ${d.recoveries}회${if (d.altSensorDelay) ", 지금 다른 속도(UI)" else ""}",

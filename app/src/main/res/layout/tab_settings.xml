@@ -338,6 +338,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/lay_depth_sub" />
+            <!-- v0.16.0 밤·터널에 맞추기(기본 꺼짐) -->
+            <Switch
+                android:id="@+id/swNightTunnel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="@string/lay_night_tunnel" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_night_tunnel_sub" />
             <Switch
                 android:id="@+id/swSystemDots"
                 android:layout_width="match_parent"

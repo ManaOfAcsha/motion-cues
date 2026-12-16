@@ -234,6 +234,9 @@ class MainUi(
         v<Switch>(R.id.swDepth).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.depthDots = c; onAction(UiAction.SETTINGS_CHANGED) }
         }
+        v<Switch>(R.id.swNightTunnel).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.visibilityAdapt = c; onAction(UiAction.SETTINGS_CHANGED) }
+        }
         v<Switch>(R.id.swSystemDots).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.systemDots = c; onAction(UiAction.SETTINGS_CHANGED); lastState?.let { render(it) } }
         }
@@ -337,6 +340,7 @@ class MainUi(
         v<Switch>(R.id.swFrameDots).isChecked = prefs.frameDots
         v<Switch>(R.id.swPosture).isChecked = prefs.postureNudge
         v<Switch>(R.id.swDepth).isChecked = prefs.depthDots
+        v<Switch>(R.id.swNightTunnel).isChecked = prefs.visibilityAdapt
         v<Switch>(R.id.swSystemDots).isChecked = prefs.systemDots
         v<android.widget.RadioGroup>(R.id.rgQuick).check(if (prefs.quickEvery == 1) R.id.rbQuickAll else R.id.rbQuick5)
         v<Switch>(R.id.swDetailSurvey).isChecked = prefs.detailSurvey

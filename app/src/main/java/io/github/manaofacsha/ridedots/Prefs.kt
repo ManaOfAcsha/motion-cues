@@ -47,6 +47,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_HORIZON, d.horizon)
         set(v) = sp.edit().putBoolean(K_HORIZON, v).apply()
 
+    /**
+     * v0.16.0 밤·터널에 맞추기(기본 꺼짐): 밤(시계 + 기기 안 태양 계산)·터널(주변 밝기 급감)에 점 테두리를 덜 눈부신 호박색으로,
+     * 창을 조금 더 또렷하게 천천히 바꾼다(context/OutsideVisibility.kt). 인터넷·위치 권한을 쓰지 않는다.
+     */
+    var visibilityAdapt: Boolean
+        get() = sp.getBoolean(K_VIS_ADAPT, false)
+        set(v) = sp.edit().putBoolean(K_VIS_ADAPT, v).apply()
+
     /** 마지막으로 고른 프리셋 id 또는 'custom'. 값이 직접 바뀌면 currentPresetId() 가 custom 을 돌려준다. */
     fun currentPresetId(): String =
         Presets.match(dotSizeDp, dotCount, opacityPct, sensitivityPct, autoHide, cutoffDeciHz, horizon)
@@ -246,6 +254,7 @@ class Prefs(context: Context) {
         const val K_NOTIF_ASKED = "notif_asked"
         const val K_ONBOARDED = "onboarding_done"
         const val K_HORIZON = "horizon"
+        const val K_VIS_ADAPT = "visibility_adapt"
         const val K_MIGRATED_040 = "migrated_040"
         const val K_AUTO_CTX = "auto_context"
         const val K_FRAME_DOTS = "frame_dots"

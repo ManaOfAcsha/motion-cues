@@ -97,6 +97,8 @@
     <string name="lay_experiment_title">Experiments and forecast</string>
     <string name="lay_depth">Depth dots</string>
     <string name="lay_depth_sub">Experimental. Turn off if you feel dizzy</string>
+    <string name="lay_night_tunnel">Adapt to night &amp; tunnels</string>
+    <string name="lay_night_tunnel_sub">In the dark, dots slowly turn a softer amber. Uses the clock and light sensor, no location</string>
     <string name="lay_system_dots_cd">Use the phone\'s own dots and get only the forecast</string>
     <string name="lay_system_dots">Forecast only</string>
     <string name="lay_system_dots_sub">Dots come from your phone\'s built-in feature</string>

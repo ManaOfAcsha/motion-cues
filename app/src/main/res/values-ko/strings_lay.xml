@@ -95,6 +95,8 @@
     <string name="lay_experiment_title">실험과 예보</string>
     <string name="lay_depth">깊이 점</string>
     <string name="lay_depth_sub">실험 기능이에요. 어지러우면 끄세요</string>
+    <string name="lay_night_tunnel">밤·터널에 맞추기</string>
+    <string name="lay_night_tunnel_sub">어두우면 점이 천천히 덜 눈부신 호박색으로 바뀌어요. 시계와 밝기 센서만 쓰고 위치는 안 써요</string>
     <string name="lay_system_dots_cd">점은 폰 기본 기능을 쓰고 예보만 받기</string>
     <string name="lay_system_dots">예보만 쓰기</string>
     <string name="lay_system_dots_sub">점은 폰 기본 기능으로 띄워요</string>
