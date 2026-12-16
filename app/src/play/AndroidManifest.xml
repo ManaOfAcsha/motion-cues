@@ -1,15 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v0.15.0 플레이스토어용: 스토어 밖 자체 업데이트(정책 위반)와 배터리 예외 직접 요청(허용 용도 제한)을 뺀다. -->
+<!--
+  플레이스토어판 첫 출시(versionCode 26~): 연구 참여(익명 탑승 요약을 Firebase 로 보내기)를 넣지 않는다(회장 결정 2026-12-16).
+  인터넷을 쓰던 곳은 ① 자동 업데이트(github 전용) ② 연구 참여 둘뿐이었으므로 인터넷·네트워크 상태 권한도 뺀다.
+  → 이 빌드는 어떤 데이터도 폰 밖으로 보내지 않는다(사용자가 '기록 내보내기'로 직접 공유할 때만 제외). docs/PLAY_RELEASE.md
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" tools:node="remove" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- 부팅 뒤 다시 예약할 작업(자동 업데이트·연구 보내기, setPersisted)이 play 판엔 없다 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
 
     <application>
         <service android:name=".update.UpdateJobService" tools:node="remove" />
         <receiver android:name=".update.UpdateReceiver" tools:node="remove" />
         <receiver android:name=".update.PackageReplacedReceiver" tools:node="remove" />
+
+        <!-- 연구 참여 화면·보내기 예약 작업 -->
+        <activity android:name=".ui.ConsentActivity" tools:node="remove" />
+        <activity android:name=".ui.ProfileActivity" tools:node="remove" />
+        <activity android:name=".ui.SentDataActivity" tools:node="remove" />
+        <service android:name=".research.ResearchJobService" tools:node="remove" />
     </application>
 </manifest>

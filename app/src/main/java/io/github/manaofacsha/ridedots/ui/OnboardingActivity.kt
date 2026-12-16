@@ -40,6 +40,8 @@ class OnboardingActivity : Activity() {
         prefs = Prefs(this)
         // 안드로이드 12 이하는 알림 권한을 묻지 않는다.
         if (Build.VERSION.SDK_INT < 33) steps = steps - OnboardingContent.Step.NOTIF
+        // 플레이스토어판 첫 출시에는 연구 참여가 없다 → 마지막 '연구 참여' 단계를 뺀다(타일 단계가 마지막이 된다).
+        if (io.github.manaofacsha.ridedots.BuildConfig.PLAY) steps = steps - OnboardingContent.Step.STUDY
         savedInstanceState?.let {
             index = it.getInt("i").coerceIn(0, steps.lastIndex)
             tried = it.getBoolean("tried")

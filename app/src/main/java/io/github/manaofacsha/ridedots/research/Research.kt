@@ -32,12 +32,18 @@ object Research {
     val listeners = CopyOnWriteArraySet<() -> Unit>()
     @Volatile private var store: ResearchStore? = null
 
+    /**
+     * 플레이스토어판(play)의 첫 출시에는 연구 참여를 넣지 않는다(회장 결정 2026-12-16, docs/PLAY_RELEASE.md).
+     * BuildConfig.PLAY 는 컴파일 상수라 play 릴리스에서는 아래 `if (BuildConfig.PLAY)` 뒤의 통신·참여 코드가 R8 에서 빠진다.
+     * github 판(PLAY=false)은 지금과 똑같이 동작한다. 매니페스트(src/play)에서 인터넷 권한·연구 화면·예약 작업도 뺐다.
+     */
+
     fun store(ctx: Context): ResearchStore = store ?: synchronized(this) {
         store ?: ResearchStore(File(ctx.applicationContext.filesDir, ResearchStore.FILE_NAME)).also { store = it }
     }
 
     fun state(ctx: Context) = store(ctx).load()
-    fun participating(ctx: Context): Boolean = state(ctx).phase == ResearchStore.Phase.ACTIVE
+    fun participating(ctx: Context): Boolean = !BuildConfig.PLAY && state(ctx).phase == ResearchStore.Phase.ACTIVE
 
     /**
      * 간편 참여(v0.14.0 회장 지시 '체크하면 참여하는 거고', v0.15.0 고지 보강).
@@ -51,6 +57,7 @@ object Research {
     ))
 
     fun join(ctx: Context, c: ResearchSchema.Consent): Boolean {
+        if (BuildConfig.PLAY) return false
         val ok = store(ctx).join(c, BuildConfig.VERSION_NAME, Build.VERSION.SDK_INT.let(::androidMajor), System.currentTimeMillis())
         if (ok) syncSoon(ctx)
         return ok
@@ -63,6 +70,7 @@ object Research {
     }
 
     fun setProfile(ctx: Context, p: ResearchSchema.Profile) {
+        if (BuildConfig.PLAY) return
         if (store(ctx).setProfile(p, System.currentTimeMillis())) syncSoon(ctx)
     }
 
@@ -79,10 +87,12 @@ object Research {
 
     /** 연구 참여 그만두기. 즉시 수집 중단·대기열 삭제, 서버 삭제는 바로 시도하고 안 되면 연결될 때 다시. */
     fun withdraw(ctx: Context) {
+        if (BuildConfig.PLAY) return
         if (store(ctx).withdraw(System.currentTimeMillis())) syncSoon(ctx) else notifyChanged()
     }
 
     fun setWifiOnly(ctx: Context, v: Boolean) {
+        if (BuildConfig.PLAY) return
         store(ctx).setWifiOnly(v); schedule(ctx); syncSoon(ctx)
     }
 
@@ -110,6 +120,7 @@ object Research {
 
     /** 앱을 열 때 등: 보낼 것이 있으면 백그라운드에서 한 번 보낸다. */
     fun syncSoon(ctx: Context) {
+        if (BuildConfig.PLAY) return
         val app = ctx.applicationContext
         val s = state(app)
         if (s.phase == ResearchStore.Phase.NONE) { cancel(app); notifyChanged(); return }
@@ -123,7 +134,7 @@ object Research {
     }
 
     fun sync(ctx: Context): ResearchSync.Outcome =
-        ResearchSync(store(ctx), AndroidTransport, config(ctx)).run(metered = isMetered(ctx))
+        if (BuildConfig.PLAY) ResearchSync.Outcome.NOTHING_TO_DO else ResearchSync(store(ctx), AndroidTransport, config(ctx)).run(metered = isMetered(ctx))
 
     private fun notifyChanged() = main.post { listeners.forEach { runCatching { it() } } }
 
@@ -131,6 +142,7 @@ object Research {
     private const val JOB_ID = 7302
 
     fun schedule(ctx: Context) {
+        if (BuildConfig.PLAY) return
         runCatching {
             val js = ctx.getSystemService(JobScheduler::class.java) ?: return
             val s = state(ctx)
@@ -174,6 +186,7 @@ object Research {
     /** https + 허용된 3개 호스트만, 리다이렉트 따라가지 않음, 응답 64KB 제한. */
     object AndroidTransport : ResearchSync.Transport {
         override fun send(method: String, url: String, headers: Map<String, String>, body: String?): ResearchSync.Response {
+            if (BuildConfig.PLAY) throw IOException("research disabled in play build")
             val u = URL(url)
             if (u.protocol != "https" || u.host !in ResearchSync.HOSTS) throw IOException("blocked host")
             val c = u.openConnection() as HttpURLConnection

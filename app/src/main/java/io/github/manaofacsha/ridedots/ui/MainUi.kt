@@ -764,7 +764,25 @@ class MainUi(
     }
 
 
+    /**
+     * 플레이스토어판(play) 첫 출시: 연구 참여 없음(회장 결정 2026-12-16, docs/PLAY_RELEASE.md).
+     * 연구 카드는 개인정보처리방침 링크만 남기고, 설정의 '내 정보' 질문(연구 참여자 전용)도 숨긴다. github 판은 아래 renderStudy 그대로.
+     */
+    private fun renderStudyPlay() {
+        val card = v<android.view.ViewGroup>(R.id.cardStudy)
+        card.setBackgroundResource(R.drawable.bd_card_surface)
+        for (i in 0 until card.childCount) card.getChildAt(i).visibility = View.GONE
+        v<View>(R.id.btnStudyPrivacy).visibility = View.VISIBLE
+        v<View>(R.id.btnProfile).visibility = View.GONE
+        v<View>(R.id.txtProfile).visibility = View.GONE
+        v<TextView>(R.id.txtPrivacyTag).apply {
+            text = T.r("🔒 이 폰 안에서만", "🔒 On this phone only")
+            contentDescription = T.r("이 폰 안에서만 배워요. 인터넷으로 보내지 않아요.", "Learns on this phone only. Nothing is sent over the internet.")
+        }
+    }
+
     private fun renderStudy(st: StudyInfo) {
+        if (io.github.manaofacsha.ridedots.BuildConfig.PLAY) { renderStudyPlay(); return }
         val active = st.phase == "ACTIVE"
         // v0.14.0: 연구 참여 중이면 '이 폰 안에서만'은 사실이 아니다(탑승 요약을 보냄).
         v<TextView>(R.id.txtPrivacyTag).apply {

@@ -55,6 +55,8 @@ android {
         create("play") {
             dimension = "dist"
             targetSdk = 35
+            // 플레이스토어 첫 업로드(연구 참여 없는 판). github 판은 25 그대로 — 다음 공통 릴리스는 두 판 모두 27 이상으로 올린다.
+            versionCode = 26
             versionNameSuffix = "-play"
             buildConfigField("boolean", "SELF_UPDATE", "false")
             buildConfigField("boolean", "PLAY", "true")

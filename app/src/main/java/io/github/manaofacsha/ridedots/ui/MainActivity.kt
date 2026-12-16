@@ -260,6 +260,8 @@ class MainActivity : Activity() {
     }
 
     private fun onAction(a: UiAction) {
+        // 플레이스토어판 첫 출시: 연구 참여 동작은 화면에서 숨겼고, 혹시 불려도 아무것도 하지 않는다(연구 화면은 play 매니페스트에서 뺐다).
+        if (BuildConfig.PLAY && a in PLAY_NO_STUDY) return
         when (a) {
             UiAction.TOGGLE -> toggle()
             UiAction.OPEN_OVERLAY -> SystemActions.openOverlay(this)
@@ -399,6 +401,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private val PLAY_NO_STUDY = setOf(UiAction.STUDY_JOIN, UiAction.STUDY_SENT, UiAction.STUDY_PROFILE, UiAction.STUDY_RETRY, UiAction.STUDY_WITHDRAW)
         private const val REQ_NOTIF = 1
 
         // 확인 창 글(화면 캡처 테스트도 같은 글을 쓴다)
