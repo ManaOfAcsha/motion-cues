@@ -71,7 +71,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (signingProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
         }
     }
@@ -100,6 +100,10 @@ dependencies {
     implementation("androidx.window:window-java:1.3.0")
     implementation("androidx.core:core:1.8.0") // window-java 가 이미 끌어오는 버전 그대로(콜백 타입 Consumer 를 쓰려고 이름만 드러냄)
     testImplementation("junit:junit:4.13.2")
+    // 2026-12-17 XR 시제품 L2: 자동 투명화 동안 통과 화면(passthrough) 불투명도 올리기. XR 기기에서만 세션을 만든다(폰은 호출 안 함).
+    // scenecore 1.0.0 은 AGP 8.9.1+·Kotlin 2.1·compileSdk 36 을 요구 → 이 브랜치에서 빌드 도구를 올렸다.
+    implementation("androidx.xr.scenecore:scenecore:1.0.0")
+    implementation("androidx.xr.runtime:runtime:1.0.0")
 }
 
 // 화면 캡처(Paparazzi): -Pscreenshots 를 줄 때만 플러그인과 캡처 코드(src/screenshotTest)를 붙인다.
