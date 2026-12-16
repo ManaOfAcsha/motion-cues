@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export ANDROID_HOME="${ANDROID_HOME:-$(sed -nE 's/^sdk\.dir=(.*)/\1/p' local.properties)}"
 [ -n "${JAVA_HOME:-}" ] || export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
-IMG=app/build/play-graphics-raw  # StoreShots.kt 의 FullResHandler 가 원래 크기로 쓴다(Paparazzi 기본 기록은 1000px 로 줄임)
+IMG=app/build/play-graphics-raw  # StoreShots.kt 의 FullRes 가 원래 크기로 쓴다(Paparazzi 기본 기록은 1000px 로 줄임)
 rm -rf "$IMG"
 ./gradlew --no-daemon -q -Pscreenshots -Pandroid.useAndroidX=true :app:recordPaparazziPlayDebug --tests '*Store*'
 OUT=docs/play-graphics
