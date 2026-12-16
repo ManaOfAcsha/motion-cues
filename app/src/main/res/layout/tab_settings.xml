@@ -325,6 +325,39 @@
                 android:text="@string/settings_display_detail" />
         </LinearLayout>
 
+        <!-- 2026-12-17 XR 안경 전용(폰에서는 숨김 — MainUi.renderSettings 가 Xr.isXr 로 켠다) -->
+        <LinearLayout android:tag="@string/lay_sec_xr" android:id="@+id/cardXr" style="@style/Bd.Card" android:visibility="gone">
+            <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/lay_xr_title" />
+            <TextView
+                android:id="@+id/txtXrPlacement"
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_xr_placement" />
+            <Switch
+                android:id="@+id/swXrHorizon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="@string/lay_xr_horizon" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_xr_horizon_sub" />
+            <Switch
+                android:id="@+id/swXrSeeThrough"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="@string/lay_xr_see_through" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_xr_see_through_sub" />
+        </LinearLayout>
+
         <!-- 실험 · 예보 -->
         <LinearLayout android:tag="@string/lay_sec_experiment" style="@style/Bd.Card">
             <TextView style="@style/Bd.Text.Heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/lay_experiment_title" />

@@ -155,4 +155,12 @@
     <string name="lay_sec_sens">section:민감도</string>
     <string name="lay_sec_display">section:표시 방식</string>
     <string name="lay_sec_experiment">section:실험과 예보</string>
+    <!-- 2026-12-17 XR 안경 카드 -->
+    <string name="lay_sec_xr">section:XR 안경</string>
+    <string name="lay_xr_title">XR 안경</string>
+    <string name="lay_xr_placement">점 위치: 자동. 안경에서는 점이 앱 창 위아래 줄에 놓여 창을 가리지 않아요.</string>
+    <string name="lay_xr_horizon">가상 수평선 (실험)</string>
+    <string name="lay_xr_horizon_sub">차가 기울어도 실제 땅과 나란하게 남는 옅은 선이에요. 기본은 꺼짐이에요.</string>
+    <string name="lay_xr_see_through">자동 투명화 (실험)</string>
+    <string name="lay_xr_see_through_sub">급하게 돌거나 멈출 때 앱 창이 흐려져 바깥이 보여요. 전체 공간 모드에서는 안경에 바깥 화면도 요청해요. 기본은 꺼짐이에요.</string>
 </resources>

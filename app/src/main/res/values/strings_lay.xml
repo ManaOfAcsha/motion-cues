@@ -157,4 +157,12 @@
     <string name="lay_sec_sens">section:Sensitivity</string>
     <string name="lay_sec_display">section:Display</string>
     <string name="lay_sec_experiment">section:Experiments and forecast</string>
+    <!-- 2026-12-17 XR 안경 카드 -->
+    <string name="lay_sec_xr">section:XR glasses</string>
+    <string name="lay_xr_title">XR glasses</string>
+    <string name="lay_xr_placement">Placement: automatic. On glasses the dots sit in rows above and below the app window so they never cover it.</string>
+    <string name="lay_xr_horizon">Virtual horizon (experiment)</string>
+    <string name="lay_xr_horizon_sub">A faint line that stays level with the real ground when the car tilts. Off by default.</string>
+    <string name="lay_xr_see_through">Auto see-through (experiment)</string>
+    <string name="lay_xr_see_through_sub">On sharp turns or braking, the app window fades so you can see outside. In full-space mode it also asks the glasses to show the real world. Off by default.</string>
 </resources>

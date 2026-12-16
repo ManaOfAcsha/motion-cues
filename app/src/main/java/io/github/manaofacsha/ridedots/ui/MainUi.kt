@@ -237,6 +237,13 @@ class MainUi(
         v<Switch>(R.id.swSystemDots).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.systemDots = c; onAction(UiAction.SETTINGS_CHANGED); lastState?.let { render(it) } }
         }
+        // 2026-12-17 XR 안경 카드(XR 기기에서만 보임)
+        v<Switch>(R.id.swXrHorizon).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.horizonLine = c; onAction(UiAction.SETTINGS_CHANGED) }
+        }
+        v<Switch>(R.id.swXrSeeThrough).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.seeThrough = c; onAction(UiAction.SETTINGS_CHANGED) }
+        }
         v<android.widget.RadioGroup>(R.id.rgQuick).setOnCheckedChangeListener { _, id ->
             if (!binding) prefs.quickEvery = if (id == R.id.rbQuickAll) 1 else 5
         }
@@ -338,6 +345,8 @@ class MainUi(
         v<Switch>(R.id.swPosture).isChecked = prefs.postureNudge
         v<Switch>(R.id.swDepth).isChecked = prefs.depthDots
         v<Switch>(R.id.swSystemDots).isChecked = prefs.systemDots
+        v<Switch>(R.id.swXrHorizon).isChecked = prefs.horizonLine
+        v<Switch>(R.id.swXrSeeThrough).isChecked = prefs.seeThrough
         v<android.widget.RadioGroup>(R.id.rgQuick).check(if (prefs.quickEvery == 1) R.id.rbQuickAll else R.id.rbQuick5)
         v<Switch>(R.id.swDetailSurvey).isChecked = prefs.detailSurvey
         v<Switch>(R.id.swAskAfter).isChecked = prefs.askAfterRide
@@ -661,6 +670,7 @@ class MainUi(
     private fun renderSettings(s: MainState) {
         // v0.15.0 플레이스토어판은 스토어가 업데이트한다(앱 안 업데이트 카드 숨김)
         if (!io.github.manaofacsha.ridedots.BuildConfig.SELF_UPDATE) v<View>(R.id.cardUpdate).visibility = View.GONE
+        v<View>(R.id.cardXr).visibility = if (Xr.isXr(ctx)) View.VISIBLE else View.GONE
         // 백그라운드 실행 카드(맨 위): 상태 꼬리표 + 설정하기
         val bgOk = !s.home.batteryRestricted
         v<View>(R.id.cardBackground).setBackgroundResource(if (bgOk) R.drawable.bd_card_surface else R.drawable.bd_card_pink)
