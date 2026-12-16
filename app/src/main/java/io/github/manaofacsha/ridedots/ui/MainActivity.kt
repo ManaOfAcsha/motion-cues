@@ -112,12 +112,15 @@ class MainActivity : Activity() {
         runCatching { windowInfo.addWindowLayoutInfoListener(this, mainExecutor, onWindowLayout) }
         CueService.seeThroughListener = onSeeThrough
         onSeeThrough(CueService.seeThroughLevel, CueService.seeThroughActive)
+        xrPassthrough?.onStart()
+        if (xrPassthrough != null && prefs.seeThrough) xrPassthrough?.prepare()
     }
 
     override fun onStop() {
         runCatching { windowInfo.removeWindowLayoutInfoListener(onWindowLayout) }
         if (CueService.seeThroughListener === onSeeThrough) CueService.seeThroughListener = null
         applySeeThrough(0f)
+        xrPassthrough?.onStop()
         super.onStop()
     }
 
@@ -133,6 +136,13 @@ class MainActivity : Activity() {
         runCatching { window.attributes = window.attributes.also { it.alpha = a } }
         window.decorView.alpha = a
         io.github.manaofacsha.ridedots.ui.SeeThroughHooks.onLevel?.invoke(this, level)
+        // L2(XR 만): 통과 화면(바깥 실제 풍경) 불투명도도 같이 올린다. 폰에서는 xrPassthrough 가 null.
+        if (prefs.seeThrough) xrPassthrough?.onLevel(level)
+    }
+
+    /** XR 기기에서만 만든다(폰은 null — 세션·라이브러리 호출 없음). */
+    private val xrPassthrough: XrPassthrough? by lazy {
+        if (Xr.isXr(this)) XrPassthrough(this).also { it.requestFullSpace = prefs.sp.getBoolean(Prefs.K_XR_FULLSPACE, false) } else null
     }
 
     override fun onResume() {
@@ -149,9 +159,16 @@ class MainActivity : Activity() {
         if (BuildConfig.SELF_UPDATE) Updater.checkAsync(this, Updater.Trigger.APP_OPEN)
         ui.syncControls()
         render()
+        xrPassthrough?.onResume()
+    }
+
+    override fun onDestroy() {
+        xrPassthrough?.onDestroy()
+        super.onDestroy()
     }
 
     override fun onPause() {
+        xrPassthrough?.onPause()
         visible = false
         handler.removeCallbacks(tick)
         CueService.listeners -= refresh

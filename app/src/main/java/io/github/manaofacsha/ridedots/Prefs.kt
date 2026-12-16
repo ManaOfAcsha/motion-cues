@@ -266,6 +266,8 @@ class Prefs(context: Context) {
         const val K_HORIZON = "horizon"
         const val K_HORIZON_LINE = "horizon_line_exp"
         const val K_SEE_THROUGH = "see_through_exp"
+        /** XR L2 시험: 통과 화면 세션을 만들 때 Full Space 요청(디버그 adb 로만 켬) */
+        const val K_XR_FULLSPACE = "xr_fullspace_exp"
         const val K_VIS_ADAPT = "visibility_adapt_exp"
         const val K_MIGRATED_040 = "migrated_040"
         const val K_AUTO_CTX = "auto_context"
