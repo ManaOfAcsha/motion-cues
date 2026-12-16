@@ -127,15 +127,48 @@ abstract class StoreShotsBase(config: DeviceConfig, private val lang: String) {
     @Test fun s1_home_forecast() = snap(main(state(moving, AiText.forecastCard(true,
         now(0.31, 9, T.r("흔들림이 평소보다 빨리 쌓여서", "Motion is building up faster than usual")), null, ai, Ctx.ROAD, false))))
 
+    /** 다른 앱(뉴스 읽기 화면을 흉내 낸 가상의 기사) 위에 뜬 점. 기사·매체는 지어낸 것. */
     @Test fun s2_dots_overlay() {
         val c = paparazzi.context
         val d = c.resources.displayMetrics.density
-        val screen = FrameLayout(c).apply { setBackgroundColor(Color.parseColor("#F2F2F2")) }
-        screen.addView(TextView(c).apply {
-            text = T.r("다른 앱 화면(예: 글 읽기)\n\n", "Another app (e.g. reading)\n\n") +
-                T.r("차가 출발하고 멈추고 돌 때 가장자리 점이 같이 움직여요. ", "When the vehicle starts, stops or turns, the edge dots move with it. ").repeat(14)
-            textSize = 16f; setTextColor(Color.parseColor("#333333")); setPadding((80 * d).toInt(), (40 * d).toInt(), (80 * d).toInt(), 0)
-        }, FrameLayout.LayoutParams(-1, -1))
+        fun dp(v: Int) = (v * d).toInt()
+        val screen = FrameLayout(c).apply { setBackgroundColor(Color.WHITE) }
+        // 넓은 화면(태블릿)은 실제 뉴스 앱처럼 가운데 한 단(최대 640dp)
+        val side = maxOf(56, (c.resources.configuration.screenWidthDp - 640) / 2)
+        val page = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(side), dp(28), dp(side), 0) }
+        fun t(text: String, size: Float, color: String, bold: Boolean = false, top: Int = 0, line: Float = 1.25f) = TextView(c).apply {
+            this.text = text; textSize = size; setTextColor(Color.parseColor(color)); setLineSpacing(0f, line)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+        }.also { page.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) }) }
+        t(T.r("오늘의 여행", "Daily Travel"), 13f, "#B3261E", bold = true)
+        t(T.r("주말 기차 여행, 덜 피곤하게 다녀오는 법", "Weekend train trips: how to arrive less tired"), 24f, "#111111", bold = true, top = 8, line = 1.15f)
+        t(T.r("여행팀 · 4분 읽기", "Travel desk · 4 min read"), 13f, "#6B6B6B", top = 8)
+        page.addView(View(c).apply { setBackgroundColor(Color.parseColor("#DADCE0")) }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(14) })
+        // 기사 사진 자리(창밖 풍경 느낌의 단색 띠 — 실제 사진 아님)
+        page.addView(LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(View(c).apply { setBackgroundColor(Color.parseColor("#B9D7EA")) }, LinearLayout.LayoutParams(-1, 0, 3f))
+            addView(View(c).apply { setBackgroundColor(Color.parseColor("#8DB580")) }, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(View(c).apply { setBackgroundColor(Color.parseColor("#6F8F63")) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        }, LinearLayout.LayoutParams(-1, dp(150)).apply { topMargin = dp(16) })
+        t(T.r("창가 자리에서는 진행 방향을 보고 앉으면 좋다.", "Window seats are best facing the direction of travel."), 12.5f, "#6B6B6B", top = 6)
+        val bodyKo = listOf(
+            "연말이 다가오면서 주말 열차 좌석이 빠르게 차고 있다. 짧은 일정이라도 이동 시간을 어떻게 보내느냐에 따라 도착했을 때의 컨디션이 크게 달라진다.",
+            "창가 자리를 고를 수 있다면 진행 방향을 보고 앉는 편이 좋다. 바깥 풍경이 몸이 느끼는 움직임과 맞아떨어져 눈이 덜 피로하다.",
+            "가방은 발밑보다 선반에 두고, 다리를 펼 공간을 확보하자. 한 시간에 한 번쯤 일어나 통로를 걸으면 몸이 한결 가볍다.",
+            "휴대폰으로 영상을 볼 때는 화면 밝기를 낮추고 잠깐씩 먼 곳을 바라보는 습관이 도움이 된다. 물을 조금씩 자주 마시는 것도 잊지 말자.",
+            "마지막으로, 내리기 10분 전에는 짐을 미리 챙겨 두자. 서두르지 않고 내리는 것만으로도 여행의 마무리가 훨씬 여유로워진다.",
+        )
+        val bodyEn = listOf(
+            "As the holidays approach, weekend train seats are filling up fast. Even on a short trip, how you spend the ride can change how you feel when you arrive.",
+            "If you can pick a seat, face the direction of travel. The view outside matches the motion your body feels, which is easier on the eyes.",
+            "Put your bag on the rack instead of at your feet, and keep some room to stretch. A short walk down the aisle once an hour helps a lot.",
+            "When watching videos, turn the brightness down and look into the distance now and then. Sipping water often helps, too.",
+            "Finally, pack up about ten minutes before your stop. Getting off without rushing makes the end of the trip much calmer.",
+        )
+        val body = if (T.en) bodyEn else bodyKo
+        body.forEachIndexed { i, para -> t(para, 16.5f, "#202124", top = if (i == 0) 16 else 14, line = 1.4f) }
+        screen.addView(page, FrameLayout.LayoutParams(-1, -1))
         val w = (DotsOverlayView.STRIP_WIDTH_DP * d).toInt()
         val screenW = c.resources.displayMetrics.widthPixels.toFloat()
         for (right in listOf(false, true)) {
