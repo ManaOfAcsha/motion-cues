@@ -1,0 +1,37 @@
+### TITLE
+RideDots: Mabuk Perjalanan
+### SHORT
+Titik yang bergerak mengikuti kendaraan, plus prakiraan yang belajar di ponsel.
+### FULL
+Mual saat melihat ponsel di mobil, bus, atau kereta?
+RideDots adalah aplikasi gratis dan open source yang menampilkan gerakan kendaraan di layar dan membuat prakiraan mabuk perjalanan khusus untuk Anda.
+
+■ Titik di tepi layar
+- Saat kendaraan mulai jalan, berhenti, atau berbelok, titik di sisi layar ikut bergerak, sehingga yang dilihat mata sesuai dengan yang dirasakan tubuh. Berfungsi di atas video, web, game, dan aplikasi chat.
+- Jika ponsel Anda sudah punya fitur bawaan isyarat gerakan kendaraan (namanya berbeda menurut merek dan versi), pilih "Hanya prakiraan" dan gunakan keduanya bersamaan.
+
+■ Prakiraan mabuk perjalanan pribadi (AI di perangkat)
+- Selama perjalanan, setiap menit aplikasi menunjukkan seberapa besar kemungkinan Anda merasa mual dalam 10 menit ke depan: Aman, Waspada, atau Segera mual. Ini hanya perkiraan kasar sebagai referensi.
+- Aplikasi melihat seberapa banyak gerakan yang terkumpul (metode dosis mabuk perjalanan dari standar internasional ISO 2631-1), seberapa cepat bertambahnya, dan berapa lama Anda menatap layar.
+- Dimulai dari pengaturan kasar berdasarkan studi yang telah dipublikasikan (belum divalidasi) dan menyesuaikan dengan Anda setiap kali Anda mengetuk "Saya mual". Alasannya dijelaskan dalam satu baris.
+- Sebelum "Segera mual", aplikasi bisa memberi peringatan lebih awal agar Anda bisa melihat ke luar, memejamkan mata, atau memakai panduan napas.
+
+■ Temukan yang cocok untuk Anda
+- Coba titik seragam, titik berkedalaman, garis cakrawala, atau peringatan dini, lalu lihat mana yang paling nyaman selama perjalanan Anda (hanya jika Anda mengaktifkannya).
+- Menampilkan jumlah perjalanan tiap metode dan seberapa nyaman rasanya, serta dengan jujur menyatakan "Masih belajar" bila catatannya masih sedikit.
+
+■ Tanpa survei panjang
+- Ketuk "Saya mual" sekali saat merasa tidak enak badan, dan sesekali satu emoji di akhir perjalanan (opsional).
+
+■ Privasi
+- Versi ini tidak memiliki izin internet. Tidak ada apa pun yang dikirim ke mana pun.
+- Semua pembelajaran terjadi di ponsel Anda. Tanpa AI cloud. Tidak memakai lokasi, kontak, atau penggunaan aplikasi lain.
+- Catatan hanya keluar dari ponsel jika Anda sendiri yang mengekspornya.
+
+■ Harap diperhatikan
+- Ini adalah aplikasi eksperimental. Aplikasi ini bukan perangkat medis dan tidak mendiagnosis, mengobati, atau mencegah mabuk perjalanan. Apakah aplikasi ini membantu masih diteliti. Prakiraan hanyalah tebakan.
+- Pengemudi tidak boleh menggunakan aplikasi ini.
+- Jika Anda merasa sangat tidak enak badan, matikan layar, lihat jauh ke luar, atau beristirahatlah.
+
+Sumber terbuka (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Kebijakan privasi: https://ridedots.web.app/privacy

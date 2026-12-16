@@ -1,0 +1,37 @@
+### TITLE
+RideDots: pronóstico de mareo
+### SHORT
+Puntos que siguen al vehículo y un pronóstico que aprende en tu teléfono.
+### FULL
+¿Te mareas al mirar el celular en el auto, el autobús o el tren?
+RideDots es una app gratuita y de código abierto que muestra en la pantalla el movimiento del vehículo y crea un pronóstico de mareo solo para ti.
+
+■ Puntos en los bordes de la pantalla
+- Cuando el vehículo arranca, frena o gira, los puntos a los lados de la pantalla se mueven con él, para que lo que ven tus ojos coincida con lo que siente tu cuerpo. Funciona sobre videos, la web, juegos y apps de chat.
+- Si tu teléfono ya tiene una función integrada de señales de movimiento del vehículo (el nombre varía según el fabricante y la versión), elige "Solo pronóstico" y usa ambas a la vez.
+
+■ Tu propio pronóstico de mareo (IA en el dispositivo)
+- Mientras viajas, muestra cada minuto qué tan probable es que te sientas mal en los próximos 10 minutos: Bien, Precaución o Mareo pronto. Es solo una estimación aproximada, como referencia.
+- Considera cuánto movimiento se ha acumulado (el método de dosis de mareo de la norma internacional ISO 2631-1), qué tan rápido se acumula y cuánto tiempo llevas mirando la pantalla.
+- Empieza con ajustes aproximados basados en estudios publicados (aún no validados) y se adapta a ti cada vez que tocas "Me siento mal". Te explica el motivo en una línea.
+- Antes de "Mareo pronto", puede avisarte con anticipación para que mires hacia afuera, cierres los ojos o uses la guía de respiración.
+
+■ Descubre qué te funciona
+- Prueba puntos uniformes, puntos con profundidad, una línea de horizonte o avisos anticipados, y ve cuál te resulta más cómodo a lo largo de tus viajes (solo si lo activas).
+- Muestra cuántos viajes tiene cada método y qué tan cómodos fueron, y dice con honestidad "Aún aprendiendo" cuando hay pocos registros.
+
+■ Sin encuestas largas
+- Toca "Me siento mal" una vez cuando te sientas mal y, a veces, un emoji al final del viaje (opcional).
+
+■ Privacidad
+- Esta versión no tiene permiso de internet. No se envía nada a ningún lado.
+- Todo el aprendizaje ocurre en tu teléfono. Sin IA en la nube. No usa tu ubicación, tus contactos ni el uso de otras apps.
+- Los registros solo salen de tu teléfono si tú mismo los exportas.
+
+■ Importante
+- Esta es una app experimental. No es un dispositivo médico y no diagnostica, trata ni previene el mareo. Aún se está estudiando si ayuda. El pronóstico es solo una estimación.
+- Los conductores no deben usar esta app.
+- Si te sientes muy mal, apaga la pantalla, mira a lo lejos por la ventana o toma un descanso.
+
+Código abierto (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Política de privacidad: https://ridedots.web.app/privacy

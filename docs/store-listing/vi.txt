@@ -1,0 +1,37 @@
+### TITLE
+RideDots: Dự báo say xe
+### SHORT
+Chấm trên màn hình chuyển động theo xe, kèm dự báo say xe học ngay trên máy.
+### FULL
+Bạn thấy nôn nao khi nhìn điện thoại trên ô tô, xe buýt hay tàu hỏa?
+RideDots là ứng dụng miễn phí, mã nguồn mở, hiển thị chuyển động của xe trên màn hình và tạo dự báo say xe dành riêng cho bạn.
+
+■ Chấm ở mép màn hình
+- Khi xe khởi hành, dừng hoặc rẽ, các chấm ở hai bên màn hình sẽ chuyển động theo, để những gì mắt bạn thấy khớp với những gì cơ thể cảm nhận. Hoạt động trên cả video, web, trò chơi và ứng dụng nhắn tin.
+- Nếu điện thoại của bạn đã có sẵn tính năng tín hiệu chuyển động của xe (tên gọi khác nhau tùy hãng và phiên bản), hãy chọn "Chỉ dự báo" để dùng cả hai cùng lúc.
+
+■ Dự báo say xe của riêng bạn (AI trên thiết bị)
+- Trong khi đi, mỗi phút ứng dụng cho biết khả năng bạn thấy khó chịu trong 10 phút tới: Ổn, Cẩn thận hoặc Sắp say. Đây chỉ là ước đoán sơ bộ để tham khảo.
+- Ứng dụng xét lượng chuyển động đã tích tụ (phương pháp liều say chuyển động của tiêu chuẩn quốc tế ISO 2631-1), tốc độ tích tụ và thời gian bạn đã nhìn màn hình.
+- Ban đầu dùng thiết lập sơ bộ dựa trên các nghiên cứu đã công bố (chưa được kiểm chứng) và điều chỉnh theo bạn mỗi lần bạn chạm "Tôi bị say". Lý do được giải thích trong một dòng.
+- Trước khi đến mức "Sắp say", ứng dụng có thể báo sớm để bạn nhìn ra ngoài, nhắm mắt hoặc dùng trợ lý hít thở.
+
+■ Tìm cách phù hợp với bạn
+- Thử chấm đồng đều, chấm có chiều sâu, đường chân trời hoặc cảnh báo sớm, và xem cách nào dễ chịu nhất qua các chuyến đi (chỉ khi bạn bật).
+- Hiển thị số chuyến đi của mỗi cách và mức độ dễ chịu, và thành thật nói "Đang học" khi còn ít dữ liệu.
+
+■ Không có khảo sát dài
+- Chạm "Tôi bị say" một lần khi thấy khó chịu, và thỉnh thoảng chọn một biểu tượng cảm xúc khi kết thúc chuyến đi (không bắt buộc).
+
+■ Quyền riêng tư
+- Phiên bản này không có quyền truy cập internet. Không có gì được gửi đi đâu cả.
+- Mọi việc học đều diễn ra trên điện thoại của bạn. Không dùng AI đám mây. Không dùng vị trí, danh bạ hay dữ liệu sử dụng ứng dụng khác.
+- Dữ liệu ghi lại chỉ rời khỏi điện thoại nếu bạn tự xuất ra.
+
+■ Lưu ý
+- Đây là ứng dụng thử nghiệm. Ứng dụng không phải thiết bị y tế và không chẩn đoán, điều trị hay phòng ngừa say tàu xe. Việc ứng dụng có giúp ích hay không vẫn đang được nghiên cứu. Dự báo chỉ là phỏng đoán.
+- Người lái xe không được sử dụng ứng dụng này.
+- Nếu thấy rất khó chịu, hãy tắt màn hình, nhìn ra xa bên ngoài hoặc nghỉ ngơi.
+
+Mã nguồn mở (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Chính sách quyền riêng tư: https://ridedots.web.app/privacy

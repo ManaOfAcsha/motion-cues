@@ -1,0 +1,37 @@
+### TITLE
+RideDots – Reiseübelkeit
+### SHORT
+Punkte am Bildschirmrand folgen der Fahrt, dazu eine Prognose, die lokal lernt.
+### FULL
+Wird dir beim Blick aufs Handy im Auto, Bus oder Zug flau?
+RideDots ist eine kostenlose Open-Source-App, die die Bewegung des Fahrzeugs auf dem Bildschirm zeigt und eine ganz persönliche Prognose für Reiseübelkeit erstellt.
+
+■ Punkte am Bildschirmrand
+- Wenn das Fahrzeug anfährt, bremst oder abbiegt, bewegen sich Punkte an den Seiten des Bildschirms mit, damit das, was deine Augen sehen, zu dem passt, was dein Körper spürt. Funktioniert auch über Videos, Websites, Spielen und Chat-Apps.
+- Wenn dein Handy bereits eine eingebaute Funktion für Fahrzeugbewegungshinweise hat (der Name hängt von Hersteller und Version ab), wähle „Nur Prognose“ und nutze beides zusammen.
+
+■ Deine persönliche Prognose (KI auf dem Gerät)
+- Während der Fahrt zeigt sie jede Minute, wie wahrscheinlich dir in den nächsten 10 Minuten übel wird: OK, Vorsicht oder Bald übel. Das ist nur eine grobe Schätzung zur Orientierung.
+- Sie berücksichtigt, wie viel Bewegung sich angesammelt hat (die Methode der Reisekrankheitsdosis aus der internationalen Norm ISO 2631-1), wie schnell sie zunimmt und wie lange du schon auf den Bildschirm schaust.
+- Sie startet mit groben Einstellungen auf Basis veröffentlichter Studien (noch nicht validiert) und passt sich jedes Mal an dich an, wenn du auf „Mir ist übel“ tippst. Den Grund nennt sie in einer Zeile.
+- Vor „Bald übel“ kann sie dich früh warnen, damit du nach draußen schaust, die Augen schließt oder die Atemhilfe nutzt.
+
+■ Finde heraus, was dir hilft
+- Probiere gleichmäßige Punkte, Tiefenpunkte, eine Horizontlinie oder frühe Warnungen aus und finde über mehrere Fahrten heraus, was sich am besten anfühlt (nur wenn du es einschaltest).
+- Sie zeigt, wie viele Fahrten es pro Methode gibt und wie angenehm sie waren, und sagt ehrlich „Lernt noch“, wenn es wenige Aufzeichnungen gibt.
+
+■ Keine langen Umfragen
+- Tippe einmal auf „Mir ist übel“, wenn es dir schlecht geht, und manchmal auf ein Emoji am Ende der Fahrt (optional).
+
+■ Datenschutz
+- Diese Version hat keine Internetberechtigung. Es wird nichts irgendwohin gesendet.
+- Alles Lernen passiert auf deinem Handy. Keine Cloud-KI. Kein Zugriff auf Standort, Kontakte oder die Nutzung anderer Apps.
+- Aufzeichnungen verlassen dein Handy nur, wenn du sie selbst exportierst.
+
+■ Bitte beachten
+- Dies ist eine experimentelle App. Sie ist kein Medizinprodukt und dient nicht der Diagnose, Behandlung oder Vorbeugung von Reiseübelkeit. Ob sie hilft, wird noch untersucht. Die Prognose ist nur eine Schätzung.
+- Fahrer dürfen diese App nicht verwenden.
+- Wenn dir sehr übel ist, schalte den Bildschirm aus, schau draußen in die Ferne oder mach eine Pause.
+
+Open Source (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Datenschutzerklärung: https://ridedots.web.app/privacy

@@ -23,7 +23,7 @@
 </head>
 <body>
 <main>
-<span class="tag">시행일 2026-12-02, 버전 1.2</span>
+<span class="tag">시행일 2026-12-16, 버전 1.3</span>
 <h1>RideDots 개인정보 처리방침</h1>
 <p>RideDots(멀미 줄이는 점 앱, 패키지 <code>io.github.manaofacsha.ridedots</code>)를 만든 개인 개발자(이하 '개발자')가 개인정보를 어떻게 다루는지 알려 드립니다. 소스 코드는 <a href="https://github.com/ManaOfAcsha/motion-cues">GitHub</a>에 모두 공개되어 있어 아래 내용을 직접 확인할 수 있습니다.</p>
 
@@ -32,12 +32,27 @@
 <p><b>'연구 참여'에 직접 동의한 분</b>의 탑승 요약 숫자, 선택형 답(설문을 켠 경우·탑승 끝 한 번 누르기), 앱이 사용 패턴으로 짐작한 불편 정도(건강 정보 별도 동의자만)만 연구 서버(Google Firebase, 서울)로 보냅니다. 참여하지 않으면 개발자는 아무 정보도 받지 않습니다(앱 업데이트 확인을 위해 GitHub 에 접속하는 것 제외).</p>
 </section>
 
+<section class="sky" lang="en">
+<h2>English summary</h2>
+<p><b>Google Play version</b> (version name ends with <code>-play</code>): the app has <b>no internet permission</b> and sends nothing anywhere. Ride records, motion-sickness ratings and everything the on-device forecast learns stay <b>on your phone only</b>. They leave the phone only if you tap "Export records" and choose where to share the file. The research-participation feature described below (sections 2 to 7) is <b>not included</b> in the Google Play version. Uninstalling the app, or "Delete all records" in the app, deletes all data.</p>
+<p><b>GitHub version</b>: the same, plus (1) an update check that connects only to this app's GitHub releases page (can be turned off) and (2) optional, off-by-default research participation for adults 19+ living in South Korea, described in Korean below.</p>
+<p>Not a medical device. Do not use while driving. Contact: <a href="https://github.com/ManaOfAcsha/motion-cues/issues">GitHub Issues</a> (public) or the <a href="https://github.com/ManaOfAcsha/motion-cues/security/advisories/new">private report form</a>.</p>
+</section>
+
+<section>
+<h2>0. Google Play 판</h2>
+<ul>
+<li>Google Play 에서 받은 앱(버전 이름 끝이 <code>-play</code>)에는 <b>인터넷 권한이 없고</b>, 어떤 정보도 개발자나 다른 곳으로 보내지 않습니다. 자동 업데이트 확인(아래 1번의 GitHub 접속)도 없습니다 — 업데이트는 Google Play 가 합니다.</li>
+<li>아래 2~7번의 <b>'연구 참여' 기능은 Google Play 판에 들어 있지 않습니다.</b> 모든 기록은 휴대폰 안에만 있고, '기록 내보내기'를 직접 누를 때만 파일로 나갑니다. 앱을 지우거나 '기록 모두 지우기'를 누르면 모두 지워집니다.</li>
+</ul>
+</section>
+
 <section>
 <h2>1. 연구 참여를 하지 않는 분</h2>
 <ul>
 <li>점 설정, 효과 확인 기록, 멀미 패턴 기록은 <b>휴대폰 안에만</b> 저장됩니다. 직접 '기록 내보내기'를 누를 때만 파일로 나갑니다.</li>
 <li>(앱 v0.8.0) 멀미 예보·맞춤 찾기·탈것 보정을 배우는 기록 — 1분마다의 흔들림 요약, '속 불편해요' 시각, 한 번 누르기 답, 사용 패턴 단서(최근 80탑승·180일), 탈것 고친 기록 — 은 연구 참여와 상관없이 <b>휴대폰 안에서만</b> 만들고 쓰며 어디로도 보내지 않습니다. 휴대폰 백업에서도 빠집니다. 앱의 '내 기록 &gt; 예보·맞춤 학습 기록 지우기'로 지울 수 있습니다.</li>
-<li>통신: 자동 업데이트 확인을 위해 이 앱의 GitHub 릴리스 주소에만 접속합니다. 이때 GitHub 은 다른 웹사이트처럼 접속 IP 주소를 볼 수 있습니다. 설정에서 자동 업데이트를 끌 수 있습니다.</li>
+<li>통신(GitHub 판만): 자동 업데이트 확인을 위해 이 앱의 GitHub 릴리스 주소에만 접속합니다. 이때 GitHub 은 다른 웹사이트처럼 접속 IP 주소를 볼 수 있습니다. 설정에서 자동 업데이트를 끌 수 있습니다.</li>
 <li>개발자는 이분들의 개인정보를 받지 않습니다.</li>
 </ul>
 </section>
@@ -146,7 +161,7 @@
 <section>
 <h2>12. 바뀔 때</h2>
 <p>이 방침이 바뀌면 시행 7일 전에 앱 안과 이 주소에 알립니다. 보내는 항목이 늘어나면 다시 동의를 받습니다.</p>
-<p><small>변경 이력: 1.0 (2026-12-01) 최초 시행 — 앱 v0.7.0 연구 참여 기능. 1.1 (2026-12-01) 앱 v0.8.0 — 동의 문구 2판 항목 추가(위 표의 '2판부터'). 1판에 동의한 분에게는 새 항목을 보내지 않으며(앱과 서버 규칙 양쪽에서 막음), 새 항목에 동의하려면 '그만두기' 뒤 다시 참여해야 합니다. 이 방침과 별개로, 멀미 예보·맞춤 찾기·탈것 보정을 배우는 기록(1분 흔들림 요약·'속 불편해요'·한 번 누르기 답·탈것 고친 기록)은 <b>참여와 상관없이 휴대폰 안에만</b> 있고 어디로도 보내지 않으며, 앱의 '내 기록 > 예보·맞춤 학습 기록 지우기'로 지울 수 있습니다. 1.2 (2026-12-02) 앱 v0.15.0: 간편 참여(동의 문구 3판) 추가. 화면에 보내는 것, 받지 않는 것, 미국 보관, 지움을 모두 적고 '참여할게요' 한 번으로 동의. 간편 참여는 민감정보와 '나에 대한 질문'을 보내지 않음. 완화법 이름에 '움직임 작게/크게' 추가. 보내는 항목은 늘지 않았습니다.</small></p>
+<p><small>변경 이력: 1.0 (2026-12-01) 최초 시행 — 앱 v0.7.0 연구 참여 기능. 1.1 (2026-12-01) 앱 v0.8.0 — 동의 문구 2판 항목 추가(위 표의 '2판부터'). 1판에 동의한 분에게는 새 항목을 보내지 않으며(앱과 서버 규칙 양쪽에서 막음), 새 항목에 동의하려면 '그만두기' 뒤 다시 참여해야 합니다. 이 방침과 별개로, 멀미 예보·맞춤 찾기·탈것 보정을 배우는 기록(1분 흔들림 요약·'속 불편해요'·한 번 누르기 답·탈것 고친 기록)은 <b>참여와 상관없이 휴대폰 안에만</b> 있고 어디로도 보내지 않으며, 앱의 '내 기록 > 예보·맞춤 학습 기록 지우기'로 지울 수 있습니다. 1.2 (2026-12-02) 앱 v0.15.0: 간편 참여(동의 문구 3판) 추가. 화면에 보내는 것, 받지 않는 것, 미국 보관, 지움을 모두 적고 '참여할게요' 한 번으로 동의. 간편 참여는 민감정보와 '나에 대한 질문'을 보내지 않음. 완화법 이름에 '움직임 작게/크게' 추가. 보내는 항목은 늘지 않았습니다. 1.3 (2026-12-16) Google Play 판 안내(0번)와 영어 요약 추가 — Google Play 판은 인터넷 권한이 없고 연구 참여가 없음. 보내는 항목은 늘지 않았습니다.</small></p>
 </section>
 </main>
 </body>

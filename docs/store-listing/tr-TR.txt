@@ -1,0 +1,37 @@
+### TITLE
+RideDots: Taşıt Tutması
+### SHORT
+Araçla birlikte hareket eden ekran noktaları ve cihazda öğrenen bir tahmin.
+### FULL
+Arabada, otobüste ya da trende telefona bakınca miden mi bulanıyor?
+RideDots, aracın hareketini ekranında gösteren ve sana özel bir taşıt tutması tahmini oluşturan ücretsiz, açık kaynaklı bir uygulamadır.
+
+■ Ekran kenarlarında noktalar
+- Araç kalktığında, durduğunda veya döndüğünde ekranın yanlarındaki noktalar onunla birlikte hareket eder; böylece gözlerinin gördüğü, vücudunun hissettiğiyle örtüşür. Video, web, oyun ve sohbet uygulamalarının üzerinde çalışır.
+- Telefonunda zaten yerleşik bir araç hareketi ipuçları özelliği varsa (adı üreticiye ve sürüme göre değişir), "Yalnızca tahmin" seçeneğini seç ve ikisini birlikte kullan.
+
+■ Sana özel taşıt tutması tahmini (cihaz üzerinde yapay zekâ)
+- Yolculuk sırasında, önümüzdeki 10 dakika içinde kendini kötü hissetme olasılığını her dakika gösterir: İyi, Dikkat veya Bulantı yakın. Bu yalnızca fikir vermesi için kaba bir tahmindir.
+- Ne kadar hareket biriktiğine (uluslararası standart ISO 2631-1'in taşıt tutması dozu yöntemi), ne kadar hızlı biriktiğine ve ne kadar süredir ekrana baktığına bakar.
+- Yayımlanmış çalışmalara dayanan kaba ayarlarla (henüz doğrulanmadı) başlar ve "Midem bulanıyor" düğmesine her dokunduğunda sana uyum sağlar. Nedenini tek satırda söyler.
+- "Bulantı yakın" olmadan önce seni erkenden uyarabilir; böylece dışarı bakabilir, gözlerini kapatabilir veya nefes yardımcısını kullanabilirsin.
+
+■ Sana iyi geleni bul
+- Düzenli noktaları, derinlik noktalarını, ufuk çizgisini veya erken uyarıları dene ve yolculukların boyunca hangisinin en rahat hissettirdiğini gör (yalnızca açarsan).
+- Her yöntemle kaç yolculuk yapıldığını ve ne kadar rahat geçtiğini gösterir; kayıt az olduğunda dürüstçe "Hâlâ öğreniyor" der.
+
+■ Uzun anketler yok
+- Kendini kötü hissettiğinde bir kez "Midem bulanıyor" düğmesine dokun, bazen de yolculuğun sonunda bir emoji seç (isteğe bağlı).
+
+■ Gizlilik
+- Bu sürümün internet izni yok. Hiçbir şey hiçbir yere gönderilmez.
+- Tüm öğrenme telefonunda gerçekleşir. Bulut yapay zekâ yok. Konum, kişiler veya diğer uygulamaların kullanım bilgileri kullanılmaz.
+- Kayıtlar yalnızca sen kendin dışa aktarırsan telefonundan çıkar.
+
+■ Önemli not
+- Bu deneysel bir uygulamadır. Tıbbi cihaz değildir; taşıt tutmasını teşhis etmez, tedavi etmez veya önlemez. Yardımcı olup olmadığı hâlâ araştırılıyor. Tahmin yalnızca bir kestirimdir.
+- Sürücüler bu uygulamayı kullanmamalıdır.
+- Kendini çok kötü hissedersen ekranı kapat, dışarıda uzaklara bak veya mola ver.
+
+Açık kaynak (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Gizlilik politikası: https://ridedots.web.app/privacy

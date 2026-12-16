@@ -1,0 +1,37 @@
+### TITLE
+RideDots: segnali mal d'auto
+### SHORT
+Punti che seguono il veicolo e una previsione che impara sul tuo telefono.
+### FULL
+Ti viene la nausea guardando il telefono in auto, in autobus o in treno?
+RideDots è un'app gratuita e open source che mostra sullo schermo il movimento del veicolo e crea una previsione del mal d'auto solo per te.
+
+■ Punti ai bordi dello schermo
+- Quando il veicolo parte, si ferma o curva, i punti ai lati dello schermo si muovono con lui, così ciò che vedono i tuoi occhi corrisponde a ciò che sente il tuo corpo. Funziona sopra video, web, giochi e app di chat.
+- Se il tuo telefono ha già una funzione integrata di indicatori di movimento del veicolo (il nome cambia in base al produttore e alla versione), scegli "Solo previsione" e usale insieme.
+
+■ La tua previsione del mal d'auto (IA sul dispositivo)
+- Durante il viaggio mostra ogni minuto quanto è probabile che tu stia male nei prossimi 10 minuti: OK, Attenzione o Malessere a breve. È solo una stima approssimativa, a titolo indicativo.
+- Considera quanto movimento si è accumulato (il metodo della dose di cinetosi della norma internazionale ISO 2631-1), quanto velocemente aumenta e da quanto tempo guardi lo schermo.
+- Parte da impostazioni approssimative basate su studi pubblicati (non ancora convalidate) e si adatta a te ogni volta che tocchi "Sto male". Ti spiega il motivo in una riga.
+- Prima di "Malessere a breve" può avvisarti in anticipo, così puoi guardare fuori, chiudere gli occhi o usare la guida alla respirazione.
+
+■ Scopri cosa ti aiuta
+- Prova punti uniformi, punti con profondità, una linea dell'orizzonte o avvisi anticipati, e scopri nei tuoi viaggi quale ti fa sentire meglio (solo se lo attivi).
+- Mostra quanti viaggi ha ogni metodo e quanto sono stati confortevoli, e dice onestamente "Sto ancora imparando" quando i dati sono pochi.
+
+■ Niente lunghi questionari
+- Tocca "Sto male" una volta quando non ti senti bene e, ogni tanto, un'emoji alla fine del viaggio (facoltativo).
+
+■ Privacy
+- Questa versione non ha l'autorizzazione di accesso a Internet. Nulla viene inviato da nessuna parte.
+- Tutto l'apprendimento avviene sul tuo telefono. Nessuna IA nel cloud. Non usa posizione, contatti né l'utilizzo di altre app.
+- I dati registrati escono dal telefono solo se li esporti tu.
+
+■ Da sapere
+- Questa è un'app sperimentale. Non è un dispositivo medico e non diagnostica, non tratta né previene il mal d'auto (cinetosi). Se sia utile è ancora oggetto di studio. La previsione è solo una stima.
+- Chi guida non deve usare questa app.
+- Se stai molto male, spegni lo schermo, guarda lontano fuori dal finestrino o fai una pausa.
+
+Open source (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Informativa sulla privacy: https://ridedots.web.app/privacy

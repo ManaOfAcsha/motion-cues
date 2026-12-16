@@ -1,0 +1,37 @@
+### TITLE
+RideDots: previsão de enjoo
+### SHORT
+Pontos que acompanham o veículo e uma previsão que aprende no seu celular.
+### FULL
+Fica enjoado ao olhar o celular no carro, no ônibus ou no trem?
+RideDots é um app gratuito e de código aberto que mostra o movimento do veículo na tela e cria uma previsão de enjoo só para você.
+
+■ Pontos nas bordas da tela
+- Quando o veículo arranca, para ou faz uma curva, os pontos nas laterais da tela se movem junto, para que o que seus olhos veem combine com o que seu corpo sente. Funciona por cima de vídeos, web, jogos e apps de conversa.
+- Se o seu celular já tem um recurso integrado de sinais de movimento do veículo (o nome muda conforme o fabricante e a versão), escolha "Só previsão" e use os dois juntos.
+
+■ Sua própria previsão de enjoo (IA no aparelho)
+- Durante a viagem, mostra a cada minuto a chance de você passar mal nos próximos 10 minutos: Tudo bem, Atenção ou Enjoo em breve. É só uma estimativa aproximada, apenas para referência.
+- Ela considera quanto movimento se acumulou (o método de dose de enjoo da norma internacional ISO 2631-1), a rapidez com que ele se acumula e há quanto tempo você está olhando para a tela.
+- Começa com ajustes aproximados baseados em estudos publicados (ainda não validados) e se adapta a você cada vez que você toca em "Estou passando mal". O motivo aparece em uma linha.
+- Antes de "Enjoo em breve", pode avisar com antecedência para você olhar para fora, fechar os olhos ou usar o guia de respiração.
+
+■ Descubra o que ajuda você
+- Experimente pontos uniformes, pontos com profundidade, uma linha do horizonte ou avisos antecipados e veja qual é mais confortável ao longo das viagens (só se você ativar).
+- Mostra quantas viagens cada método tem e quão confortáveis foram, e diz com sinceridade "Ainda aprendendo" quando há poucos registros.
+
+■ Sem questionários longos
+- Toque em "Estou passando mal" uma vez quando não estiver bem e, às vezes, em um emoji no fim da viagem (opcional).
+
+■ Privacidade
+- Esta versão não tem permissão de internet. Nada é enviado para lugar nenhum.
+- Todo o aprendizado acontece no seu celular. Sem IA na nuvem. Não usa localização, contatos nem o uso de outros apps.
+- Os registros só saem do seu celular se você mesmo os exportar.
+
+■ Importante
+- Este é um app experimental. Não é um dispositivo médico e não diagnostica, trata nem previne o enjoo de movimento. Ainda está sendo estudado se ele ajuda. A previsão é só uma estimativa.
+- Motoristas não devem usar este app.
+- Se você se sentir muito mal, desligue a tela, olhe para longe pela janela ou faça uma pausa.
+
+Código aberto (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Política de privacidade: https://ridedots.web.app/privacy

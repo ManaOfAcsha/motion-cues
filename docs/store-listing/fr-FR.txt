@@ -1,0 +1,37 @@
+### TITLE
+RideDots : mal des transports
+### SHORT
+Des points qui suivent le véhicule et une prévision qui apprend sur l'appareil.
+### FULL
+Vous avez mal au cœur en regardant votre téléphone en voiture, en bus ou en train ?
+RideDots est une application gratuite et open source qui affiche les mouvements du véhicule à l'écran et crée une prévision du mal des transports rien que pour vous.
+
+■ Des points sur les bords de l'écran
+- Quand le véhicule démarre, s'arrête ou tourne, des points sur les côtés de l'écran bougent avec lui, pour que ce que voient vos yeux corresponde à ce que ressent votre corps. Fonctionne par-dessus les vidéos, le web, les jeux et les messageries.
+- Si votre téléphone dispose déjà d'une fonction intégrée d'indicateurs de mouvement du véhicule (son nom varie selon le fabricant et la version), choisissez « Prévision seule » et utilisez les deux ensemble.
+
+■ Votre propre prévision du mal des transports (IA sur l'appareil)
+- Pendant le trajet, elle indique chaque minute la probabilité que vous vous sentiez mal dans les 10 prochaines minutes : OK, Attention ou Malaise proche. C'est une estimation approximative, à titre indicatif seulement.
+- Elle tient compte du mouvement accumulé (méthode de la dose de mal des transports de la norme internationale ISO 2631-1), de la vitesse à laquelle il s'accumule et du temps passé à regarder l'écran.
+- Elle part de réglages approximatifs issus d'études publiées (pas encore validés) et s'adapte à vous chaque fois que vous touchez « Je me sens mal ». Elle explique pourquoi en une ligne.
+- Avant « Malaise proche », elle peut vous prévenir tôt pour que vous regardiez dehors, fermiez les yeux ou utilisiez l'aide à la respiration.
+
+■ Trouvez ce qui vous aide
+- Essayez des points uniformes, des points en profondeur, une ligne d'horizon ou des alertes précoces, et voyez ce qui vous convient le mieux au fil des trajets (seulement si vous l'activez).
+- Elle indique le nombre de trajets par méthode et leur niveau de confort, et dit honnêtement « En cours d'apprentissage » quand il y a peu de données.
+
+■ Pas de longs questionnaires
+- Touchez « Je me sens mal » une fois quand ça ne va pas, et parfois un emoji en fin de trajet (facultatif).
+
+■ Confidentialité
+- Cette version n'a pas l'autorisation d'accès à Internet. Rien n'est envoyé nulle part.
+- Tout l'apprentissage se fait sur votre téléphone. Pas d'IA dans le cloud. Pas de localisation, de contacts ni d'utilisation des autres applis.
+- Vos enregistrements ne quittent votre téléphone que si vous les exportez vous-même.
+
+■ À savoir
+- Cette application est expérimentale. Ce n'est pas un dispositif médical : elle ne diagnostique, ne traite ni ne prévient le mal des transports. Son utilité est encore à l'étude. La prévision n'est qu'une estimation.
+- Les conducteurs ne doivent pas utiliser cette application.
+- Si vous vous sentez très mal, éteignez l'écran, regardez au loin dehors ou faites une pause.
+
+Open source (Apache-2.0) : https://github.com/ManaOfAcsha/motion-cues
+Politique de confidentialité : https://ridedots.web.app/privacy

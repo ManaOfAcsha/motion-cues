@@ -1,0 +1,37 @@
+### TITLE
+RideDots: Motion Sickness Cues
+### SHORT
+On-screen dots that move with your ride, plus a forecast that learns on-device.
+### FULL
+Feel queasy looking at your phone in a car, bus or train?
+RideDots is a free, open-source app that shows the vehicle's motion on your screen and builds a motion sickness forecast that is just for you.
+
+■ Dots at the screen edges
+- When the vehicle starts, stops or turns, dots at the sides of the screen move with it, so what your eyes see matches what your body feels. Works on top of video, web, games and chat apps.
+- If your phone already has a built-in vehicle motion cues feature (the name differs by maker and version), choose "Forecast only" and use both together.
+
+■ Your own motion sickness forecast (on-device AI)
+- While you ride, it shows every minute how likely you are to feel sick in the next 10 minutes: OK, Caution or Sick soon. It is a rough guess for reference only.
+- It looks at how much motion has built up (the motion sickness dose method of the international standard ISO 2631-1), how fast it builds, and how long you have been looking at the screen.
+- It starts from rough settings based on published studies (not yet validated) and adapts to you each time you tap "I feel sick". It tells you why in one line.
+- Before "Sick soon", it can warn you early so you can look outside, close your eyes, or use the breathing helper.
+
+■ Find what helps you
+- Try uniform dots, depth dots, a horizon line or early warnings, and see which feels best over your rides (only if you turn it on).
+- It shows how many rides each method has and how comfortable they were, and honestly says "still learning" when there are few records.
+
+■ No long surveys
+- Tap "I feel sick" once when you feel unwell, and sometimes one emoji at the end of a ride (optional).
+
+■ Privacy
+- This version has no internet permission. Nothing is sent anywhere.
+- All learning happens on your phone. No cloud AI. No location, contacts or other-app usage.
+- Records leave your phone only if you export them yourself.
+
+■ Please note
+- This is an experimental app. It is not a medical device and does not diagnose, treat or prevent motion sickness. Whether it helps is still being studied. The forecast is only a guess.
+- Drivers must not use this app.
+- If you feel very unwell, turn off the screen, look far outside, or take a break.
+
+Open source (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Privacy policy: https://ridedots.web.app/privacy

@@ -1,0 +1,37 @@
+### TITLE
+RideDots: choroba lokomocyjna
+### SHORT
+Kropki na ekranie poruszają się z pojazdem, a prognoza uczy się w telefonie.
+### FULL
+Robi ci się niedobrze, gdy patrzysz w telefon w samochodzie, autobusie lub pociągu?
+RideDots to darmowa aplikacja open source, która pokazuje ruch pojazdu na ekranie i tworzy prognozę choroby lokomocyjnej tylko dla ciebie.
+
+■ Kropki przy krawędziach ekranu
+- Gdy pojazd rusza, hamuje lub skręca, kropki po bokach ekranu poruszają się razem z nim, dzięki czemu to, co widzą oczy, zgadza się z tym, co czuje ciało. Działa nad filmami, stronami, grami i komunikatorami.
+- Jeśli twój telefon ma już wbudowaną funkcję wskazówek ruchu pojazdu (nazwa zależy od producenta i wersji), wybierz „Tylko prognoza” i używaj obu jednocześnie.
+
+■ Twoja własna prognoza choroby lokomocyjnej (AI na urządzeniu)
+- Podczas jazdy co minutę pokazuje, jak prawdopodobne jest, że w ciągu najbliższych 10 minut poczujesz się źle: OK, Uwaga lub Zaraz mdłości. To tylko przybliżone oszacowanie, wyłącznie orientacyjne.
+- Bierze pod uwagę, ile ruchu się nagromadziło (metoda dawki choroby lokomocyjnej z międzynarodowej normy ISO 2631-1), jak szybko narasta i jak długo patrzysz w ekran.
+- Zaczyna od przybliżonych ustawień opartych na opublikowanych badaniach (jeszcze niezweryfikowanych) i dopasowuje się do ciebie za każdym razem, gdy dotkniesz „Źle się czuję”. Powód podaje w jednym zdaniu.
+- Przed „Zaraz mdłości” może ostrzec cię wcześniej, dzięki czemu zdążysz wyjrzeć przez okno, zamknąć oczy lub skorzystać z pomocnika oddechu.
+
+■ Znajdź to, co ci pomaga
+- Wypróbuj jednolite kropki, kropki z głębią, linię horyzontu lub wczesne ostrzeżenia i sprawdź podczas kolejnych przejazdów, co jest dla ciebie najwygodniejsze (tylko jeśli to włączysz).
+- Pokazuje, ile przejazdów ma każda metoda i jak komfortowe były, a przy małej liczbie zapisów uczciwie mówi „Wciąż się uczę”.
+
+■ Bez długich ankiet
+- Dotknij „Źle się czuję” raz, gdy poczujesz się źle, a czasem jednego emoji na koniec przejazdu (opcjonalnie).
+
+■ Prywatność
+- Ta wersja nie ma uprawnienia do internetu. Nic nie jest nigdzie wysyłane.
+- Całe uczenie odbywa się w twoim telefonie. Bez chmurowej AI. Bez lokalizacji, kontaktów i danych o korzystaniu z innych aplikacji.
+- Zapisy opuszczają telefon tylko wtedy, gdy samodzielnie je wyeksportujesz.
+
+■ Ważne
+- To aplikacja eksperymentalna. Nie jest wyrobem medycznym i nie diagnozuje, nie leczy ani nie zapobiega chorobie lokomocyjnej. To, czy pomaga, wciąż jest badane. Prognoza to tylko przypuszczenie.
+- Kierowcom nie wolno korzystać z tej aplikacji.
+- Jeśli czujesz się bardzo źle, wyłącz ekran, popatrz w dal za oknem lub zrób przerwę.
+
+Open source (Apache-2.0): https://github.com/ManaOfAcsha/motion-cues
+Polityka prywatności: https://ridedots.web.app/privacy
