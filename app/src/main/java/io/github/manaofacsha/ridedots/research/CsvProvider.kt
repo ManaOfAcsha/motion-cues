@@ -19,7 +19,10 @@ class CsvProvider : ContentProvider() {
 
     private fun target(uri: Uri): File {
         val ctx = context ?: throw FileNotFoundException()
-        if (uri.lastPathSegment != SessionLog.FILE_NAME) throw FileNotFoundException(uri.toString())
+        val seg = uri.pathSegments
+        // v0.17.0 주행 기록: content://<pkg>.csv/rides/ride_yyyyMMdd_HHmmss.csv (이름 형식이 맞는 것만 — 다른 경로로 새지 않게)
+        if (seg.size == 2 && seg[0] == RideRecorder.DIR && RideRecorder.NAME_RE.matches(seg[1])) return File(File(ctx.filesDir, RideRecorder.DIR), seg[1])
+        if (seg.size != 1 || seg[0] != SessionLog.FILE_NAME) throw FileNotFoundException(uri.toString())
         return File(ctx.filesDir, SessionLog.FILE_NAME)
     }
 
@@ -51,5 +54,8 @@ class CsvProvider : ContentProvider() {
     companion object {
         fun uri(packageName: String): Uri =
             Uri.parse("content://$packageName.csv/${SessionLog.FILE_NAME}")
+
+        fun rideUri(packageName: String, name: String): Uri =
+            Uri.parse("content://$packageName.csv/${RideRecorder.DIR}/$name")
     }
 }

@@ -159,4 +159,9 @@
     <string name="lay_sec_sens">section:Sensitivity</string>
     <string name="lay_sec_display">section:Display</string>
     <string name="lay_sec_experiment">section:Experiments and forecast</string>
+    <!-- v0.17.0 주행 기록 -->
+    <string name="lay_ride_record">Record this ride (sensor log)</string>
+    <string name="lay_ride_record_sub">While the dots are on, saves motion, rotation, light and proximity readings to a file on this phone only. Nothing is sent anywhere. You can share a file yourself to help tune RideDots. About 15 MB per hour; the 5 newest are kept. Off by default.</string>
+    <string name="lay_ride_share">Share latest recording</string>
+    <string name="lay_ride_delete">Delete all recordings</string>
 </resources>

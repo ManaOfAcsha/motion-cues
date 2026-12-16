@@ -901,16 +901,38 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     /** 창 불투명도: 설정값 + (밤·터널에 맞추기) 바깥이 안 보일수록 최대 +[VIS_OPACITY_BOOST_PCT]%p. 0.8 상한(터치 통과 조건)은 그대로. */
     private fun overlayAlpha(): Float = alphaFor(prefs.opacityPct + if (visPref) (VIS_OPACITY_BOOST_PCT * vis.factor).toInt() else 0)
 
+    // ---- v0.17.0 '이번 주행 기록하기'(기본 꺼짐): 센서 값을 이 폰 안 파일에만 적는다(RideRecorder) ----
+    private var recPref = false
+    private val recorder by lazy { io.github.manaofacsha.ridedots.research.RideRecorder(java.io.File(filesDir, io.github.manaofacsha.ridedots.research.RideRecorder.DIR)) }
+
+    private fun updateRecording() {
+        if (running && recPref && !recorder.active) {
+            val f = recorder.start(SystemClock.elapsedRealtime(), System.currentTimeMillis())
+            recordingFile = f?.name
+            recordingSinceMs = System.currentTimeMillis()
+            diag(if (f != null) "주행 기록 시작 · ${f.name}" else "주행 기록 시작 실패")
+        } else if ((!running || !recPref) && recorder.active) stopRecording()
+        updateVisibilitySensors()
+    }
+
+    private fun stopRecording() {
+        if (!recorder.active) return
+        recorder.stop()
+        diag("주행 기록 끝 · ${recorder.file?.name} · ${recorder.rows}줄")
+        recordingFile = null
+    }
+
     private fun updateVisibilitySensors() {
         if (!running) return
-        if (visPref && !visSensorsOn) {
+        val want = visPref || recPref
+        if (want && !visSensorsOn) {
             val light = sensors.getDefaultSensor(Sensor.TYPE_LIGHT)
             val prox = sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)
             light?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
             prox?.let { proxMax = it.maximumRange; sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
             visSensorsOn = true
-            diag("밤·터널에 맞추기 켬(빛 센서 ${light != null}, 근접 센서 ${prox != null})")
-        } else if (!visPref && visSensorsOn) {
+            diag("빛·근접 센서 켬(밤·터널 $visPref · 주행 기록 $recPref · 빛 센서 ${light != null}, 근접 센서 ${prox != null})")
+        } else if (!want && visSensorsOn) {
             sensors.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sensors.unregisterListener(this, it) }
             sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let { sensors.unregisterListener(this, it) }
             visSensorsOn = false
@@ -950,6 +972,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         // v0.6.1: 수평선은 사용자가 직접 켰을 때만. 자동 인식이 승용차를 기차·배로 오인해 수평선이 뜬 사례(회장 제보 2026-12-01).
         horizonPref = remedyHorizon ?: prefs.horizon
         visPref = prefs.visibilityAdapt
+        recPref = prefs.rideRecord
+        updateRecording()
         updateVisibilitySensors()
         if (!visPref) { vis.reset(); CueDiagnostics.visibility = -1f; for (v in overlays) v.lowVis = 0f }
         val depth = remedyDepth ?: prefs.depthDots
@@ -973,6 +997,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             return
         }
         if (key == Prefs.K_VIS_ADAPT) { if (running) settingsChanged = true; applySettings(); return }
+        if (key == Prefs.K_RIDE_RECORD) { applySettings(); return }
         if (key == null || key in Prefs.VISUAL_KEYS) {
             if (running) settingsChanged = true
             applySettings()
@@ -992,6 +1017,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             Sensor.TYPE_GYROSCOPE -> {
                 val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
                 val rate = sqrt(x * x + y * y + z * z)
+                if (recPref) recorder.onGyro(x, y, z)
                 pipeline.onGyro(rate, now)
                 gyroRate.tick(now)
                 CueDiagnostics.gyroRate = rate
@@ -1006,12 +1032,14 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             }
             // v0.16.0 빛·근접 센서는 값이 1개뿐(values[1] 을 읽으면 죽는다 — XR 시제품에서 실제로 재현). values[0] 만 쓴다.
             Sensor.TYPE_LIGHT -> {
+                if (recPref) recorder.onLight(e.values[0])
                 if (visPref && vis.onLight(e.values[0], e.timestamp, now)) {
                     diag("터널(급히 어두워짐) ${if (vis.tunnel) "시작" else "끝"} · %.0f lux (기준 %.0f)".format(vis.lux, vis.baselineLux))
                 }
                 return
             }
             Sensor.TYPE_PROXIMITY -> {
+                if (recPref) recorder.onProximity(e.values[0] < proxMax)
                 if (visPref) vis.onProximity(e.values[0] < proxMax)
                 return
             }
@@ -1041,6 +1069,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         pipeline.testUntilMs = motionTestUntilMs
         val rotation = displayRotation()
         val f = pipeline.onAccel(linear, grav, rotation, e.timestamp, now)
+        if (recPref && recorder.active && !recorder.onAccel(now, System.currentTimeMillis(), linear, grav, rotation)) {
+            diag("주행 기록 멈춤(최대 3시간 또는 쓰기 실패) · ${recorder.rows}줄")
+            recordingFile = null
+        }
         checkPosture(grav, f.handHold, now)
         if (horizonPref) horizon.update(grav, rotation, e.timestamp)
         val showHorizon = horizonPref && horizon.valid
@@ -1126,6 +1158,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             motionTestUntilMs = Long.MIN_VALUE
             sensors.unregisterListener(this)
             unregisterScreenSignals()
+            stopRecording()
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             removeOverlay()
             diag("정지($endReason)")
@@ -1353,6 +1386,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             motionTestUntilMs = Long.MIN_VALUE
             sensors.unregisterListener(this)
             unregisterScreenSignals()
+            stopRecording()
             prefs.sp.unregisterOnSharedPreferenceChangeListener(this)
             removeOverlay()
             saveDose()
@@ -1412,6 +1446,9 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         private const val PROBLEM_NOTIF_ID = 3
 
         @Volatile var running = false
+        /** v0.17.0 지금 쓰는 주행 기록 파일 이름(설정 화면 표시·지우기에서 제외). 없으면 null. */
+        @Volatile var recordingFile: String? = null
+        @Volatile var recordingSinceMs = 0L
             private set
 
         /** 이번 탑승에서 점을 보이는지(연구 비교 조건 반영). 화면 상태 문구용. */

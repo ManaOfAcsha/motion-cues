@@ -108,7 +108,7 @@ enum class UiAction {
     OPEN_BREATH, LINK_EFFICACY, CLEAR_PATTERN,
     HOME_ONSET, CORRECT_CTX, UPDATE_BANNER, AI_CLEAR, LINK_AI,
     STUDY_JOIN, STUDY_SENT, STUDY_PROFILE, STUDY_RETRY, STUDY_WITHDRAW, LINK_PRIVACY,
-    UNDO_STOP,
+    UNDO_STOP, RIDE_SHARE, RIDE_DELETE,
 }
 
 class MainUi(
@@ -237,6 +237,11 @@ class MainUi(
         v<Switch>(R.id.swNightTunnel).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.visibilityAdapt = c; onAction(UiAction.SETTINGS_CHANGED) }
         }
+        v<Switch>(R.id.swRideRecord).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) { prefs.rideRecord = c; onAction(UiAction.SETTINGS_CHANGED); lastState?.let { render(it) } }
+        }
+        click(R.id.btnRideShare, UiAction.RIDE_SHARE)
+        click(R.id.btnRideDelete, UiAction.RIDE_DELETE)
         v<Switch>(R.id.swSystemDots).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.systemDots = c; onAction(UiAction.SETTINGS_CHANGED); lastState?.let { render(it) } }
         }
@@ -341,6 +346,7 @@ class MainUi(
         v<Switch>(R.id.swPosture).isChecked = prefs.postureNudge
         v<Switch>(R.id.swDepth).isChecked = prefs.depthDots
         v<Switch>(R.id.swNightTunnel).isChecked = prefs.visibilityAdapt
+        v<Switch>(R.id.swRideRecord).isChecked = prefs.rideRecord
         v<Switch>(R.id.swSystemDots).isChecked = prefs.systemDots
         v<android.widget.RadioGroup>(R.id.rgQuick).check(if (prefs.quickEvery == 1) R.id.rbQuickAll else R.id.rbQuick5)
         v<Switch>(R.id.swDetailSurvey).isChecked = prefs.detailSurvey
@@ -662,9 +668,29 @@ class MainUi(
             null, null)
     }
 
+    /** v0.17.0 주행 기록 상태 한 줄 + 공유·지우기 버튼(기록이 있을 때만). */
+    private fun renderRideRecording() {
+        val files = io.github.manaofacsha.ridedots.research.RideRecorder.list(java.io.File(ctx.filesDir, io.github.manaofacsha.ridedots.research.RideRecorder.DIR))
+        val rec = io.github.manaofacsha.ridedots.service.CueService.recordingFile
+        val mb = files.sumOf { it.length() } / 1_000_000.0
+        val status = when {
+            rec != null -> {
+                val min = ((System.currentTimeMillis() - io.github.manaofacsha.ridedots.service.CueService.recordingSinceMs) / 60000).coerceAtLeast(0)
+                T.r("● 지금 기록 중 (${min}분) · 이 폰에만 저장", "● Recording now (${min} min) · saved on this phone only")
+            }
+            files.isEmpty() -> if (prefs.rideRecord) T.r("점을 켜면 기록을 시작해요", "Recording starts when the dots are on") else ""
+            else -> T.r("저장된 기록 ${files.size}개 (%.1f MB)".format(mb), "${files.size} saved recording(s) (%.1f MB)".format(mb))
+        }
+        v<TextView>(R.id.txtRideRecStatus).apply { text = status; visibility = if (status.isEmpty()) View.GONE else View.VISIBLE }
+        val canShare = files.any { it.name != rec }
+        v<View>(R.id.btnRideShare).visibility = if (canShare) View.VISIBLE else View.GONE
+        v<View>(R.id.btnRideDelete).visibility = if (canShare) View.VISIBLE else View.GONE
+    }
+
     private fun renderSettings(s: MainState) {
         // v0.15.0 플레이스토어판은 스토어가 업데이트한다(앱 안 업데이트 카드 숨김)
         if (!io.github.manaofacsha.ridedots.BuildConfig.SELF_UPDATE) v<View>(R.id.cardUpdate).visibility = View.GONE
+        renderRideRecording()
         // 백그라운드 실행 카드(맨 위): 상태 꼬리표 + 설정하기
         val bgOk = !s.home.batteryRestricted
         v<View>(R.id.cardBackground).setBackgroundResource(if (bgOk) R.drawable.bd_card_surface else R.drawable.bd_card_pink)

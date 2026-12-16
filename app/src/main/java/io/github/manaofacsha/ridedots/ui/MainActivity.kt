@@ -17,6 +17,7 @@ import io.github.manaofacsha.ridedots.settings.Presets
 import io.github.manaofacsha.ridedots.R
 import io.github.manaofacsha.ridedots.research.ConsentText
 import io.github.manaofacsha.ridedots.research.CsvProvider
+import io.github.manaofacsha.ridedots.research.RideRecorder
 import io.github.manaofacsha.ridedots.research.Research
 import io.github.manaofacsha.ridedots.research.ResearchStore
 import io.github.manaofacsha.ridedots.research.SessionLog
@@ -283,6 +284,10 @@ class MainActivity : Activity() {
             UiAction.RESEARCH_ON_REQUEST -> confirmResearch()
             UiAction.EXPORT -> export()
             UiAction.CLEAR -> confirmClear()
+            UiAction.RIDE_SHARE -> shareRide()
+            UiAction.RIDE_DELETE -> BdDialog.show(this, DLG_RIDE_DELETE, onPositive = {
+                RideRecorder.deleteAll(java.io.File(filesDir, RideRecorder.DIR), CueService.recordingFile); render()
+            })
             UiAction.CLEAR_PATTERN -> BdDialog.show(this, DLG_CLEAR_PATTERN, onPositive = {
                 io.github.manaofacsha.ridedots.dose.DoseHistory(this).clear(); refreshHeavy(force = true); render()
             })
@@ -393,6 +398,20 @@ class MainActivity : Activity() {
         })
     }
 
+    /** v0.17.0 가장 최근에 끝난 주행 기록 한 개를 공유 시트로(읽기 전용·일시 권한, 사용자가 고른 앱에만). */
+    private fun shareRide() {
+        val f = RideRecorder.list(java.io.File(filesDir, RideRecorder.DIR)).firstOrNull { it.name != CueService.recordingFile } ?: return
+        val uri = CsvProvider.rideUri(packageName, f.name)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "RideDots ${f.name}")
+            clipData = ClipData.newRawUri("RideDots", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(send, T.r("주행 기록 공유", "Share ride recording")))
+    }
+
     private fun export() {
         if (log.count() == 0) {
             BdDialog.show(this, DLG_NO_RECORDS)
@@ -444,6 +463,8 @@ class MainActivity : Activity() {
                 "Sickness ratings are health-related information. Location, name, contact details and device IDs are not saved, and these records are not sent over the internet (summaries are sent only if you separately turn on 'Join the study' and agree). " +
                 "Files leave the phone only when you tap 'Export records', and you can delete everything at any time with 'Delete all records'. " +
                 "If you feel unwell, stop the experiment at any time."))
+        val DLG_RIDE_DELETE get() = BdDialog.Spec(T.r("주행 기록을 모두 지울까요?", "Delete all ride recordings?"),
+            T.r("이 폰에 저장된 센서 기록 파일이 지워져요. 되돌릴 수 없어요.", "The sensor log files on this phone will be deleted. This can't be undone."), T.r("지우기", "Delete"), T.r("취소", "Cancel"), danger = true)
         val DLG_CLEAR get() = BdDialog.Spec(T.r("기록을 지울까요?", "Delete records?"),
             T.r("되돌릴 수 없어요.", "This can't be undone."), T.r("지우기", "Delete"), T.r("취소", "Cancel"), danger = true)
         val DLG_CLEAR_PATTERN get() = BdDialog.Spec(T.r("패턴을 지울까요?", "Delete your pattern?"),

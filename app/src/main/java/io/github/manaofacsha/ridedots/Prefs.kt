@@ -54,6 +54,10 @@ class Prefs(context: Context) {
     var visibilityAdapt: Boolean
         get() = sp.getBoolean(K_VIS_ADAPT, false)
         set(v) = sp.edit().putBoolean(K_VIS_ADAPT, v).apply()
+    /** v0.17.0 '이번 주행 기록하기'(센서 기록, 이 폰에만 저장). 기본 꺼짐. */
+    var rideRecord: Boolean
+        get() = sp.getBoolean(K_RIDE_RECORD, false)
+        set(v) = sp.edit().putBoolean(K_RIDE_RECORD, v).apply()
 
     /** 마지막으로 고른 프리셋 id 또는 'custom'. 값이 직접 바뀌면 currentPresetId() 가 custom 을 돌려준다. */
     fun currentPresetId(): String =
@@ -255,6 +259,7 @@ class Prefs(context: Context) {
         const val K_ONBOARDED = "onboarding_done"
         const val K_HORIZON = "horizon"
         const val K_VIS_ADAPT = "visibility_adapt"
+        const val K_RIDE_RECORD = "ride_record"
         const val K_MIGRATED_040 = "migrated_040"
         const val K_AUTO_CTX = "auto_context"
         const val K_FRAME_DOTS = "frame_dots"

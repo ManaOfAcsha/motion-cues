@@ -157,4 +157,9 @@
     <string name="lay_sec_sens">section:민감도</string>
     <string name="lay_sec_display">section:표시 방식</string>
     <string name="lay_sec_experiment">section:실험과 예보</string>
+    <!-- v0.17.0 주행 기록 -->
+    <string name="lay_ride_record">이번 주행 기록하기 (센서 기록)</string>
+    <string name="lay_ride_record_sub">점이 켜져 있는 동안 움직임·회전·밝기·근접 센서 값을 이 폰 안의 파일에만 저장해요. 어디로도 보내지 않아요. RideDots 를 다듬는 데 돕고 싶으면 직접 파일을 공유할 수 있어요. 1시간에 약 15MB, 최근 5개만 남겨요. 기본은 꺼짐이에요.</string>
+    <string name="lay_ride_share">최근 기록 공유하기</string>
+    <string name="lay_ride_delete">기록 모두 지우기</string>
 </resources>
