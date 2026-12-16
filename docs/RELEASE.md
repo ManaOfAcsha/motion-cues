@@ -89,14 +89,14 @@ RideDots 는 앱 안 자동 업데이트가 `https://github.com/ManaOfAcsha/moti
 - `github`: 지금처럼 GitHub 릴리스로 배포하고 앱 안 자동 업데이트를 씁니다(targetSdk 34).
 - `play`: 플레이스토어용입니다. 자동 업데이트와 설치 권한, 배터리 예외 직접 요청 권한이 빠지고 targetSdk 35입니다. 버전 이름 끝에 `-play`가 붙습니다.
 - `release.sh`는 `github` 판을 올리고, `play` 판은 빌드와 검사만 합니다. 스토어 제출용 파일은 `./gradlew :app:bundlePlayRelease`로 만듭니다.
-- (2026-12-16) `play` 판 첫 출시는 **연구 참여가 없습니다**: 첫 안내의 연구 단계·내 기록의 연구 카드(개인정보처리방침 링크만 남김)·동의/보낸 데이터/내 정보 화면·보내기 예약을 뺐고(`BuildConfig.PLAY`, `src/play/AndroidManifest.xml`), 그래서 **인터넷·네트워크 상태·부팅 후 실행 권한도 없습니다.** `play` 판 versionCode 는 따로 26(github 은 25) — 다음 공통 릴리스는 두 판 모두 27 이상. 플레이 콘솔 순서는 `docs/PLAY_RELEASE.md`.
+- (2026-12-16) `play` 판 첫 출시는 **연구 참여가 없습니다**: 첫 안내의 연구 단계·내 기록의 연구 카드(개인정보처리방침 링크만 남김)·동의/보낸 데이터/내 정보 화면·보내기 예약을 뺐고(`BuildConfig.PLAY`, `src/play/AndroidManifest.xml`), 그래서 **인터넷·네트워크 상태·부팅 후 실행 권한도 없습니다.** `play` 판 versionCode 는 따로 27·targetSdk 36(github 은 25·34) — 다음 공통 릴리스는 두 판 모두 28 이상. compileSdk 는 36(화면 캡처 `-Pscreenshots` 때만 35: Paparazzi 1.3.4 가 36 을 못 읽음). AGP 8.5.2 경고는 `android.suppressUnsupportedCompileSdk=36` 으로 끔. 플레이 콘솔 순서는 `docs/PLAY_RELEASE.md`.
 - (2026-12-16) 화면 틀 기본 언어를 **영어**로 바꿨습니다: `res/values`=영어, `res/values-ko`=한국어. 키가 하나라도 빠지면 `TranslationKeysTest` 가 실패합니다. 언어 폴더를 더하면 `res/xml/locales_config.xml` 도 같이 고쳐야 합니다(같은 테스트가 검사).
 
 ### 배포 전 검사(scripts/smoke.sh, 필수)
 업로드 전에 자동으로 돕니다. 실패하면 업로드하지 않습니다. 검사 항목은 아래와 같습니다.
 1. 일반 폰(rd34)과 7.6인치 폴더블(fold34): 새로 설치, 직전 공개 버전에서 업데이트. 점 창 수, 화면 가장자리에 점이 실제로 그려졌는지, 정지하면 사라지는지.
 2. 설정 조합(개발용 빌드로 설정 파일을 미리 넣음): 예전에 효과 확인과 점 숨김 비교를 켠 사용자, '움직일 때만 보이기', 화면을 껐다 켠 뒤, 1분 넘게 켜 둔 뒤.
-3. 안드로이드 15(rd35)에서 플레이스토어판.
+3. 플레이스토어판: 안드로이드 16(rd36, 2026-12-16 targetSdk 36 부터. `PLAY_AVD=rd35` 로 바꿀 수 있음).
 4. (2026-12-16) 새로 설치 검사는 **한국어(ko-KR)와 그 밖의 언어(ja-JP → 영어로 나와야 함) 두 번** 합니다. 버튼을 그 언어 글자로 찾으므로 언어가 잘못 나오면 실패합니다.
 에뮬레이터 이름(rd34, fold34, rd35)이 없으면 `avdmanager`로 만듭니다(README '직접 빌드').
 급할 때만 `SKIP_SMOKE=1`로 건너뜁니다. 건너뛰면 경고가 남습니다.

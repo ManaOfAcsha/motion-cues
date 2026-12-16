@@ -17,7 +17,9 @@ val signingProps = Properties().apply {
 
 android {
     namespace = "io.github.manaofacsha.ridedots"
-    compileSdk = 35
+    // 2026-12-16 플레이 요구(targetSdk 36) 때문에 36. compileSdk 는 쓸 수 있는 API 목록일 뿐이라 github 판(targetSdk 34) 동작은 그대로.
+    // 화면 캡처(-Pscreenshots, Paparazzi 1.3.4)는 36 플랫폼 정보를 못 읽어 실패 → 캡처할 때만 35 로 그린다(앱 빌드와 무관).
+    compileSdk = if (project.hasProperty("screenshots")) 35 else 36
 
     defaultConfig {
         applicationId = "io.github.manaofacsha.ridedots"
@@ -54,9 +56,11 @@ android {
         }
         create("play") {
             dimension = "dist"
-            targetSdk = 35
-            // 플레이스토어 첫 업로드(연구 참여 없는 판). github 판은 25 그대로 — 다음 공통 릴리스는 두 판 모두 27 이상으로 올린다.
-            versionCode = 26
+            // 2026-12-16 플레이 콘솔이 targetSdk 36 이상을 요구(35 거절). 안드로이드 16 변경 점검: docs/PLAY_RELEASE.md 안드로이드 16
+            targetSdk = 36
+            // 플레이스토어 첫 업로드(연구 참여 없는 판). 26 은 targetSdk 35 로 만들었다가 콘솔이 거절해 올리지 못함 → 27.
+            // github 판은 25 그대로 — 다음 공통 릴리스는 두 판 모두 28 이상으로 올린다.
+            versionCode = 27
             versionNameSuffix = "-play"
             buildConfigField("boolean", "SELF_UPDATE", "false")
             buildConfigField("boolean", "PLAY", "true")

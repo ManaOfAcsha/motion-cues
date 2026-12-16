@@ -137,9 +137,9 @@ combos(){
 run_avd rd34 2
 run_avd fold34 4
 combos
-# 플레이스토어판(안드로이드 15, targetSdk 35)
+# 플레이스토어판(2026-12-16 targetSdk 36 → 안드로이드 16 에뮬레이터 rd36. 바꾸려면 PLAY_AVD=rd35)
 if [ -n "$PLAY_APK" ]; then
-  APK="$PLAY_APK"; PREV=""; run_avd rd35 2
+  APK="$PLAY_APK"; PREV=""; run_avd "${PLAY_AVD:-rd36}" 2
 fi
 "$ADB" emu kill >/dev/null 2>&1
 [ $fail -eq 0 ] && say "통과" || say "실패 — 배포하지 않습니다(캡처: /tmp/smoke-*.png)"

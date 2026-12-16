@@ -36,6 +36,7 @@ class OnboardingActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_onboarding)
+        EdgeInsets.keepPadding(this) // edge-to-edge(targetSdk 35+)에서 원래 여백 유지
         Adaptive.capActivity(this) // v0.12.0 넓은 화면에서 내용 폭 제한
         prefs = Prefs(this)
         // 안드로이드 12 이하는 알림 권한을 묻지 않는다.

@@ -58,6 +58,7 @@ class BreathActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_breath)
+        EdgeInsets.keepPadding(this) // edge-to-edge(targetSdk 35+)에서 원래 여백 유지
         Adaptive.capActivity(this) // v0.12.0 넓은 화면에서 내용 폭 제한
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         circle = BreathCircle(this)

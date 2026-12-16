@@ -1,4 +1,4 @@
-# 플레이스토어 첫 출시 순서 (RideDots, play 판 versionCode 26)
+# 플레이스토어 첫 출시 순서 (RideDots, play 판 versionCode 27 · targetSdk 36)
 
 > 회장님이 플레이 콘솔(https://play.google.com/console)에서 위에서부터 차례로 하시면 됩니다.
 > **[회장]** = 회장님만 할 수 있는 일(로그인·결제·신원·판단). 표시가 없는 줄은 이미 저장소에 준비되어 있어 그대로 옮겨 적기만 하면 됩니다.
@@ -8,8 +8,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 올릴 파일 | 맥미니 `~/RideDots-play/RideDots-0.15.0-play-26.aab` (원본: `app/build/outputs/bundle/playRelease/app-play-release.aab`) |
-| 버전 | versionCode **26**, 버전 이름 **0.15.0-play** (GitHub 판은 25 그대로. 다음 공통 업데이트는 두 판 모두 27 이상) |
+| 올릴 파일 | 맥미니 `~/RideDots-play/RideDots-0.15.0-play-27.aab` (원본: `app/build/outputs/bundle/playRelease/app-play-release.aab`). 예전 `…-play-26.aab` 는 targetSdk 35 라 콘솔이 거절 — 쓰지 마세요 |
+| 버전 | versionCode **27**, 버전 이름 **0.15.0-play**, targetSdk **36**(안드로이드 16, 플레이 요구). GitHub 판은 25·targetSdk 34 그대로. 다음 공통 업데이트는 두 판 모두 28 이상 |
 | 서명 | GitHub 판과 같은 키(`~/.config/motion-cues/release.jks`)로 서명. 플레이에서는 이 키가 **업로드 키**가 됩니다(아래 4번) |
 | 연구 참여 | **없음.** 첫 화면의 연구 참여 단계, 내 기록 > 연구 참여, 동의 화면, 서버 보내기를 play 판에서 모두 뺐습니다 |
 | 인터넷 | **권한 자체가 없음.** 앱이 어떤 정보도 밖으로 보내지 않습니다(사용자가 '내보내기'로 직접 공유할 때만 파일이 나감) |
@@ -117,7 +117,7 @@
 ## 10. 국가/지역 · 출시 만들기
 - **국가/지역: 전체**(테스트 및 출시 > 프로덕션(또는 비공개 테스트) > 국가/지역 > 모두 추가).
 - 출시 만들기 [회장]: AAB 파일을 내 컴퓨터로 가져와 올립니다. 윈도우에서 가져오기 예:
-  `scp -P 22222 acsha@175.195.92.230:RideDots-play/RideDots-0.15.0-play-26.aab .`
+  `scp -P 22222 acsha@175.195.92.230:RideDots-play/RideDots-0.15.0-play-27.aab .`
 - 출시 노트(영어 기본): `First Google Play release. Motion cue dots over other apps and an on-device motion sickness forecast. No internet permission: nothing leaves your phone.`
   한국어: `플레이스토어 첫 출시. 다른 앱 위의 움직임 점과 기기 안 멀미 예보. 인터넷 권한이 없어 어떤 정보도 폰 밖으로 나가지 않아요.`
 - **검토 보내기** → 심사는 보통 며칠(처음엔 1주일 이상 걸리기도 함). 거절되면 메일의 사유를 개발팀에 그대로 전달해 주세요.
@@ -131,6 +131,16 @@
 - [ ] 8번: 포그라운드 서비스 설명 붙여 넣기 + **동영상 녹화·링크**
 - [ ] 9번: 개인정보처리방침 1.3판 웹 배포(firebase)
 - [ ] 10번: 국가 전체, AAB 올리기, 출시 노트, 검토 보내기
+
+## 안드로이드 16(targetSdk 36) 점검 결과 — 2026-12-16
+| 바뀐 점 | 이 앱 | 조치 |
+|---|---|---|
+| 뒤로 가기: 예측형 뒤로 가기가 기본으로 켜지고 `onBackPressed` 가 불리지 않음 | **영향 있음** [확인됨]: 고치기 전 판으로 rd36 에서 '설정 탭에서 뒤로'를 누르니 홈 탭으로 안 가고 앱이 바로 나가며, 점이 켜진 채 홈에서 뒤로 가도 안내가 없었음 | 홈 화면에 뒤로 가기 콜백 추가(play 판만): 다른 탭이면 홈 탭으로, 홈이면 '점은 계속 켜져 있어요' 안내 후 앱을 뒤로 보냄. 첫 안내는 원래 콜백을 씀 |
+| 화면이 시스템 막대 밑까지 그려지는 것(edge-to-edge) 강제, 끄는 설정 무시 | **영향 있음** [확인됨]: 첫 안내·호흡 도우미 화면 좌우 여백이 0(카드·버튼이 화면 끝에 붙음). targetSdk 35 판부터 있던 문제 | 원래 여백 + 시스템 막대 크기를 더하도록 고침(`ui/EdgeInsets.kt`). rd36 캡처로 확인. 진단 화면도 같은 방법을 넣었지만 캡처로는 확인하지 못함 |
+| 큰 화면(600dp 이상)에서 화면 방향·크기 고정 무시 | 영향 없음: 방향·크기 고정을 쓰지 않음. 폴더블·태블릿 배치는 그대로(태블릿 캡처 확인) | — |
+| 포그라운드 서비스·다른 앱 위 표시 | 새 제한 없음. rd36 에서 시작 → 점 창 2개 → 앱이 뒤로 가도 점 유지 → 정지하면 0 | — |
+| JobScheduler 횟수 제한 변경 | play 판에는 예약 작업이 없음(자동 업데이트·연구 보내기 뺐음) | — |
+| 새 권한 | 없음 | — |
 
 ## 참고
 - 빌드 다시 만들기(개발팀): `./gradlew :app:bundlePlayRelease` → `app/build/outputs/bundle/playRelease/app-play-release.aab`

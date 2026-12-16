@@ -63,6 +63,12 @@ class MainActivity : Activity() {
             onWifiOnly = { Updater.setWifiOnly(this, it) },
             onStudyWifi = { Research.setWifiOnly(this, it) },
         )
+        // 2026-12-16 플레이 판 targetSdk 36: 안드로이드 16 은 onBackPressed 를 부르지 않는다(예측형 뒤로 가기 기본 켜짐).
+        // 같은 동작(다른 탭이면 홈으로, 점이 켜져 있으면 안내 후 뒤로)을 뒤로 가기 콜백으로 잇는다. 옵트인이 아닌 기기(안드로이드 13~15)는
+        // 콜백을 무시하고 아래 onBackPressed 를 그대로 쓴다. github 판(targetSdk 34)은 손대지 않는다.
+        if (BuildConfig.PLAY && Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack(fromCallback = true) }
+        }
         // 탭은 회전·프로세스 재생성 때만 복원. 런처·알림으로 새로 열면 늘 홈(빠른 끄기).
         savedInstanceState?.getInt(K_TAB)?.let { ui.selectTab(it, announce = false) }
         if (savedInstanceState == null && !prefs.onboardingDone) {
@@ -137,10 +143,13 @@ class MainActivity : Activity() {
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
+    override fun onBackPressed() = handleBack(fromCallback = false)
+
+    private fun handleBack(fromCallback: Boolean) {
         if (ui.tab != 0) { ui.selectTab(0); return }
         if (CueService.running) Toast.makeText(this, T.r("점은 계속 켜져 있어요. 알림에서 정지할 수 있어요", "Dots stay on. Stop them from the notification"), Toast.LENGTH_SHORT).show()
-        @Suppress("DEPRECATION") super.onBackPressed()
+        // 콜백 경로: 시스템 기본(안드로이드 12+ 런처 첫 화면은 끝내지 않고 뒤로 보냄)과 같게 작업을 뒤로 보낸다.
+        if (fromCallback) moveTaskToBack(true) else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     private fun collect(): MainState {
