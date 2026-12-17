@@ -1,0 +1,1 @@
+New: optional "Remind me to look outside" (Settings > Display, off by default). When it is on and you keep looking at your screen for 15 minutes in a car, train or boat, a quiet notification asks you to look far out the window for about 20 seconds. Seeing outside is the best-supported way to ease motion sickness.

@@ -61,6 +61,7 @@ import io.github.manaofacsha.ridedots.research.SessionLog
 import io.github.manaofacsha.ridedots.ui.DotsOverlayView
 import io.github.manaofacsha.ridedots.ui.MainActivity
 import io.github.manaofacsha.ridedots.ui.SurveyActivity
+import io.github.manaofacsha.ridedots.context.LookAwayTimer
 import java.util.UUID
 import kotlin.math.sqrt
 
@@ -86,6 +87,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
     private var autoHidePref = true
     private var horizonPref = false
     private val horizon = HorizonTracker()
+    private val lookAway = io.github.manaofacsha.ridedots.context.LookAwayTimer()
     // v0.16.0 밤·터널에 맞추기(설정, 기본 꺼짐): 시계 + 기기 안 태양 계산 + 주변 밝기 + 근접 센서 → 바깥이 잘 안 보이는 정도(0..1)
     private var visPref = false
     private val vis = io.github.manaofacsha.ridedots.context.OutsideVisibility()
@@ -259,6 +261,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         gaugeLine = null
         ctxDet.reset(); ctxOverride = false; autoAdjustedMs = 0L; gotOffNotified = false
         lowSinceMs = Long.MIN_VALUE; postureNudged = false
+        lookAway.reset()
         currentContext = Ctx.UNKNOWN
         // 점 표시 중에는 업데이트 설치 확인 알림을 눌러 앱이 갑자기 꺼지지 않게 치운다(정지하면 다시 알린다).
         runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(io.github.manaofacsha.ridedots.update.Updater.NOTIF_ID) }
@@ -559,7 +562,10 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         if ((byForecast || byDose) && onsetDose == null && warnedSec == null) {
             warnedSec = rideSec()
             postWarnNotification(fc)
+            lookAway.postpone() // 미리 알림이 이미 '앞쪽 바깥을 보세요'라고 했다 — 겹쳐 보내지 않는다
         }
+        // v0.17.x 창밖 멀리 보기 알림(설정에서 켠 사람만): 차·기차·배에서 화면을 15분 계속 보면 한 번.
+        if (lookAway.tick(now, screenOn, prefs.lookAwayNudge && c.vehicle)) postLookAwayNotification()
         gaugeLine = when {
             c == Ctx.WALKING || c == Ctx.STILL -> T.r("${c.label}, 게이지 멈춤", "${c.label}, gauge paused")
             fc != null && onsetDose == null -> T.r("예보 ${fc.level.label}", "Forecast: ${fc.level.label}") +
@@ -1172,6 +1178,7 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
             gaugeLine = null
             runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(WARN_NOTIF_ID) }
             runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(GOTOFF_NOTIF_ID) }
+            runCatching { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(LOOK_NOTIF_ID) }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -1318,6 +1325,34 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         runCatching { nm.notify(POSTURE_NOTIF_ID, n) }
     }
 
+    /** v0.17.x 창밖 멀리 보기: 소리 없이 짧은 진동 + 화면 위 알림(읽던 화면에서 눈을 들게). 1분 뒤 저절로 사라진다. */
+    private fun postLookAwayNotification() {
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel(LOOK_CHANNEL_ID) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(LOOK_CHANNEL_ID, T.r("창밖 보기 알림", "Look-outside reminders"), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = T.r("타는 중 화면을 오래 보면 창밖을 보라고 알려 줘요", "Reminds you to look outside after long screen time while riding")
+                    setSound(null, null)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 120)
+                    setShowBadge(false)
+                }
+            )
+        }
+        diag("창밖 보기 알림(화면 ${LookAwayTimer.DEFAULT_INTERVAL_MS / 60_000}분)")
+        val text = T.r("20초쯤 앞쪽 창밖 멀리를 보세요. 바깥이 잘 보일수록 멀미가 덜했어요.",
+            "Look far ahead out the window for about 20 seconds. People got less carsick when they could see outside.")
+        val n = Notification.Builder(this, LOOK_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_dots)
+            .setContentTitle(T.r("창밖을 잠깐 보세요", "Look outside for a moment"))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setTimeoutAfter(60_000L)
+            .build()
+        runCatching { nm.notify(LOOK_NOTIF_ID, n) }
+    }
+
     private fun ensureAlertChannel(nm: NotificationManager) {
         if (nm.getNotificationChannel(ALERT_CHANNEL_ID) == null) {
             nm.createNotificationChannel(
@@ -1437,6 +1472,8 @@ class CueService : Service(), SensorEventListener, SharedPreferences.OnSharedPre
         private const val WARN_NOTIF_ID = 5
         private const val GOTOFF_NOTIF_ID = 6
         private const val POSTURE_NOTIF_ID = 9
+        private const val LOOK_CHANNEL_ID = "look_away"
+        private const val LOOK_NOTIF_ID = 11
         const val LOW_TILT_DEG = 35.0
         const val LOW_HOLD_MS = 3 * 60_000L
         private const val CHANNEL_ID = "running"

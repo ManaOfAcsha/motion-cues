@@ -103,6 +103,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_POSTURE, true)
         set(v) = sp.edit().putBoolean(K_POSTURE, v).apply()
 
+    /** v0.17.x 타는 중 화면을 오래(15분) 보면 '창밖 멀리 보기' 알림(기본 꺼짐 — 새 알림이 갑자기 뜨지 않게, 켠 사람만) */
+    var lookAwayNudge: Boolean
+        get() = sp.getBoolean(K_LOOK_AWAY, false)
+        set(v) = sp.edit().putBoolean(K_LOOK_AWAY, v).apply()
+
     var wasRunning: Boolean
         get() = sp.getBoolean(K_WAS_RUNNING, false)
         set(v) { sp.edit().putBoolean(K_WAS_RUNNING, v).apply() }
@@ -265,6 +270,7 @@ class Prefs(context: Context) {
         const val K_FRAME_DOTS = "frame_dots"
         const val K_WAS_RUNNING = "was_running"
         const val K_POSTURE = "posture_nudge"
+        const val K_LOOK_AWAY = "look_away_nudge"
         const val K_DEPTH = "depth_dots"
         const val K_SYSTEM_DOTS = "system_dots"
         const val K_TAILOR = "tailor"
