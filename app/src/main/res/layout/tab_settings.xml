@@ -371,6 +371,49 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/lay_depth_sub" />
+            <!-- v0.16.0 밤·터널에 맞추기(기본 꺼짐) -->
+            <Switch
+                android:id="@+id/swNightTunnel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="@string/lay_night_tunnel" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_night_tunnel_sub" />
+            <!-- v0.17.0 이번 주행 기록하기(기본 꺼짐, 이 폰에만 저장) -->
+            <Switch
+                android:id="@+id/swRideRecord"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="@string/lay_ride_record" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_ride_record_sub" />
+            <TextView
+                android:id="@+id/txtRideRecStatus"
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_s"
+                android:textStyle="bold" />
+            <Button
+                android:id="@+id/btnRideShare"
+                style="@style/Bd.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_ride_share" />
+            <Button
+                android:id="@+id/btnRideDelete"
+                style="@style/Bd.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_ride_delete" />
             <Switch
                 android:id="@+id/swSystemDots"
                 android:layout_width="match_parent"

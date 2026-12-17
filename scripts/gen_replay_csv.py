@@ -3,7 +3,7 @@
 기기 자세: 세로로 세워 들고(XR 헤드셋이면 정면을 봄) 차 앞쪽을 바라봄. 기기 좌표: x=오른쪽, y=위, z=사용자 쪽(앞 = -z).
 구간: 직진 → 가속 → 왼쪽 커브(차체 롤 +5°) → 짧은 그늘(0.8초, 터널로 오인하면 안 됨) → 오른쪽 커브(-5°)
       → 급제동(피치 +3°) → 정차 → 터널(10초, 40 lux) → 낮 직진 → 해질녘(16:50→18:10, 밝기도 서서히) 중 왼쪽 커브 → 밤 직진.
-실행: py scripts/gen_replay_csv.py app/src/debug/assets/replay/synthetic.csv
+실행: py scripts/gen_replay_csv.py app/src/test/resources/replay/synthetic.csv  (xr-poc 는 같은 파일을 app/src/debug/assets/replay/synthetic.csv 에도 복사해 디버그 재생에 쓴다)
 """
 import math
 import random

@@ -60,10 +60,17 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(K_SEE_THROUGH, false)
         set(v) = sp.edit().putBoolean(K_SEE_THROUGH, v).apply()
 
-    /** 2026-12-17 실험(기본 꺼짐): 밤·터널(시계 + 주변 밝기)로 점 색·진하기를 부드럽게 바꾸고 자동 투명화를 줄인다(context/OutsideVisibility.kt). 지금은 디버그 adb 명령으로만 켬. */
+    /**
+     * v0.16.0 밤·터널에 맞추기(기본 꺼짐): 밤(시계 + 기기 안 태양 계산)·터널(주변 밝기 급감)에 점 테두리를 덜 눈부신 호박색으로,
+     * 창을 조금 더 또렷하게 천천히 바꾼다(context/OutsideVisibility.kt). 인터넷·위치 권한을 쓰지 않는다.
+     */
     var visibilityAdapt: Boolean
         get() = sp.getBoolean(K_VIS_ADAPT, false)
         set(v) = sp.edit().putBoolean(K_VIS_ADAPT, v).apply()
+    /** v0.17.0 '이번 주행 기록하기'(센서 기록, 이 폰에만 저장). 기본 꺼짐. */
+    var rideRecord: Boolean
+        get() = sp.getBoolean(K_RIDE_RECORD, false)
+        set(v) = sp.edit().putBoolean(K_RIDE_RECORD, v).apply()
 
     /** 마지막으로 고른 프리셋 id 또는 'custom'. 값이 직접 바뀌면 currentPresetId() 가 custom 을 돌려준다. */
     fun currentPresetId(): String =
@@ -268,7 +275,8 @@ class Prefs(context: Context) {
         const val K_SEE_THROUGH = "see_through_exp"
         /** XR L2 시험: 통과 화면 세션을 만들 때 Full Space 요청(디버그 adb 로만 켬) */
         const val K_XR_FULLSPACE = "xr_fullspace_exp"
-        const val K_VIS_ADAPT = "visibility_adapt_exp"
+        const val K_VIS_ADAPT = "visibility_adapt"
+        const val K_RIDE_RECORD = "ride_record"
         const val K_MIGRATED_040 = "migrated_040"
         const val K_AUTO_CTX = "auto_context"
         const val K_FRAME_DOTS = "frame_dots"

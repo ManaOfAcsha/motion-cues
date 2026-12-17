@@ -132,6 +132,20 @@
 - [ ] 9번: 개인정보처리방침 1.3판 웹 배포(firebase)
 - [ ] 10번: 국가 전체, AAB 올리기, 출시 노트, 검토 보내기
 
+## v0.17.0 (versionCode 29) — 내부 테스트 먼저 (2026-12-17)
+- 바뀐 점: 설정 > 실험과 예보에 **이번 주행 기록하기 (센서 기록)**(기본 꺼짐). 점이 켜져 있는 동안 가속·중력·회전·밝기·근접 센서 값을 시각과 함께 **폰 안 파일에만** 저장(최근 5개, 한 번에 최대 3시간, 약 15MB/시간). '최근 기록 공유하기'(공유 시트, 고른 앱에 그 파일만 읽기 전용으로 잠깐 허락)와 '기록 모두 지우기'. 새 권한 없음, 인터넷 권한 없음(플레이 판), 위치 없음.
+- 분석 도구: `scripts/analyze_ride.py`(앱과 같은 계산으로 투명화 횟수·밤/터널 시간표·미리 알림 지표). 사용법 `docs/research/drive_recording_howto.md`.
+- 데이터 보안 신고: **바꿀 것 없음** [회장 확인]. 앱이 개발자나 다른 곳으로 보내지 않고, 사용자가 공유 시트로 직접 고른 곳에만 나가므로 '수집'이 아님(플레이 정의: 개발자가 기기 밖으로 전송하는 것). 처리방침 원본 `server/hosting/privacy.html` 에 1.4판 안내 추가 — **웹 게시는 아직 안 함**(게시 후 시행).
+- 출시 노트(en-US): `New: "Record this ride" in Settings (off by default). Saves motion and light sensor readings to a file on your phone only, so you can share it yourself to help tune RideDots. Nothing is sent by the app, no location.`
+- 출시 노트(ko-KR): `새 기능: 설정의 '이번 주행 기록하기'(기본 꺼짐). 움직임·밝기 센서 값을 폰 안 파일에만 저장해요. RideDots 를 다듬는 데 돕고 싶으면 직접 공유할 수 있어요. 앱이 보내지 않고 위치도 없어요.`
+- AAB 는 맥미니(업로드 키 있는 곳)에서 `./gradlew :app:bundlePlayRelease` 로 만든다.
+
+## v0.16.0 (versionCode 28) — 내부 테스트 먼저 (2026-12-17)
+- 바뀐 점: 설정 > 실험에 **밤·터널에 맞추기**(기본 꺼짐). 어두우면(밤: 시계 + 기기 안 태양 계산, 터널: 밝기 센서 급감) 점 테두리가 천천히 덜 눈부신 호박색으로, 점 창이 최대 10%p 더 또렷하게. 위치·인터넷 권한 없음, 새 권한 없음.
+- 출시 노트(en-US): `New: "Adapt to night & tunnels" in Settings (off by default). In the dark, dots slowly turn a softer amber and get a little clearer. Uses only the clock and light sensor - no location, no internet.`
+- 출시 노트(ko-KR): `새 기능: 설정의 '밤·터널에 맞추기'(기본 꺼짐). 어두우면 점이 천천히 덜 눈부신 호박색으로 바뀌고 조금 더 또렷해져요. 시계와 밝기 센서만 쓰고 위치·인터넷은 쓰지 않아요.`
+- AAB 는 맥미니(업로드 키 있는 곳)에서 `./gradlew :app:bundlePlayRelease` 로 만든다.
+
 ## 안드로이드 16(targetSdk 36) 점검 결과 — 2026-12-16
 | 바뀐 점 | 이 앱 | 조치 |
 |---|---|---|

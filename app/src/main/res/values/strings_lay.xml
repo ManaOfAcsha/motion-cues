@@ -97,6 +97,8 @@
     <string name="lay_experiment_title">Experiments and forecast</string>
     <string name="lay_depth">Depth dots</string>
     <string name="lay_depth_sub">Experimental. Turn off if you feel dizzy</string>
+    <string name="lay_night_tunnel">Adapt to night &amp; tunnels</string>
+    <string name="lay_night_tunnel_sub">In the dark, dots slowly turn a softer amber. Uses the clock and light sensor, no location</string>
     <string name="lay_system_dots_cd">Use the phone\'s own dots and get only the forecast</string>
     <string name="lay_system_dots">Forecast only</string>
     <string name="lay_system_dots_sub">Dots come from your phone\'s built-in feature</string>
@@ -165,4 +167,9 @@
     <string name="lay_xr_horizon_sub">A faint line that stays level with the real ground when the car tilts. Off by default.</string>
     <string name="lay_xr_see_through">Auto see-through (experiment)</string>
     <string name="lay_xr_see_through_sub">On sharp turns or braking, the app window fades so you can see outside. In full-space mode it also asks the glasses to show the real world. Off by default.</string>
+    <!-- v0.17.0 주행 기록 -->
+    <string name="lay_ride_record">Record this ride (sensor log)</string>
+    <string name="lay_ride_record_sub">While the dots are on, saves motion, rotation, light and proximity readings to a file on this phone only. Nothing is sent anywhere. You can share a file yourself to help tune RideDots. About 15 MB per hour; the 5 newest are kept. Off by default.</string>
+    <string name="lay_ride_share">Share latest recording</string>
+    <string name="lay_ride_delete">Delete all recordings</string>
 </resources>

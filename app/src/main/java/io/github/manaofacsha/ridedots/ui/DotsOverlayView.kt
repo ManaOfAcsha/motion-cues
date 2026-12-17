@@ -30,20 +30,20 @@ open class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(co
     protected val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE }
 
     /**
-     * 2026-12-17 실험: 바깥이 잘 안 보이는 정도(밤·터널, 0..1, 이미 느리게 바뀌는 값). 테두리를 흰색 → 덜 눈부신 따뜻한 호박색으로,
-     * 속은 더 어둡게 — 어두운 데서 눈부시지 않으면서 윤곽은 보이게. 0 이면 기존 색 그대로.
+     * v0.16.0 밤·터널에 맞추기: 바깥이 잘 안 보이는 정도(0..1, 서비스가 이미 수 초~수십 초에 걸쳐 천천히 바꾼 값).
+     * 테두리를 흰색 → 덜 눈부신 따뜻한 호박색으로, 속은 조금 더 어둡게 — 어두운 데서 눈부시지 않으면서 윤곽은 보이게. 0 이면 기존 색 그대로.
      */
     var lowVis = 0f
         set(v) {
             val c = v.coerceIn(0f, 1f)
             if (kotlin.math.abs(c - field) < 0.01f && !(c == 0f && field != 0f)) return
             field = c
-            ring.color = warm(Color.WHITE, WARM_RING, c); horizonHalo.color = ring.color
-            fill.color = warm(Color.rgb(40, 40, 40), Color.rgb(20, 16, 12), c); horizonInk.color = fill.color
-            invalidate()
+            ring.color = mix(Color.WHITE, WARM_RING, c); horizonHalo.color = ring.color
+            fill.color = mix(Color.rgb(40, 40, 40), WARM_FILL, c); horizonInk.color = fill.color
+            if (fade > 0f) requestDraw()
         }
 
-    protected fun warm(a: Int, b: Int, t: Float): Int = Color.rgb(
+    private fun mix(a: Int, b: Int, t: Float): Int = Color.rgb(
         (Color.red(a) + (Color.red(b) - Color.red(a)) * t).toInt(),
         (Color.green(a) + (Color.green(b) - Color.green(a)) * t).toInt(),
         (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t).toInt(),
@@ -259,6 +259,7 @@ open class DotsOverlayView(context: Context, val edge: CueLayout.Edge) : View(co
 
         /** 밤·터널 테두리 색(밝기 약 75%, 따뜻한 호박색) [추정] */
         val WARM_RING = Color.rgb(225, 170, 115)
+        val WARM_FILL = Color.rgb(20, 16, 12)
         const val INNER_DP = 14f
         const val OUTER_DP = 36f
         /** 좌우 최대 이동. v0.1.0 은 56dp 까지 움직여 한쪽 점이 화면 밖으로 사라지고 반대쪽은 본문을 가렸다. */
