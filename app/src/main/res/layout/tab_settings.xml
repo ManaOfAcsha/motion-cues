@@ -277,6 +277,17 @@
                 android:layout_height="wrap_content"
                 android:text="@string/lay_posture_sub" />
             <Switch
+                android:id="@+id/swLookAway"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/bd_space_m"
+                android:text="@string/lay_look_away" />
+            <TextView
+                style="@style/Bd.Text.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lay_look_away_sub" />
+            <Switch
                 android:id="@+id/swFrameDots"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

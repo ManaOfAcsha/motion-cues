@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v0.17.x 'Look far outside' reminder (default off). Korean: values-ko/strings_lookout.xml -->
+<resources>
+    <string name="lay_look_away">Remind me to look outside</string>
+    <string name="lay_look_away_sub">Every 15 min of screen time while riding</string>
+</resources>

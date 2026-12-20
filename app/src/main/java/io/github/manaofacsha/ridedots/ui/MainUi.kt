@@ -213,6 +213,9 @@ class MainUi(
         v<Switch>(R.id.swPosture).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) prefs.postureNudge = c
         }
+        v<Switch>(R.id.swLookAway).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
+            if (!binding) prefs.lookAwayNudge = c
+        }
         v<Switch>(R.id.swFrameDots).setOnCheckedChangeListener { _: CompoundButton, c: Boolean ->
             if (!binding) { prefs.frameDots = c; onAction(UiAction.SETTINGS_CHANGED) }
         }
@@ -344,6 +347,7 @@ class MainUi(
         v<Switch>(R.id.swAutoContext).isChecked = prefs.autoContext
         v<Switch>(R.id.swFrameDots).isChecked = prefs.frameDots
         v<Switch>(R.id.swPosture).isChecked = prefs.postureNudge
+        v<Switch>(R.id.swLookAway).isChecked = prefs.lookAwayNudge
         v<Switch>(R.id.swDepth).isChecked = prefs.depthDots
         v<Switch>(R.id.swNightTunnel).isChecked = prefs.visibilityAdapt
         v<Switch>(R.id.swRideRecord).isChecked = prefs.rideRecord
