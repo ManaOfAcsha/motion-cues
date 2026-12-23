@@ -26,8 +26,8 @@ android {
         minSdk = 26
         targetSdk = 34
         // v0.16.0(2026-12-17): 두 판 모두 28 — play 의 27 다음, github 판도 같은 번호로 맞춘다.
-        versionCode = 30
-        versionName = "0.17.1"
+        versionCode = 31
+        versionName = "0.17.2"
     }
 
     signingConfigs {
