@@ -23,7 +23,11 @@ object QuickFeel {
     const val EXTRA_ID = "ride_id"
     const val EXTRA_FEEL = "feel"
     private const val CHANNEL = "quick_feel"
-    const val NOTIF_ID = 9
+    // 2026-12 고침: 예전엔 9 — CueService '폰을 조금 들어 보세요' 알림과 같은 번호라, 그 알림이 뜨면 아직 답 안 한 이 질문이 사라졌다.
+    // 알림 번호는 앱 전체에서 겹치면 안 된다(NotificationIdsTest 가 지킨다).
+    const val NOTIF_ID = 12
+    /** 업데이트 전에 9번으로 올라가 있던 질문을 답할 때 같이 치운다(탑승 후에만 묻으므로 탑승 중 알림과는 안 겹친다). */
+    const val LEGACY_NOTIF_ID = 9
     val LABELS: List<String> get() = listOf(T.r("😀 괜찮음", "😀 Fine"), T.r("😐 조금", "😐 A little"), T.r("🤢 불편", "🤢 Sick"))
 
     fun post(ctx: Context, rideId: String) {
@@ -77,6 +81,7 @@ class QuickFeelReceiver : BroadcastReceiver() {
         Thread {
             runCatching { QuickFeel.record(ctx, id, feel) }
             runCatching { ctx.getSystemService(NotificationManager::class.java)?.cancel(QuickFeel.NOTIF_ID) }
+            runCatching { ctx.getSystemService(NotificationManager::class.java)?.cancel(QuickFeel.LEGACY_NOTIF_ID) }
             pending.finish()
         }.start()
     }

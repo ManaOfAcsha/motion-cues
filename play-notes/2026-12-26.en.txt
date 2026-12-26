@@ -1,0 +1,1 @@
+Fixed: the after-ride "How was that ride?" question could disappear when the "Raise your phone a little" tip appeared on your next ride. Each notification now keeps its own place, so you can still answer later.
